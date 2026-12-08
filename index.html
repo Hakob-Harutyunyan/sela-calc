@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>SELA Ceiling Calculator</title>
-<meta name="claude:search" content="A stretch ceiling film calculator for phones. Draw rooms of any shape by dragging out walls that lock to right angles, type each wall length on a built-in keypad, push walls and drag corners to edit, or trace a blueprint photo. Long walls get the full shrink and short walls less; the piece snaps to a standard film roll width and the app gives the roll and length to order. Light or dark touch layout in English or Armenian.">
+<meta name="claude:search" content="A stretch ceiling film calculator for phones. Draw rooms of any shape by dragging out walls that lock to right angles, type each wall length on a built-in keypad, push walls and drag corners to edit, or trace a blueprint photo. Long walls get the full shrink and short walls less; the piece snaps to a standard film roll width and the app gives the roll and length to order. Dark touch layout in English or Armenian.">
+<meta name="theme-color" content="#0b0c0e">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SELA Calc">
@@ -12,149 +14,135 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{
-  /* layout: touch drawing canvas on top, length keypad and wall tools under it, then shrink, order, walls, sticky order bar */
-  color-scheme: light;
-  --bg:#f2f2f6;
-  --card:#ffffff;
-  --field:#f2f2f6;
-  --line:#dcdce2;
-  --text:#15151a;
-  --muted:#6c6c75;
-  --accent:#a9740d;
-  --accent-soft:#f7ecd0;
-  --on-accent:#ffffff;
-  --warn:#c2410c;
-  --ok:#2f7d32;
+  /* layout: room tabs, edge-to-edge drawing with tools on it, calculator keypad, then the order as one big number and plain rows.
+     one dark theme by the owner's choice; one yellow accent, the colour of a tape measure */
+  color-scheme: dark;
+  --bg:#0b0c0e;
+  --card:#23262c;
+  --field:#16181c;
+  --key:#1e2126;
+  --line:#2b2e35;
+  --text:#f3f4f6;
+  --muted:#8e939d;
+  --accent:#ffd60a;
+  --accent-soft:#3a3206;
+  --on-accent:#0b0c0e;
+  --warn:#ff7a59;
+  --ok:#4ade80;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Noto Sans Armenian",Roboto,sans-serif;
-  --r:16px;
+  --pad:16px;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){color-scheme:dark;--bg:#0e0e10;--card:#1b1b1f;--field:#27272c;--line:#3a3a42;--text:#f4f4f6;--muted:#9a9aa4;--accent:#e2b04a;--accent-soft:#3a2e12;--on-accent:#1a1405;--warn:#f0935a;--ok:#8fc98a}
-}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0e0e10;--card:#1b1b1f;--field:#27272c;--line:#3a3a42;--text:#f4f4f6;--muted:#9a9aa4;--accent:#e2b04a;--accent-soft:#3a2e12;--on-accent:#1a1405;--warn:#f0935a;--ok:#8fc98a}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-text-size-adjust:100%;touch-action:manipulation;overscroll-behavior-x:none}
-body{max-width:560px;margin:0 auto;font-size:16px;line-height:1.3;display:flex;flex-direction:column;gap:12px;
-  padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 110px) calc(env(safe-area-inset-left) + 12px)}
+body{max-width:560px;margin:0 auto;font-size:16px;line-height:1.3;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 4px) 0 calc(env(safe-area-inset-bottom) + 96px)}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-input[type=text]{background:var(--field);border:1px solid transparent;border-radius:12px;padding:12px;font-size:17px;width:100%;min-width:0;font-variant-numeric:tabular-nums}
+input[type=text],select{background:var(--key);border:1px solid transparent;border-radius:10px;padding:12px;font-size:17px;width:100%;min-width:0;font-variant-numeric:tabular-nums}
 input[type=text]:focus{outline:none;border-color:var(--accent)}
 input::placeholder{color:var(--muted)}
-h2{margin:0;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+h2{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:5px}
 
-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.title{font-size:24px;font-weight:800;letter-spacing:-.01em}
-.title span{color:var(--accent)}
-.seg{display:inline-flex;background:var(--field);border-radius:11px;padding:2px;gap:2px;border:1px solid var(--line)}
-.seg button{padding:8px 9px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted);min-height:36px}
-.seg button[aria-pressed="true"]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.18)}
-.seg.full{display:flex}
-.seg.full button{flex:1}
+.tabs{display:flex;gap:22px;overflow-x:auto;padding:0 var(--pad);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;padding:12px 0 10px;font-weight:600;font-size:16px;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button[aria-pressed="true"]{color:var(--text);border-bottom-color:var(--accent)}
+.tabs button.plus{color:var(--accent)}
 
-.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
-.tabs button{flex:none;padding:10px 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px;color:var(--muted);min-height:42px}
-.tabs button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
-.tabs button.plus{border-style:dashed;color:var(--accent)}
-
-.card{background:var(--card);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px}
-.row{display:flex;align-items:center;gap:8px}
+.card{padding:16px var(--pad);display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line)}
+.card.top{border-top:0;padding-top:0}
+.row{display:flex;align-items:center;gap:10px}
 .row.between{justify-content:space-between}
-.row.wrap{flex-wrap:wrap}
 .grow{flex:1;min-width:0}
-.note{font-size:13px;color:var(--muted);margin:0}
+.note{font-size:14px;color:var(--muted);margin:0}
 
-.cvwrap{position:relative}
-#cv{display:block;width:100%;aspect-ratio:1/0.96;background:var(--field);border-radius:12px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cvwrap{position:relative;margin:0 calc(-1 * var(--pad))}
+#cv{display:block;width:100%;aspect-ratio:1/0.92;background:var(--field);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #cv *{pointer-events:none}
 #cv text{font-family:var(--font);font-variant-numeric:tabular-nums}
-.zoom{position:absolute;right:6px;bottom:6px;display:flex;gap:6px}
-.zoom button{width:40px;height:40px;border-radius:11px;background:var(--card);border:1px solid var(--line);font-size:19px;font-weight:700;display:grid;place-items:center;opacity:.92}
-.tool{min-height:38px;border-radius:11px;background:var(--field);border:1px solid var(--line);padding:0 9px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
-.tool[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
-.scale{position:absolute;left:8px;bottom:8px;font-size:11px;color:var(--muted);pointer-events:none}
+#tools{position:absolute;left:10px;top:10px;display:flex;gap:8px}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
+.zoom button,.tool{height:40px;min-width:40px;padding:0 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:15px;font-weight:600;color:var(--text);display:inline-flex;align-items:center;justify-content:center}
+.zoom button{font-size:20px;padding:0}
+.tool[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.scale{position:absolute;left:12px;bottom:12px;font-size:11px;color:var(--muted);pointer-events:none}
 
-.btn{background:var(--accent);color:var(--on-accent);border-radius:12px;padding:0 14px;min-height:46px;font-weight:700;font-size:15px;flex:none}
+.btn{background:var(--accent);color:var(--on-accent);border-radius:12px;padding:0 16px;min-height:52px;font-weight:700;font-size:17px;flex:none}
 .btn.grow{flex:1}
-.btn.quiet{background:var(--field);color:var(--text)}
-.btn.danger{background:none;color:var(--warn);border:1px solid var(--line)}
+.btn.quiet{background:var(--key);color:var(--text);font-weight:600}
+.btn.danger{background:none;color:var(--warn);border:1px solid var(--line);font-weight:600}
+.btn:active,.pad button:active{opacity:.6}
 .read{display:flex;align-items:baseline;gap:8px}
-.read span{font-size:13px;color:var(--muted);flex:1}
-.read b{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;min-width:60px;text-align:right}
+.read span{font-size:15px;color:var(--muted);flex:1}
+.read b{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;min-width:60px;text-align:right;line-height:1}
 .read b.typing{color:var(--accent)}
-.read small{color:var(--muted);font-weight:600}
-.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.pad button{height:48px;border-radius:11px;background:var(--field);font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
-.pad button:active{background:var(--accent);color:var(--on-accent)}
+.read small{color:var(--muted);font-size:15px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{height:50px;border-radius:12px;background:var(--key);font-size:23px;font-weight:500;font-variant-numeric:tabular-nums}
 
-.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.chips button{min-width:48px;min-height:44px;padding:0 10px;border-radius:11px;background:var(--field);font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:8px;align-items:center}
+.chips button{flex:1;min-height:44px;border-radius:10px;background:var(--key);font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}
 .chips button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
-.chips input{width:76px;font-weight:700}
-.chips span{color:var(--muted);font-weight:700}
+.chips input{width:64px;flex:none;text-align:center;padding:10px 4px;font-weight:600}
+.chips span{color:var(--muted)}
 
 .walls{display:flex;flex-direction:column}
-.wall{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:8px;width:100%;padding:12px 6px;text-align:left;border-top:1px solid var(--line);min-height:48px}
+.wall{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:8px;width:100%;padding:11px 0;text-align:left;border-top:1px solid var(--line);min-height:50px}
 .wall:first-child{border-top:0}
-.wall .nm{font-weight:700;color:var(--muted);font-size:14px}
+.wall .nm{color:var(--muted);font-size:15px}
 .wall .real{font-variant-numeric:tabular-nums;color:var(--muted)}
-.wall .cutv{font-variant-numeric:tabular-nums;font-weight:800;font-size:18px;text-align:right}
-.wall .cutv small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+.wall .cutv{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;text-align:right}
+.wall .cutv small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
 .wall .cutv small.k{color:var(--accent)}
-.wall[aria-pressed="true"]{background:var(--accent-soft)}
-.wall[aria-pressed="true"] .nm{color:var(--accent)}
+.wall[aria-pressed="true"] .nm,.wall[aria-pressed="true"] .real{color:var(--accent)}
 
-.big{font-size:30px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.big small{font-size:15px;font-weight:600;color:var(--muted);margin-left:4px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
-.stats div span{display:block;font-size:12px;color:var(--muted)}
-.stats div b{font-size:17px;font-variant-numeric:tabular-nums}
-.stats div.hl b{color:var(--accent)}
+.big{font-size:44px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--accent);line-height:1.05}
+.big small{font-size:17px;font-weight:500;color:var(--muted);margin-left:6px;letter-spacing:0}
+.stats{display:flex;flex-direction:column}
+.stats div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.stats div span{font-size:15px;color:var(--muted)}
+.stats div b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stats div.bad b{color:var(--warn)}
-.warnline{font-size:14px;color:var(--warn)}
+.warnline{font-size:15px;color:var(--warn)}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.opts button{text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0;min-height:56px}
-.opts button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.opts b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.opts button{text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0;min-height:58px}
+.opts button[aria-pressed="true"]{border-color:var(--accent)}
+.opts b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
 .opts span{display:block;font-size:12px;color:var(--muted)}
 
-details{background:var(--card);border-radius:var(--r)}
-summary{padding:14px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+details{border-top:1px solid var(--line)}
+summary{padding:16px var(--pad);font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";color:var(--accent);font-weight:800}
+summary::after{content:"+";color:var(--muted);font-size:20px;line-height:1}
 details[open] summary::after{content:"–"}
-.set-body{padding:0 14px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.set-body{padding:0 var(--pad) 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .set-body .wide{grid-column:1/-1}
-select{width:100%;background:var(--field);border:1px solid transparent;border-radius:12px;padding:12px;font-size:17px}
+.seg{display:flex;background:var(--key);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;padding:8px 10px;border-radius:8px;font-size:15px;font-weight:600;color:var(--muted);min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--text)}
+.seg.full{display:flex}
 
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:3;
-  padding:10px calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 12px)}
-.bar-in{max-width:536px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:3;
+  padding:10px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 16px)}
+.asking .bar{display:none}
+.bar-in{max-width:528px;margin:0 auto;display:flex;align-items:center;gap:12px}
 .bar-in .tot{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.bar-in .tot b{display:block;color:var(--text);font-size:15px}
-#copybox{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+.bar-in .tot b{display:block;color:var(--text);font-size:15px;font-weight:600}
+#copybox{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
 #copybox.on{display:flex}
-#copybox .card{width:100%;max-width:520px}
-#copybox textarea{width:100%;height:260px;background:var(--field);color:var(--text);border:0;border-radius:12px;padding:10px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace}
+#copybox .card{width:100%;max-width:520px;background:var(--field);border:1px solid var(--line);border-radius:14px}
+#copybox textarea{width:100%;height:260px;background:var(--bg);color:var(--text);border:0;border-radius:10px;padding:10px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace}
 </style>
 </head>
 <body>
-<header>
-  <div class="title"><span>SELA</span> <span id="ttl" style="color:var(--text)"></span></div>
-  <div class="seg" role="group" aria-label="Language">
-    <button type="button" data-act="lang" data-v="en" id="lang-en">EN</button>
-    <button type="button" data-act="lang" data-v="hy" id="lang-hy">ՀԱՅ</button>
-  </div>
-</header>
-
 <div class="tabs" id="tabs"></div>
 
-<div class="card">
-  <div class="row wrap" id="tools"></div>
+<div class="card top">
   <div class="cvwrap">
     <svg id="cv" role="img" aria-label="Room drawing"></svg>
+    <div id="tools"></div>
     <div class="zoom">
       <button type="button" data-act="zout" aria-label="Zoom out">−</button>
       <button type="button" data-act="zin" aria-label="Zoom in">+</button>
@@ -162,17 +150,21 @@ select{width:100%;background:var(--field);border:1px solid transparent;border-ra
     </div>
     <div class="scale" id="scale"></div>
   </div>
-  <div id="ctx" style="display:flex;flex-direction:column;gap:10px"></div>
+  <div id="ctx" style="display:flex;flex-direction:column;gap:12px"></div>
   <input type="file" id="bgfile" accept="image/*" hidden>
 </div>
 
+<div id="below"></div>
 <div class="card" id="shrink"></div>
-<div id="below" style="display:flex;flex-direction:column;gap:12px"></div>
 <div class="card" id="roomcard"></div>
 
 <details id="setup">
   <summary id="setup-title"></summary>
   <div class="set-body">
+    <div class="wide seg" role="group" aria-label="Language">
+      <button type="button" data-act="lang" data-v="en" id="lang-en">English</button>
+      <button type="button" data-act="lang" data-v="hy" id="lang-hy">Հայերեն</button>
+    </div>
     <div class="wide"><label for="set-order" id="l-order"></label><input id="set-order" type="text" autocomplete="off"></div>
     <div><label for="set-thr" id="l-thr"></label><input id="set-thr" type="text" inputmode="decimal"></div>
     <div><label for="set-full" id="l-full"></label><input id="set-full" type="text" inputmode="decimal"></div>
@@ -199,22 +191,22 @@ select{width:100%;background:var(--field);border:1px solid transparent;border-ra
 "use strict";
 var T = {
  en:{ttl:"Ceiling",room:"Room",newRoom:"+ Room",name:"Room name",shrink:"Shrink %",real:"Real",cut:"Cut",walls:"Walls, real → cut",
-  startHint:"Draw the room's shape with one finger stroke, roughly. The app straightens it and asks each wall's size. Or enter a rectangle below.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
-  editHint:"Drag a wall to push it in or out. Drag a corner to move it. Tap a wall to type its length. Tap another room to open it.",
-  split:"✂ Split",cutHint:"Drag from one wall to the opposite wall to split this room in two. With 90° on the cut is straight. Turn 90° off to cut at any angle, for example to make a triangle.",cutLbl:"cut {l} cm · {a} cm from {c}",
-  undo:"Undo wall",closeShape:"Close room",rectQuick:"Rectangle, cm",create:"Create",lastWall:"Wall {w}",setLen:"Set length",scaleAll:"Scale drawing",addCorner:"Add corner",
-  scaleNote:"Scale drawing: after tracing a photo, type one wall's real length and tap it once.",corner:"Corner {c}",delCorner:"Delete corner",angles:"90°",photo:"Photo",removePhoto:"✕ Photo",
+  startHint:"Draw the room with one finger. Rough is fine. Then type each wall's size.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
+  editHint:"Each wall shows real → cut size. Tap a wall to change it.",
+  split:"Split",cutHint:"Drag from one wall to the opposite wall to split this room in two. With 90° on the cut is straight. Turn 90° off to cut at any angle, for example to make a triangle.",cutLbl:"cut {l} cm · {a} cm from {c}",
+  undo:"Undo wall",closeShape:"Close room",rectQuick:"Or type a rectangle, cm",create:"Create",lastWall:"Wall {w}",setLen:"Set length",scaleAll:"Scale drawing",addCorner:"Add corner",
+  scaleNote:"Scale drawing: after tracing a photo, type one wall's real length and tap it once.",corner:"Corner {c}",delCorner:"Delete corner",angles:"90°",photo:"Add blueprint photo to trace",removePhoto:"Remove photo",
   auto:"Shrink",keep:"Keep full",kept:"kept",short:"short",less:"less",unbal:"Opposite sides can't match. Set one of the kept walls back to Shrink.",
   orderT:"Order, roll × length",blueprint:"Room size",area:"Ceiling area",perim:"Perimeter",film:"Film",stretch:"Stretch",offcut:"Offcut strip",waste:"Waste",cost:"Cost",cheapest:"cheapest",rollAcross:"roll covers the {d} cm side",
   outRange:"Stretch is outside {a}–{b}%.",seam:"Wider than the widest roll: {n} strips from the {r} cm roll, with a seam.",noRolls:"Add roll widths in Setup.",
   redraw:"Draw again",delRoom:"Delete room",again:"Tap again to confirm",setup:"Setup",orderName:"Order name or client",thr:"No shrink under, cm",full:"Full shrink from, cm",material:"Film name",
   step:"Round walls to, cm",lenStep:"Round order length to, cm",rolls:"Roll widths, cm (commas)",min:"Least stretch %",max:"Most stretch %",price:"Film price per m², ֏",copy:"Copy order",copied:"Copied",closeBox:"Close",total:"Total",cm:"cm",m:"m",grid:"grid {g} cm"},
  hy:{ttl:"Առաստաղ",room:"Սենյակ",newRoom:"+ Սենյակ",name:"Սենյակի անուն",shrink:"Կրճատում %",real:"Իրական",cut:"Կտրվածք",walls:"Պատեր, իրական → կտրվածք",
-  startHint:"Մատով մեկ գծով նկարեք սենյակի ձևը՝ մոտավոր։ Ծրագիրը կուղղի գծերը և հերթով կհարցնի ամեն պատի չափը։ Կամ ներքևում գրեք ուղղանկյուն։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
-  editHint:"Քաշեք պատը՝ ներս կամ դուրս տանելու համար։ Քաշեք անկյունը՝ տեղափոխելու համար։ Սեղմեք պատին՝ երկարությունը գրելու համար։ Սեղմեք այլ սենյակի վրա՝ այն բացելու համար։",
-  split:"✂ Բաժանել",cutHint:"Քաշեք մի պատից դիմացի պատը՝ սենյակը երկու մասի բաժանելու համար։ 90°-ով կտրվածքը ուղիղ է։ Անջատեք 90°-ը՝ ցանկացած անկյան տակ կտրելու համար, օրինակ՝ եռանկյուն ստանալու։",cutLbl:"կտրվածք {l} սմ · {a} սմ {c}-ից",
-  undo:"Հետ",closeShape:"Փակել սենյակը",rectQuick:"Ուղղանկյուն, սմ",create:"Ստեղծել",lastWall:"Պատ {w}",setLen:"Փոխել երկարությունը",scaleAll:"Մասշտաբել գծագիրը",addCorner:"Ավելացնել անկյուն",
-  scaleNote:"Մասշտաբել գծագիրը. նկարից գծելուց հետո գրեք մեկ պատի իրական երկարությունը և սեղմեք մեկ անգամ։",corner:"Անկյուն {c}",delCorner:"Ջնջել անկյունը",angles:"90°",photo:"Նկար",removePhoto:"✕ Նկար",
+  startHint:"Մատով նկարեք սենյակը, մոտավոր։ Հետո գրեք ամեն պատի չափը։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
+  editHint:"Ամեն պատի վրա՝ իրական → կտրվածք։ Սեղմեք պատին՝ չափը փոխելու համար։",
+  split:"Բաժանել",cutHint:"Քաշեք մի պատից դիմացի պատը՝ սենյակը երկու մասի բաժանելու համար։ 90°-ով կտրվածքը ուղիղ է։ Անջատեք 90°-ը՝ ցանկացած անկյան տակ կտրելու համար, օրինակ՝ եռանկյուն ստանալու։",cutLbl:"կտրվածք {l} սմ · {a} սմ {c}-ից",
+  undo:"Հետ",closeShape:"Փակել սենյակը",rectQuick:"Կամ գրեք ուղղանկյուն, սմ",create:"Ստեղծել",lastWall:"Պատ {w}",setLen:"Փոխել երկարությունը",scaleAll:"Մասշտաբել գծագիրը",addCorner:"Ավելացնել անկյուն",
+  scaleNote:"Մասշտաբել գծագիրը. նկարից գծելուց հետո գրեք մեկ պատի իրական երկարությունը և սեղմեք մեկ անգամ։",corner:"Անկյուն {c}",delCorner:"Ջնջել անկյունը",angles:"90°",photo:"Ավելացնել գծագրի նկար",removePhoto:"Հեռացնել նկարը",
   auto:"Կրճատել",keep:"Չկրճատել",kept:"չի կրճատվում",short:"կարճ",less:"քիչ",unbal:"Հակառակ կողմերը չեն համընկնում։ Չկրճատվող պատերից մեկը դարձրեք «Կրճատել»։",
   orderT:"Պատվեր, ռուլոն × երկարություն",blueprint:"Սենյակի չափ",area:"Առաստաղի մակերես",perim:"Պարագիծ",film:"Թաղանթ",stretch:"Ձգում",offcut:"Մնացորդի շերտ",waste:"Թափոն",cost:"Արժեք",cheapest:"ամենաէժան",rollAcross:"ռուլոնը ծածկում է {d} սմ կողմը",
   outRange:"Ձգումը {a}–{b}% սահմանից դուրս է։",seam:"Ամենալայն ռուլոնից լայն է. {n} շերտ {r} սմ ռուլոնից, կարով։",noRolls:"Կարգավորումներում ավելացրեք ռուլոնների լայնքերը։",
@@ -506,7 +498,7 @@ function draw(){
   });
   if (n) {
     s += '<path d="'+path(r.pts, r.closed)+'" fill="'+(r.closed ? "var(--accent-soft)" : "none")+'" fill-opacity=".75" stroke="var(--accent)" stroke-width="'+f1(2.4 * PX)+'" stroke-linejoin="round" stroke-linecap="round"/>';
-    var cut = S.view === "cut" && o.k, L = cut ? o.cutLens : o.lens;
+    var cut = !!o.k && !r.ask, L = cut ? o.cutLens : o.lens;
     for (i = 0; i < o.lens.length; i++) {
       var a = r.pts[i], c = r.pts[(i + 1) % n], mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, ex = c[0] - a[0], ey = c[1] - a[1], el = Math.hypot(ex, ey) || 1, nx = ey / el, ny = -ex / el;
       var isSel = r.ask ? i === r.ask.i : (sel && sel.t === "w" && sel.i === i) || (!r.closed && !PREV && i === o.lens.length - 1);
@@ -618,14 +610,12 @@ function renderTabs(){
   document.getElementById("tabs").innerHTML = S.rooms.map(function(r, i){ return '<button type="button" data-act="tab" data-i="'+i+'" aria-pressed="'+(i === S.cur)+'">'+esc(r.name || t("room") + " " + (i + 1))+'</button>'; }).join("") + '<button type="button" class="plus" data-act="addroom">'+t("newRoom")+'</button>';
 }
 function renderTools(){
-  document.getElementById("tools").innerHTML = '<div class="seg"><button type="button" data-act="view" data-v="real" aria-pressed="'+(S.view === "real")+'">'+t("real")+'</button><button type="button" data-act="view" data-v="cut" aria-pressed="'+(S.view === "cut")+'">'+t("cut")+'</button></div>'
-    + '<button type="button" class="tool" data-act="ang" aria-pressed="'+!!S.ang+'">∟ '+t("angles")+'</button>'
-    + '<button type="button" class="tool" data-act="'+(BG ? "rmphoto" : "photo")+'">'+t(BG ? "removePhoto" : "photo")+'</button>'
+  document.getElementById("tools").innerHTML = '<button type="button" class="tool" data-act="ang" aria-pressed="'+!!S.ang+'">'+t("angles")+'</button>'
     + (cur().closed && !cur().ask ? '<button type="button" class="tool" data-act="cutmode" aria-pressed="'+(mode === "cut")+'">'+t("split")+'</button>' : '');
 }
 function padHtml(name, len){
   return '<div class="read"><span>'+name+'</span><b class="'+(kb ? "typing" : "")+'">'+(kb || (typeof len === "string" ? len : fmt(len)))+'</b><small>'+t("cm")+'</small></div>'
-    + '<div class="pad">' + ["1","2","3","4","5","6","7","8","9","0",".","⌫"].map(function(k){ return '<button type="button" data-act="key" data-v="'+k+'">'+k+'</button>'; }).join("") + '</div>';
+    + '<div class="pad">' + ["1","2","3","4","5","6","7","8","9",".","0","⌫"].map(function(k){ return '<button type="button" data-act="key" data-v="'+k+'">'+k+'</button>'; }).join("") + '</div>';
 }
 function renderCtx(){
   var r = cur(), n = r.pts.length, h = "", o = calcRoom(r);
@@ -648,7 +638,7 @@ function renderCtx(){
   } else if (sel && sel.t === "c" && sel.i < n) {
     h += '<div class="row between"><b>'+t("corner", {c:letter(sel.i)})+'</b>'+(n > 3 ? '<button type="button" class="btn danger" data-act="delcorner">'+t("delCorner")+'</button>' : '')+'</div>';
   } else h += '<p class="note">'+t("editHint")+'</p>';
-  document.getElementById("ctx").innerHTML = h;
+  document.getElementById("ctx").innerHTML = h; document.body.classList.toggle("asking", !!r.ask);
 }
 function renderShrink(){
   var r = cur(), v = pct(r.p), h = '<h2>'+t("shrink")+'</h2><div class="chips">';
@@ -664,8 +654,8 @@ function resHtml(r, o){
   h += '<div class="opts">' + o.opts.map(function(q){ return '<button type="button" data-act="orient" data-v="'+q.a+'" aria-pressed="'+(q.a === o.pick)+'"><b>'+sz(q)+'</b><span>'+t("rollAcross", {d:fmt(o.D[q.a], 0)})+' · '+fmt(q.film, 2)+' '+m+'²'+(q.a === o.best ? ' · '+t("cheapest") : '')+'</span></button>'; }).join("") + '</div>';
   h += '<div class="stats"><div><span>'+t("blueprint")+'</span><b>'+fmt(o.D[0])+' × '+fmt(o.D[1])+' '+cm+'</b></div><div><span>'+t("area")+'</span><b>'+fmt(o.area, 2)+' '+m+'²</b></div>'
     + '<div class="'+(bad(o.P[0]) ? "bad" : "")+'"><span>'+t("stretch")+' · '+fmt(o.D[0], 0)+' '+cm+'</span><b>'+fmt(o.P[0])+'%</b></div><div class="'+(bad(o.P[1]) ? "bad" : "")+'"><span>'+t("stretch")+' · '+fmt(o.D[1], 0)+' '+cm+'</span><b>'+fmt(o.P[1])+'%</b></div>'
-    + '<div class="hl"><span>'+t("film")+'</span><b>'+fmt(o.filmArea, 2)+' '+m+'²</b></div><div><span>'+t("offcut")+'</span><b>'+fmt(k.strip)+' '+cm+'</b></div>'
-    + '<div><span>'+t("waste")+'</span><b>'+fmt(o.waste, 2)+' '+m+'²</b></div><div><span>'+t("perim")+'</span><b>'+fmt(o.perim, 2)+' '+m+'</b></div></div>';
+    + '<div><span>'+t("film")+'</span><b>'+fmt(o.filmArea, 2)+' '+m+'²</b></div>'+(k.strip > 0.05 ? '<div><span>'+t("offcut")+'</span><b>'+fmt(k.strip)+' '+cm+'</b></div>' : '')
+    + '<div><span>'+t("perim")+'</span><b>'+fmt(o.perim, 2)+' '+m+'</b></div></div>';
   if (k.strips > 1) h += '<div class="warnline">'+t("seam", {n:k.strips, r:k.R})+'</div>';
   if (bad(o.P[0]) || bad(o.P[1])) h += '<div class="warnline">'+t("outRange", {a:fmt(S.min), b:fmt(S.max)})+'</div>';
   if (o.unbal) h += '<div class="warnline">'+t("unbal")+'</div>';
@@ -685,7 +675,8 @@ function renderBelow(){
 function renderRoomCard(){
   var r = cur();
   document.getElementById("roomcard").innerHTML = '<input type="text" id="room-name" autocomplete="off" placeholder="'+t("name")+'" value="'+esc(r.name)+'">'
-    + '<div class="row"><button type="button" class="btn quiet grow" data-act="redraw">'+t("redraw")+'</button><button type="button" class="btn danger grow" data-act="delroom">'+t("delRoom")+'</button></div>';
+    + '<div class="row"><button type="button" class="btn quiet grow" data-act="redraw">'+t("redraw")+'</button><button type="button" class="btn danger grow" data-act="delroom">'+t("delRoom")+'</button></div>'
+    + '<button type="button" class="btn quiet" data-act="'+(BG ? "rmphoto" : "photo")+'">'+t(BG ? "removePhoto" : "photo")+'</button>';
 }
 function totals(){ var a = {film:0, area:0, by:{}}; S.rooms.forEach(function(r){ var o = calcRoom(r); if (!o.k || r.ask) return; a.film += o.filmArea; a.area += o.area; a.by[o.k.R] = (a.by[o.k.R] || 0) + o.filmLen; }); return a; }
 function rollsText(a){ return Object.keys(a.by).sort(function(x, y){ return x - y; }).map(function(k){ return k + " " + t("cm") + " × " + fmt(a.by[k], 2) + " " + t("m"); }).join(" · "); }
@@ -704,7 +695,6 @@ function orderText(){
 }
 function renderStatic(){
   document.documentElement.lang = S.lang;
-  document.getElementById("ttl").textContent = t("ttl");
   document.getElementById("lang-en").setAttribute("aria-pressed", S.lang === "en"); document.getElementById("lang-hy").setAttribute("aria-pressed", S.lang === "hy");
   [["setup-title","setup"],["l-order","orderName"],["l-thr","thr"],["l-full","full"],["l-material","material"],["l-step","step"],["l-rolls","rolls"],["l-max","max"],["l-min","min"],["l-len","lenStep"],["l-price","price"],["copy","copy"],["copyclose","closeBox"]].forEach(function(p){ document.getElementById(p[0]).textContent = t(p[1]); });
   document.getElementById("set-order").value = S.order; document.getElementById("set-thr").value = S.thr; document.getElementById("set-full").value = S.full;
