@@ -335,28 +335,55 @@ function baseAngle(r){
   var q = r.pts.length >= 2 ? r : S.rooms.filter(function(x){ return x.pts.length >= 2; })[0];
   return q ? Math.atan2(q.pts[1][1] - q.pts[0][1], q.pts[1][0] - q.pts[0][0]) : 0;
 }
-/* Where a new wall from `last` towards `cand` should end: direction locked to right angles (or eased to 45° steps),
-   length eased to line up with an existing corner, else to 5 cm. */
+/* Every corner on the drawing except the ones listed: the points other points snap to. */
+function cornersBut(skip){ var a = []; S.rooms.forEach(function(q){ q.pts.forEach(function(c){ if (skip.indexOf(c) < 0) a.push(c); }); }); return a; }
+/* Where a new room starts: on an existing corner if one is near, else on a nearby wall, else on the 5 cm grid. */
+function snapStart(w){
+  var m = null, md = 18 * PX; cornersBut([]).forEach(function(c){ var d = dist(w, c); if (d < md) { md = d; m = c; } });
+  if (m) return m.slice();
+  var bw = null; S.rooms.forEach(function(q){ if (q.pts.length < 2) return; var e = nearestOn(q, w); if (e && e.d < 12 * PX && (!bw || e.d < bw.d)) bw = e; });
+  return bw ? r1(bw.p) : [Math.round(w[0] / 5) * 5, Math.round(w[1] / 5) * 5];
+}
+/* Where a new wall from `last` towards `cand` should end.
+   Direction: locked to right angles of the first wall (90° on) or eased to 45° steps.
+   Length: lands on the spot that lines up with another corner or meets another wall; otherwise on a 5 cm step.
+   Near the first corner the room closes exactly, nudging the previous wall if it was a little off. */
 function snapWall(r, last, cand){
   var vx = cand[0] - last[0], vy = cand[1] - last[1], len = Math.hypot(vx, vy); if (len < 4 * PX) return null;
-  var ang = Math.atan2(vy, vx), base = baseAngle(r), first = r.pts.length < 2, st = S.ang ? Math.PI / 2 : Math.PI / 4;
+  var np = r.pts.length, first0 = r.pts[0], m = null, md = 16 * PX;
+  if (!S.ang) {       // free angles: the end jumps onto any corner it comes near
+    cornersBut([last]).forEach(function(c){ var d = dist(cand, c); if (d < md) { md = d; m = c; } });
+    if (m) return {p:m.slice(), len:dist(last, m), guide:null, ring:m, close:np >= 3 && m === first0};
+  }
+  var ang = Math.atan2(vy, vx), base = baseAngle(r), st = S.ang ? Math.PI / 2 : Math.PI / 4;
   var sn = base + Math.round((ang - base) / st) * st, off = Math.abs(Math.atan2(Math.sin(ang - sn), Math.cos(ang - sn)));
-  if (first && !S.ang) { sn = Math.round(ang / st) * st; off = Math.abs(Math.atan2(Math.sin(ang - sn), Math.cos(ang - sn))); }
+  if (np < 2 && !S.ang) { sn = Math.round(ang / st) * st; off = Math.abs(Math.atan2(Math.sin(ang - sn), Math.cos(ang - sn))); }
   if (S.ang || off < 0.14) ang = sn;
-  var dx = Math.cos(ang), dy = Math.sin(ang), L = Math.max(5, vx * dx + vy * dy), guide = null, bestD = 12 * PX, corners = [], np = r.pts.length;
-  if (np >= 2) { var pr = r.pts[np - 2], pl = dist(pr, last) || 1; if (((last[0] - pr[0]) * dx + (last[1] - pr[1]) * dy) / pl < -0.98) return null; }   // never straight back over the previous wall
-  S.rooms.forEach(function(q){ q.pts.forEach(function(c){ if (c !== last) corners.push(c); }); });
-  corners.forEach(function(c){ var tt = (c[0] - last[0]) * dx + (c[1] - last[1]) * dy, d = Math.abs(tt - L) * (c === r.pts[0] ? 0.5 : 1); if (tt > 5 && d < bestD) { bestD = d; guide = c; } });
-  if (guide) L = (guide[0] - last[0]) * dx + (guide[1] - last[1]) * dy; else L = Math.max(5, Math.round(L / 5) * 5);
-  var p = [last[0] + dx * L, last[1] + dy * L], close = r.pts.length >= 3 && dist(p, r.pts[0]) < 14 * PX;
-  return {p:close ? r.pts[0] : r1(p), len:close ? dist(last, r.pts[0]) : L, guide:guide, close:close};
+  if (!S.ang) {       // free angles: stay parallel (or square) to the walls already drawn unless dragged clearly away
+    var bd = 1e9, ba = null, raw = Math.atan2(vy, vx);
+    S.rooms.forEach(function(q){ var m2 = q.pts.length, e2 = q.closed ? m2 : m2 - 1; for (var i2 = 0; i2 < e2; i2++) { var A = q.pts[i2], B = q.pts[(i2 + 1) % m2], wa = Math.atan2(B[1] - A[1], B[0] - A[0]);
+      for (var k2 = 0; k2 < 4; k2++) { var ca = wa + k2 * Math.PI / 2, df = Math.abs(Math.atan2(Math.sin(raw - ca), Math.cos(raw - ca))), tl = (k2 % 2 ? 0.2 : 0.3) * (q === r ? 1 : 0.6); if (df < tl && df < bd) { bd = df; ba = ca; } } } });
+    if (ba !== null) ang = ba;
+  }
+  var dx = Math.cos(ang), dy = Math.sin(ang), L = Math.max(5, vx * dx + vy * dy), guide = null, bestD = 16 * PX;
+  if (np >= 2) { var pr = r.pts[np - 2], pl = dist(pr, last) || 1, back = ((last[0] - pr[0]) * dx + (last[1] - pr[1]) * dy) / pl; if (back < -0.98) return null;   // never straight back over the previous wall
+    if (S.ang && np >= 3 && Math.abs(back) < 0.02) {      // closing: the first corner is near the end of this wall but not exactly in line
+      var ft = (first0[0] - last[0]) * dx + (first0[1] - last[1]) * dy, fe = -(first0[0] - last[0]) * dy + (first0[1] - last[1]) * dx;
+      if (ft > 5 && Math.abs(ft - L) < 18 * PX && Math.abs(fe) < 18 * PX) { var fx = [-dy * fe, dx * fe]; return {p:first0, len:ft, guide:null, ring:first0, close:true, fix:fx, from:[last[0] + fx[0], last[1] + fx[1]]}; }
+    } }
+  cornersBut([last]).forEach(function(c){ var tt = (c[0] - last[0]) * dx + (c[1] - last[1]) * dy, d = Math.abs(tt - L) * (c === first0 ? 0.4 : 0.8); if (tt > 5 && d < bestD) { bestD = d; guide = {t:tt, c:c, on:Math.abs(-(c[0] - last[0]) * dy + (c[1] - last[1]) * dx) < 0.6}; } });
+  S.rooms.forEach(function(q){ if (q === r || q.pts.length < 2) return; var h = rayHit(q, last, dx, dy); if (h) { var tt = dist(last, h.p), d = Math.abs(tt - L); if (d < bestD) { bestD = d; guide = {t:tt, c:null, on:false}; } } });
+  if (guide) L = guide.t; else L = Math.max(5, Math.round(L / 5) * 5);
+  var p = [last[0] + dx * L, last[1] + dy * L], close = np >= 3 && dist(p, first0) < 0.8;
+  return {p:close ? first0 : r1(p), len:L, guide:guide && guide.c && !guide.on ? guide.c : null, ring:guide && guide.c && guide.on ? guide.c : null, close:close};
 }
 function snapCorner(r, i, p, base){
-  var n = r.pts.length, c = Math.cos(-base), s = Math.sin(-base), tol = 11 * PX;
-  var F = function(q){ return [q[0] * c - q[1] * s, q[0] * s + q[1] * c]; }, f = F(p), nb = [];
-  if (r.closed || i > 0) nb.push(F(r.pts[(i - 1 + n) % n])); if (r.closed || i < n - 1) nb.push(F(r.pts[(i + 1) % n]));
+  var n = r.pts.length, c = Math.cos(-base), s = Math.sin(-base), tol = 12 * PX, m = null, md = 16 * PX;
+  cornersBut([r.pts[i]]).forEach(function(q){ var d = dist(p, q); if (d < md) { md = d; m = q; } });
+  if (m) return m.slice();
+  var F = function(q){ return [q[0] * c - q[1] * s, q[0] * s + q[1] * c]; }, f = F(p);
   f[0] = Math.round(f[0]); f[1] = Math.round(f[1]);
-  if (S.ang) nb.forEach(function(q){ if (Math.abs(f[0] - q[0]) < tol) f[0] = q[0]; if (Math.abs(f[1] - q[1]) < tol) f[1] = q[1]; });
+  cornersBut([r.pts[i]]).forEach(function(q){ var g = F(q); if (Math.abs(f[0] - g[0]) < tol) f[0] = g[0]; if (Math.abs(f[1] - g[1]) < tol) f[1] = g[1]; });
   return r1([f[0] * c + f[1] * s, -f[0] * s + f[1] * c]);
 }
 function segDist(p, a, b){ var dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1, tt = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)); return Math.hypot(p[0] - a[0] - tt * dx, p[1] - a[1] - tt * dy); }
@@ -437,7 +464,8 @@ function draw(){
       if (el / PX > 26 || isSel) s += '<text x="'+f1(mx + nx * 15 * PX)+'" y="'+f1(my + ny * 13 * PX)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+f1((isSel ? 15 : 12.5) * PX)+'" font-weight="'+(isSel ? 800 : 700)+'" fill="'+(isSel ? "var(--text)" : cut && o.tag[i] ? "var(--accent)" : "var(--muted)")+'" stroke="var(--field)" stroke-width="'+f1(3 * PX)+'" paint-order="stroke">'+fmt(L[i], 0)+'</text>';
     }
     if (PREV) {
-      var la = r.pts[n - 1];
+      var la = PREV.from || r.pts[n - 1];
+      if (PREV.ring) s += '<circle cx="'+f1(PREV.ring[0])+'" cy="'+f1(PREV.ring[1])+'" r="'+f1(13 * PX)+'" fill="none" stroke="var(--ok)" stroke-width="'+f1(3 * PX)+'"/>';
       if (PREV.guide && !PREV.close) s += '<line x1="'+f1(PREV.p[0])+'" y1="'+f1(PREV.p[1])+'" x2="'+f1(PREV.guide[0])+'" y2="'+f1(PREV.guide[1])+'" stroke="var(--ok)" stroke-width="'+f1(1.3 * PX)+'" stroke-dasharray="'+f1(5 * PX)+'"/>';
       s += '<line x1="'+f1(la[0])+'" y1="'+f1(la[1])+'" x2="'+f1(PREV.p[0])+'" y2="'+f1(PREV.p[1])+'" stroke="'+(PREV.close ? "var(--ok)" : "var(--text)")+'" stroke-width="'+f1(3 * PX)+'" stroke-linecap="round"/>'
          + '<circle cx="'+f1(PREV.p[0])+'" cy="'+f1(PREV.p[1])+'" r="'+f1(6 * PX)+'" fill="var(--text)"/>'
@@ -462,7 +490,7 @@ function draw(){
 var ptrs = {}, drag = null, pinch = null;
 function pcount(){ return Object.keys(ptrs).length; }
 function pinchInfo(){ var k = Object.keys(ptrs), a = ptrs[k[0]], c = ptrs[k[1]], b = cv.getBoundingClientRect(); return {d:Math.hypot(a.x - c.x, a.y - c.y) || 1, fx:((a.x + c.x) / 2 - b.left) / b.width, fy:((a.y + c.y) / 2 - b.top) / b.height}; }
-function commitWall(r, pv){ if (!pv) return; if (pv.close) { r.closed = true; sel = null; } else r.pts.push(pv.p); kb = ""; }
+function commitWall(r, pv){ if (!pv) return; if (pv.close) { if (pv.fix) { var q = r.pts[r.pts.length - 1]; r.pts[r.pts.length - 1] = r1([q[0] + pv.fix[0], q[1] + pv.fix[1]]); } r.closed = true; sel = null; } else r.pts.push(pv.p.slice()); kb = ""; }
 cv.addEventListener("pointerdown", function(e){
   e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   ptrs[e.pointerId] = {x:e.clientX, y:e.clientY}; try { cv.setPointerCapture(e.pointerId); } catch (err) {}
@@ -483,10 +511,13 @@ cv.addEventListener("pointermove", function(e){
   var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy, r = cur(), n = r.pts.length;
   if (!drag.moved && Math.hypot(dx, dy) < 8) return; drag.moved = true;
   if (drag.kind === "cut") { CUT = drag.s ? computeCut(r, drag.s, toWorld(e)) : null; }
-  else if (drag.kind === "draw") { if (!n) { r.pts.push(r1([Math.round(drag.w0[0] / 5) * 5, Math.round(drag.w0[1] / 5) * 5])); n = 1; } var la = r.pts[n - 1]; PREV = snapWall(r, la, [la[0] + dx * PX, la[1] + dy * PX]); }
+  else if (drag.kind === "draw") { if (!n) { r.pts.push(snapStart(drag.w0)); n = 1; } var la = r.pts[n - 1]; PREV = snapWall(r, la, [la[0] + dx * PX, la[1] + dy * PX]); }
   else if (drag.kind === "corner") {
     if (S.ang && n >= 4) {      // right angles on: the two walls at this corner move with it, so every angle stays square
       var bc = Math.cos(drag.base), bs = Math.sin(drag.base), du = Math.round((dx * PX * bc + dy * PX * bs) / 5) * 5, dv = Math.round((-dx * PX * bs + dy * PX * bc) / 5) * 5;
+      var du0 = dx * PX * bc + dy * PX * bs, dv0 = -dx * PX * bs + dy * PX * bc, bu = 12 * PX, bv = 12 * PX;
+      cornersBut([r.pts[drag.i], r.pts[(drag.i - 1 + n) % n], r.pts[(drag.i + 1) % n]]).forEach(function(q){ var cu = (q[0] - drag.o[0]) * bc + (q[1] - drag.o[1]) * bs, cw = -(q[0] - drag.o[0]) * bs + (q[1] - drag.o[1]) * bc;
+        if (Math.abs(cu - du0) < bu) { bu = Math.abs(cu - du0); du = cu; } if (Math.abs(cw - dv0) < bv) { bv = Math.abs(cw - dv0); dv = cw; } });
       var mv = function(q, a, b2){ return r1([q[0] + bc * a - bs * b2, q[1] + bs * a + bc * b2]); };
       r.pts[drag.i] = mv(drag.o, du, dv);
       [[drag.op, (drag.i - 1 + n) % n], [drag.on, (drag.i + 1) % n]].forEach(function(z){ var wx = z[0][0] - drag.o[0], wy = z[0][1] - drag.o[1], wu = wx * bc + wy * bs, wv = -wx * bs + wy * bc;
@@ -494,7 +525,8 @@ cv.addEventListener("pointermove", function(e){
     } else r.pts[drag.i] = snapCorner(r, drag.i, [drag.o[0] + dx * PX, drag.o[1] + dy * PX], drag.base);
     sel = {t:"c", i:drag.i};
   }
-  else if (drag.kind === "wall") { var ex = drag.ob[0] - drag.oa[0], ey = drag.ob[1] - drag.oa[1], el = Math.hypot(ex, ey) || 1, nx = -ey / el, ny = ex / el, off = Math.round((dx * PX * nx + dy * PX * ny) / 5) * 5;
+  else if (drag.kind === "wall") { var ex = drag.ob[0] - drag.oa[0], ey = drag.ob[1] - drag.oa[1], el = Math.hypot(ex, ey) || 1, nx = -ey / el, ny = ex / el, off0 = dx * PX * nx + dy * PX * ny, off = Math.round(off0 / 5) * 5, bo = 12 * PX;
+    cornersBut([r.pts[drag.i], r.pts[(drag.i + 1) % n]]).forEach(function(q){ var need = (q[0] - drag.oa[0]) * nx + (q[1] - drag.oa[1]) * ny; if (Math.abs(need) > 0.5 && Math.abs(need - off0) < bo) { bo = Math.abs(need - off0); off = need; } });
     r.pts[drag.i] = r1([drag.oa[0] + nx * off, drag.oa[1] + ny * off]); r.pts[(drag.i + 1) % n] = r1([drag.ob[0] + nx * off, drag.ob[1] + ny * off]); sel = {t:"w", i:drag.i}; }
   else { V.x = drag.vx - dx * PX; V.y = drag.vy - dy * PX; }
   draw();
@@ -507,7 +539,7 @@ function pend(e){
   if (d.kind === "cut") { if (CUT && CUT.ok && splitRoom(r, CUT.s, CUT.e)) { mode = "edit"; sel = null; } CUT = null; return all(); }
   if (d.kind === "draw") {
     if (d.moved) commitWall(r, PREV);
-    else if (!n) r.pts.push(r1([Math.round(d.w0[0] / 5) * 5, Math.round(d.w0[1] / 5) * 5]));
+    else if (!n) r.pts.push(snapStart(d.w0));
     else commitWall(r, snapWall(r, r.pts[n - 1], d.w0));
     PREV = null; return all();
   }
