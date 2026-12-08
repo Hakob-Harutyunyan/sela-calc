@@ -193,7 +193,7 @@ var T = {
  en:{ttl:"Ceiling",room:"Room",newRoom:"+ Room",name:"Room name",shrink:"Shrink %",real:"Real",cut:"Cut",walls:"Walls, real → cut",
   startHint:"Draw the room with one finger. Rough is fine. Then type each wall's size.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
   editHint:"Each wall shows real → cut size. Tap a wall to change it.",
-  split:"Split",cutHint:"Drag from one wall to the opposite wall to split this room in two. With 90° on the cut is straight. Turn 90° off to cut at any angle, for example to make a triangle.",cutLbl:"cut {l} cm · {a} cm from {c}",
+  split:"Split in 2",notch:"Notch",notchHint:"Start on a wall and drag into the room to cut a step or corridor out of it. Drag outward to add one. The room stays one ceiling. Then tap a new wall to type its exact size.",cutHint:"Makes two separate ceilings. Drag from one wall to the opposite wall to split this room in two. With 90° on the cut is straight. Turn 90° off to cut at any angle, for example to make a triangle.",cutLbl:"cut {l} cm · {a} cm from {c}",
   undo:"Undo wall",closeShape:"Close room",rectQuick:"Or type a rectangle, cm",create:"Create",lastWall:"Wall {w}",setLen:"Set length",scaleAll:"Scale drawing",addCorner:"Add corner",
   scaleNote:"Scale drawing: after tracing a photo, type one wall's real length and tap it once.",corner:"Corner {c}",delCorner:"Delete corner",angles:"90°",photo:"Add blueprint photo to trace",removePhoto:"Remove photo",
   auto:"Shrink",keep:"Keep full",kept:"kept",short:"short",less:"less",unbal:"Opposite sides can't match. Set one of the kept walls back to Shrink.",
@@ -204,7 +204,7 @@ var T = {
  hy:{ttl:"Առաստաղ",room:"Սենյակ",newRoom:"+ Սենյակ",name:"Սենյակի անուն",shrink:"Կրճատում %",real:"Իրական",cut:"Կտրվածք",walls:"Պատեր, իրական → կտրվածք",
   startHint:"Մատով նկարեք սենյակը, մոտավոր։ Հետո գրեք ամեն պատի չափը։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
   editHint:"Ամեն պատի վրա՝ իրական → կտրվածք։ Սեղմեք պատին՝ չափը փոխելու համար։",
-  split:"Բաժանել",cutHint:"Քաշեք մի պատից դիմացի պատը՝ սենյակը երկու մասի բաժանելու համար։ 90°-ով կտրվածքը ուղիղ է։ Անջատեք 90°-ը՝ ցանկացած անկյան տակ կտրելու համար, օրինակ՝ եռանկյուն ստանալու։",cutLbl:"կտրվածք {l} սմ · {a} սմ {c}-ից",
+  split:"Բաժանել 2-ի",notch:"Խորշ",notchHint:"Սկսեք պատից և քաշեք դեպի ներս՝ խորշ կամ միջանցքի տեղ կտրելու համար։ Դեպի դուրս քաշելով՝ ավելացնում եք։ Առաստաղը մնում է մեկ կտոր։ Հետո սեղմեք նոր պատին՝ ճշգրիտ չափը գրելու համար։",cutHint:"Ստացվում է երկու առանձին առաստաղ։ Քաշեք մի պատից դիմացի պատը՝ սենյակը երկու մասի բաժանելու համար։ 90°-ով կտրվածքը ուղիղ է։ Անջատեք 90°-ը՝ ցանկացած անկյան տակ կտրելու համար, օրինակ՝ եռանկյուն ստանալու։",cutLbl:"կտրվածք {l} սմ · {a} սմ {c}-ից",
   undo:"Հետ",closeShape:"Փակել սենյակը",rectQuick:"Կամ գրեք ուղղանկյուն, սմ",create:"Ստեղծել",lastWall:"Պատ {w}",setLen:"Փոխել երկարությունը",scaleAll:"Մասշտաբել գծագիրը",addCorner:"Ավելացնել անկյուն",
   scaleNote:"Մասշտաբել գծագիրը. նկարից գծելուց հետո գրեք մեկ պատի իրական երկարությունը և սեղմեք մեկ անգամ։",corner:"Անկյուն {c}",delCorner:"Ջնջել անկյունը",angles:"90°",photo:"Ավելացնել գծագրի նկար",removePhoto:"Հեռացնել նկարը",
   auto:"Կրճատել",keep:"Չկրճատել",kept:"չի կրճատվում",short:"կարճ",less:"քիչ",unbal:"Հակառակ կողմերը չեն համընկնում։ Չկրճատվող պատերից մեկը դարձրեք «Կրճատել»։",
@@ -409,6 +409,24 @@ function rayHit(r, p, dx, dy){
   if (e.t > 0) { e.t = b.u * len; e.p = [p[0] + dx * b.tt, p[1] + dy * b.tt]; }
   return e;
 }
+/* Notch: a step or corridor cut into one wall (or pushed out of it). The room stays one piece. */
+var NOTCH = null;
+function wallAt(r, w){
+  var n = r.pts.length, b = null;
+  for (var i = 0; i < n; i++) { var A = r.pts[i], B = r.pts[(i + 1) % n], len = dist(A, B) || 1, ux = (B[0] - A[0]) / len, uy = (B[1] - A[1]) / len, tt = Math.max(0, Math.min(len, (w[0] - A[0]) * ux + (w[1] - A[1]) * uy)), d = Math.hypot(w[0] - A[0] - ux * tt, w[1] - A[1] - uy * tt);
+    if (!b || d < b.d) b = {d:d, i:i, len:len, t:tt, u:[ux, uy], A:A}; }
+  if (!b) return null; b.t = b.t < 14 * PX ? 0 : b.len - b.t < 14 * PX ? b.len : Math.round(b.t / 5) * 5; b.p = [b.A[0] + b.u[0] * b.t, b.A[1] + b.u[1] * b.t]; return b;
+}
+function computeNotch(r, st, w){
+  var u = st.u, nr = [-u[1], u[0]], vx = w[0] - st.p[0], vy = w[1] - st.p[1], a = vx * u[0] + vy * u[1], dp = vx * nr[0] + vy * nr[1];
+  var e = Math.max(0, Math.min(st.len, st.t + a)); e = e < 14 * PX ? 0 : st.len - e < 14 * PX ? st.len : Math.round(e / 5) * 5; a = e - st.t; dp = Math.round(dp / 5) * 5;
+  if (Math.abs(a) < 5 || Math.abs(dp) < 5) return null;
+  var at = function(tt, d){ return [st.A[0] + u[0] * tt + nr[0] * d, st.A[1] + u[1] * tt + nr[1] * d]; }, lo = Math.min(st.t, e), hi = Math.max(st.t, e);
+  var q = [at(lo, 0), at(lo, dp), at(hi, dp), at(hi, 0)], mid = at((lo + hi) / 2, dp), inn = inside(r.pts, at((lo + hi) / 2, dp / 2)[0], at((lo + hi) / 2, dp / 2)[1]);
+  var add = q.slice(lo < 0.5 ? 1 : 0, st.len - hi < 0.5 ? 3 : 4), np = r.pts.slice(0, st.i + 1).concat(add.map(r1), r.pts.slice(st.i + 1)), ok = !inn || inside(r.pts, mid[0], mid[1]);
+  if (lo < 0.5) np.splice(st.i, 1); if (st.len - hi < 0.5) np.splice((st.i + (lo < 0.5 ? 0 : 1) + add.length) % np.length, 1);
+  return {q:q, i:st.i, np:np, ok:ok && np.length >= 4 && area(np) > 100, a:Math.abs(a), dp:Math.abs(dp), inn:inn};
+}
 /* The cut the finger is asking for: from s on one wall to a point on another. */
 function computeCut(r, s, w){
   var vx = w[0] - s.p[0], vy = w[1] - s.p[1], e = null; if (Math.hypot(vx, vy) < 10 * PX) return null;
@@ -515,6 +533,9 @@ function draw(){
          + '<circle cx="'+f1(PREV.p[0])+'" cy="'+f1(PREV.p[1])+'" r="'+f1(6 * PX)+'" fill="var(--text)"/>'
          + '<text x="'+f1(V.x + 12 * PX)+'" y="'+f1(V.y + 26 * PX)+'" font-size="'+f1(22 * PX)+'" font-weight="800" fill="var(--text)" stroke="var(--field)" stroke-width="'+f1(4 * PX)+'" paint-order="stroke">'+fmt(PREV.len, 0)+' '+t("cm")+'</text>';
     }
+    if (NOTCH) { var nc = NOTCH.ok ? "var(--text)" : "var(--warn)";
+      s += '<path d="'+path(NOTCH.q, false)+'" fill="none" stroke="'+nc+'" stroke-width="'+f1(3 * PX)+'" stroke-dasharray="'+f1(7 * PX)+' '+f1(5 * PX)+'" stroke-linejoin="round"/>'
+         + '<text x="'+f1(V.x + 12 * PX)+'" y="'+f1(V.y + H - 44 * PX)+'" font-size="'+f1(19 * PX)+'" font-weight="800" fill="'+nc+'" stroke="var(--field)" stroke-width="'+f1(4 * PX)+'" paint-order="stroke">'+fmt(NOTCH.a, 0)+' × '+fmt(NOTCH.dp, 0)+' '+t("cm")+'</text>'; }
     if (CUT) {
       var cc = CUT.ok ? "var(--text)" : "var(--warn)", sA = r.pts[CUT.s.i];
       s += '<line x1="'+f1(CUT.s.p[0])+'" y1="'+f1(CUT.s.p[1])+'" x2="'+f1(CUT.e.p[0])+'" y2="'+f1(CUT.e.p[1])+'" stroke="'+cc+'" stroke-width="'+f1(3 * PX)+'" stroke-dasharray="'+f1(7 * PX)+' '+f1(5 * PX)+'" stroke-linecap="round"/>'
@@ -543,6 +564,7 @@ cv.addEventListener("pointerdown", function(e){
     var r = cur(), w = toWorld(e), n = r.pts.length; drag = {id:e.pointerId, sx:e.clientX, sy:e.clientY, w0:w, moved:false, vx:V.x, vy:V.y, kind:"pan"};
     if (r.ask) { }
     else if (!r.closed) { drag.kind = n ? "draw" : "sketch"; drag.had = n; if (!n) STROKE = [w]; }
+    else if (mode === "notch") { var ws = wallAt(r, w); drag.kind = "notch"; drag.s = ws && ws.d < 45 * PX ? ws : null; }
     else if (mode === "cut") { var st = nearestOn(r, w); drag.kind = "cut"; drag.s = st && st.d < 45 * PX ? st : null; }
     else { var h = hitTest(r, w); if (h.c >= 0) { drag.kind = "corner"; drag.i = h.c; drag.o = r.pts[h.c].slice(); drag.base = baseAngle(r); drag.op = r.pts[(h.c - 1 + n) % n].slice(); drag.on = r.pts[(h.c + 1) % n].slice(); } else if (h.w >= 0) { drag.kind = "wall"; drag.i = h.w; drag.oa = r.pts[h.w].slice(); drag.ob = r.pts[(h.w + 1) % n].slice(); } }
   } else if (pcount() === 2) {
@@ -557,6 +579,7 @@ cv.addEventListener("pointermove", function(e){
   var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy, r = cur(), n = r.pts.length;
   if (!drag.moved && Math.hypot(dx, dy) < 8) return; drag.moved = true;
   if (drag.kind === "sketch") { STROKE.push(toWorld(e)); }
+  else if (drag.kind === "notch") { NOTCH = drag.s ? computeNotch(r, drag.s, toWorld(e)) : null; }
   else if (drag.kind === "cut") { CUT = drag.s ? computeCut(r, drag.s, toWorld(e)) : null; }
   else if (drag.kind === "draw") { if (!n) { r.pts.push(snapStart(drag.w0)); n = 1; } var la = r.pts[n - 1]; PREV = snapWall(r, la, [la[0] + dx * PX, la[1] + dy * PX]); }
   else if (drag.kind === "corner") {
@@ -582,7 +605,8 @@ function pend(e){
   if (!ptrs[e.pointerId]) return; delete ptrs[e.pointerId];
   if (pinch) { if (pcount() < 2) pinch = null; drag = null; return; }
   if (!drag || drag.id !== e.pointerId) return; var d = drag, r = cur(), n = r.pts.length; drag = null;
-  if (e.type === "pointercancel") { PREV = null; CUT = null; STROKE = null; draw(); return; }
+  if (e.type === "pointercancel") { PREV = null; CUT = null; STROKE = null; NOTCH = null; draw(); return; }
+  if (d.kind === "notch") { if (NOTCH && NOTCH.ok) { r.pts = NOTCH.np; r.modes = []; mode = "edit"; sel = null; fit(); } NOTCH = null; return all(); }
   if (d.kind === "sketch") { var st = STROKE; STROKE = null;
     if (!d.moved) r.pts.push(snapStart(d.w0));
     else if (startAsk(r, st)) fit();
@@ -611,7 +635,7 @@ function renderTabs(){
 }
 function renderTools(){
   document.getElementById("tools").innerHTML = '<button type="button" class="tool" data-act="ang" aria-pressed="'+!!S.ang+'">'+t("angles")+'</button>'
-    + (cur().closed && !cur().ask ? '<button type="button" class="tool" data-act="cutmode" aria-pressed="'+(mode === "cut")+'">'+t("split")+'</button>' : '');
+    + (cur().closed && !cur().ask ? '<button type="button" class="tool" data-act="cutmode" aria-pressed="'+(mode === "cut")+'">'+t("split")+'</button><button type="button" class="tool" data-act="notchmode" aria-pressed="'+(mode === "notch")+'">'+t("notch")+'</button>' : '');
 }
 function padHtml(name, len){
   return '<div class="read"><span>'+name+'</span><b class="'+(kb ? "typing" : "")+'">'+(kb || (typeof len === "string" ? len : fmt(len)))+'</b><small>'+t("cm")+'</small></div>'
@@ -628,6 +652,7 @@ function renderCtx(){
     if (n < 2) h += '<p class="note">'+t(n ? "drawHint" : "startHint")+'</p>';
     if (n) h += '<div class="row"><button type="button" class="btn quiet grow" data-act="undo">'+t("undo")+'</button>'+(n >= 3 ? '<button type="button" class="btn grow" data-act="closeroom">'+t("closeShape")+'</button>' : '')+'</div>';
     else h += '<div><label for="q-w">'+t("rectQuick")+'</label><div class="row"><input type="text" id="q-w" inputmode="decimal" autocomplete="off" placeholder="222"><span>×</span><input type="text" id="q-l" inputmode="decimal" autocomplete="off" placeholder="534"><button type="button" class="btn" data-act="rect">'+t("create")+'</button></div></div>';
+  } else if (mode === "notch") { h += '<p class="note">'+t("notchHint")+'</p>';
   } else if (mode === "cut") { h += '<p class="note">'+t("cutHint")+'</p>';
   } else if (sel && sel.t === "w" && sel.i < n) {
     var m = r.modes[sel.i] || "auto";
@@ -749,6 +774,7 @@ document.addEventListener("click", function(e){
       return all(); } armed = {}; armed[act] = Date.now(); b.textContent = t("again"); return; }
   if (act === "view") { S.view = v; return all(); }
   if (act === "ang") { S.ang = !S.ang; return all(); }
+  if (act === "notchmode") { mode = mode === "notch" ? "edit" : "notch"; sel = null; kb = ""; return all(); }
   if (act === "cutmode") { mode = mode === "cut" ? "edit" : "cut"; sel = null; kb = ""; return all(); }
   if (act === "tab" || act === "addroom" || act === "redraw" || act === "delroom") mode = "edit";
   if (act === "photo") { document.getElementById("bgfile").click(); return; }
