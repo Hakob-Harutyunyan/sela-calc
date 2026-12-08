@@ -106,6 +106,9 @@ label{font-size:13px;color:var(--muted);display:block;margin-bottom:5px}
 .stats div b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stats div.bad b{color:var(--warn)}
 .warnline{font-size:15px;color:var(--warn)}
+.tpls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tpls button{height:68px;border-radius:12px;background:var(--key);display:grid;place-items:center;color:var(--text)}
+.tpls button:active{opacity:.6}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .opts button{text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0;min-height:58px}
 .opts button[aria-pressed="true"]{border-color:var(--accent)}
@@ -191,7 +194,7 @@ details[open] summary::after{content:"–"}
 "use strict";
 var T = {
  en:{ttl:"Ceiling",room:"Room",newRoom:"+ Room",name:"Room name",shrink:"Shrink %",real:"Real",cut:"Cut",walls:"Walls, real → cut",
-  startHint:"Draw the room with one finger. Rough is fine. Then type each wall's size.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
+  startHint:"Pick a shape, or draw the room on the grid with your finger.",askNote2:"Type the sizes you know, in any order. Tap a wall to jump to it. The rest is worked out.",askSides:"These sides don't match: {a} cm one way, {b} cm back. Tap the wrong wall and fix it.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
   editHint:"Each wall shows real → cut size. Tap a wall to change it.",
   split:"Split in 2",notch:"Notch",notchHint:"Start on a wall and drag into the room to cut a step or corridor out of it. Drag outward to add one. The room stays one ceiling. Then tap a new wall to type its exact size.",cutHint:"Makes two separate ceilings. Drag from one wall to the opposite wall to split this room in two. With 90° on the cut is straight. Turn 90° off to cut at any angle, for example to make a triangle.",cutLbl:"cut {l} cm · {a} cm from {c}",
   undo:"Undo wall",closeShape:"Close room",rectQuick:"Or type a rectangle, cm",create:"Create",lastWall:"Wall {w}",setLen:"Set length",scaleAll:"Scale drawing",addCorner:"Add corner",
@@ -202,7 +205,7 @@ var T = {
   redraw:"Draw again",delRoom:"Delete room",again:"Tap again to confirm",setup:"Setup",orderName:"Order name or client",thr:"No shrink under, cm",full:"Full shrink from, cm",material:"Film name",
   step:"Round walls to, cm",lenStep:"Round order length to, cm",rolls:"Roll widths, cm (commas)",min:"Least stretch %",max:"Most stretch %",price:"Film price per m², ֏",copy:"Copy order",copied:"Copied",closeBox:"Close",total:"Total",cm:"cm",m:"m",grid:"grid {g} cm"},
  hy:{ttl:"Առաստաղ",room:"Սենյակ",newRoom:"+ Սենյակ",name:"Սենյակի անուն",shrink:"Կրճատում %",real:"Իրական",cut:"Կտրվածք",walls:"Պատեր, իրական → կտրվածք",
-  startHint:"Մատով նկարեք սենյակը, մոտավոր։ Հետո գրեք ամեն պատի չափը։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
+  startHint:"Ընտրեք ձևը կամ մատով նկարեք սենյակը ցանցի վրա։",askNote2:"Գրեք ձեր իմացած չափերը՝ ցանկացած հերթով։ Սեղմեք պատին՝ դրան անցնելու համար։ Մնացածը ծրագիրը կհաշվի։",askSides:"Կողմերը չեն համընկնում՝ մի կողմը {a} սմ, հակառակը՝ {b} սմ։ Սեղմեք սխալ պատին և ուղղեք։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
   editHint:"Ամեն պատի վրա՝ իրական → կտրվածք։ Սեղմեք պատին՝ չափը փոխելու համար։",
   split:"Բաժանել 2-ի",notch:"Խորշ",notchHint:"Սկսեք պատից և քաշեք դեպի ներս՝ խորշ կամ միջանցքի տեղ կտրելու համար։ Դեպի դուրս քաշելով՝ ավելացնում եք։ Առաստաղը մնում է մեկ կտոր։ Հետո սեղմեք նոր պատին՝ ճշգրիտ չափը գրելու համար։",cutHint:"Ստացվում է երկու առանձին առաստաղ։ Քաշեք մի պատից դիմացի պատը՝ սենյակը երկու մասի բաժանելու համար։ 90°-ով կտրվածքը ուղիղ է։ Անջատեք 90°-ը՝ ցանկացած անկյան տակ կտրելու համար, օրինակ՝ եռանկյուն ստանալու։",cutLbl:"կտրվածք {l} սմ · {a} սմ {c}-ից",
   undo:"Հետ",closeShape:"Փակել սենյակը",rectQuick:"Կամ գրեք ուղղանկյուն, սմ",create:"Ստեղծել",lastWall:"Պատ {w}",setLen:"Փոխել երկարությունը",scaleAll:"Մասշտաբել գծագիրը",addCorner:"Ավելացնել անկյուն",
@@ -226,6 +229,7 @@ try {
       (r.walls || []).forEach(function(w){ var L = parseFloat(w.len) || 0, dx = w.sx && w.sy ? w.sx * (parseFloat(w.a) || 0) : w.sx * L, dy = w.sx && w.sy ? w.sy * (parseFloat(w.b) || 0) : w.sy * L, l = p[p.length - 1]; p.push([l[0] + dx, l[1] + dy]); m.push(w.mode === "keep" ? "keep" : "auto"); });
       var l = p[p.length - 1]; r.closed = p.length > 3 && Math.hypot(l[0], l[1]) < 0.5; if (r.closed) p.pop(); r.pts = p; r.modes = m; r.orient = r.orient === 0 || r.orient === 1 ? r.orient : "auto"; delete r.walls;
     });
+    sv.rooms.forEach(function(r){ if (r.ask && !r.ask.L) delete r.ask; });
     if (!(sv.ver >= 6)) { sv.view = "cut"; if (sv.full === 120) sv.full = 300; } sv.ver = 6; if (sv.view !== "cut") sv.view = "real"; S = Object.assign(S, sv);
   }
   BG = JSON.parse(localStorage.getItem(KEY + "-bg"));
@@ -314,8 +318,8 @@ var cv = document.getElementById("cv"), V = {x:-80, y:-80, w:760}, ASP = 1.1, PX
 function cur(){ return S.rooms[S.cur]; }
 function wallName(r, i){ return letter(i) + "–" + letter((i + 1) % r.pts.length); }
 function fit(){
-  var all = []; S.rooms.forEach(function(r){ all = all.concat(r.pts); });
-  if (BG) all.push([BG.x, BG.y], [BG.x + BG.w, BG.y + BG.h]);
+  var all = [], one = S.rooms[S.cur] && S.rooms[S.cur].ask ? S.rooms[S.cur] : null; S.rooms.forEach(function(r){ if (!one || r === one) all = all.concat(r.pts); });
+  if (BG && !one) all.push([BG.x, BG.y], [BG.x + BG.w, BG.y + BG.h]);
   if (all.length < 2) { V = {x:(all[0] ? all[0][0] : 300) - 380, y:(all[0] ? all[0][1] : 330) - 420, w:760}; return; }
   var b = bbox(all); V.w = Math.max(b.w, b.h / ASP, 150) * 1.4; V.x = b.x + b.w / 2 - V.w / 2; V.y = b.y + b.h / 2 - V.w * ASP / 2;
 }
@@ -472,33 +476,63 @@ function recognize(st, base){
     return {start:[u0 * c - v0 * sn2, u0 * sn2 + v0 * c], dirs:[base, base + q5, base + 2 * q5, base + 3 * q5], lens:[u1 - u0, v1 - v0, u1 - u0, v1 - v0]}; }
   return {start:g[0].a, dirs:g.map(function(x){ return x.d; }), lens:g.map(function(x){ return Math.max(10, Math.round(x.l / 10) * 10); })};
 }
-/* Rebuild the outline from the sizes typed so far. Walls not asked yet keep the sketch's proportions; the last two are solved so the outline closes. */
-function askBuild(r){
-  var a = r.ask, n = a.dirs.length, se = 0, ss = 0, i, L = [], sx = 0, sy = 0;
-  for (i = 0; i < a.vals.length; i++) { se += a.vals[i]; ss += a.sk[i]; }
-  var k = a.vals.length && ss ? se / ss : 1;
-  for (i = 0; i < n - 2; i++) { L[i] = i < a.vals.length ? a.vals[i] : Math.max(10, a.sk[i] * k); sx += L[i] * Math.cos(a.dirs[i]); sy += L[i] * Math.sin(a.dirs[i]); }
-  var ax = Math.cos(a.dirs[n - 2]), ay = Math.sin(a.dirs[n - 2]), bx = Math.cos(a.dirs[n - 1]), by = Math.sin(a.dirs[n - 1]), det = ax * by - ay * bx; if (Math.abs(det) < 0.05) return false;
-  L[n - 2] = (-sx * by + sy * bx) / det; L[n - 1] = (-ax * sy + ay * sx) / det; if (!(L[n - 2] > 1 && L[n - 1] > 1)) return false;
-  var p = [a.o.slice()]; for (i = 0; i < n - 1; i++) p.push([p[i][0] + L[i] * Math.cos(a.dirs[i]), p[i][1] + L[i] * Math.sin(a.dirs[i])]);
-  r.pts = p.map(r1); return true;
+/* Sizes can be typed in any order. On each axis the walls going one way must equal the walls coming back,
+   so when one wall of an axis is left it is worked out, and when all are typed they are checked. */
+function askApply(r){
+  var a = r.ask, n = a.dirs.length, L = [], der = [], i, se = 0, ss = 0, err = "", done = true, b = a.dirs[0];
+  for (i = 0; i < n; i++) if (a.vals[i] > 0) { se += a.vals[i]; ss += a.sk[i]; }
+  var k = ss ? se / ss : 1;
+  if (a.rect) {
+    [0, 1].forEach(function(g){
+      var idx = [], sg = [], unk = [], sum = 0, pS = 0, nS = 0;
+      for (var j = 0; j < n; j++) { var q = Math.round((a.dirs[j] - b) / (Math.PI / 2)); if (((q % 2) + 2) % 2 !== g) continue;
+        var s2 = Math.round(g ? Math.sin(a.dirs[j] - b) : Math.cos(a.dirs[j] - b)); idx.push(j); sg[j] = s2;
+        if (a.vals[j] > 0) { L[j] = a.vals[j]; sum += s2 * a.vals[j]; if (s2 > 0) pS += a.vals[j]; else nS += a.vals[j]; } else unk.push(j); }
+      var fb = function(){ idx.forEach(function(j){ L[j] = a.sk[j] * k; }); };
+      if (!unk.length) { if (Math.abs(sum) > 0.5) { err = t("askSides", {a:fmt(pS), b:fmt(nS)}); fb(); } return; }
+      var last = unk[unk.length - 1]; unk.slice(0, -1).forEach(function(j){ L[j] = a.sk[j] * k; sum += sg[j] * L[j]; });
+      L[last] = -sg[last] * sum;
+      if (unk.length === 1) { der[last] = true; if (!(L[last] > 1)) { err = t("askSides", {a:fmt(pS), b:fmt(nS)}); der[last] = false; fb(); } }
+      else { done = false; if (!(L[last] > 5)) fb(); }
+    });
+  } else {      // slanted walls: sizes go in order, the last two walls close the outline
+    var m = 0, sx = 0, sy = 0; while (m < n && a.vals[m] > 0) m++;
+    for (i = 0; i < n - 2; i++) { L[i] = i < m ? a.vals[i] : Math.max(10, a.sk[i] * k); sx += L[i] * Math.cos(a.dirs[i]); sy += L[i] * Math.sin(a.dirs[i]); }
+    var ax = Math.cos(a.dirs[n - 2]), ay = Math.sin(a.dirs[n - 2]), bx = Math.cos(a.dirs[n - 1]), by = Math.sin(a.dirs[n - 1]), det = ax * by - ay * bx || 1e-9;
+    L[n - 2] = (-sx * by + sy * bx) / det; L[n - 1] = (-ax * sy + ay * sx) / det; done = m >= n - 2; der[n - 2] = der[n - 1] = done;
+    if (!(L[n - 2] > 1 && L[n - 1] > 1)) { if (done) err = t("askErr"); der = []; for (i = 0; i < n; i++) L[i] = a.sk[i] * k; }
+  }
+  var pt = [a.o.slice()]; for (i = 0; i < n - 1; i++) pt.push([pt[i][0] + L[i] * Math.cos(a.dirs[i]), pt[i][1] + L[i] * Math.sin(a.dirs[i])]);
+  r.pts = pt.map(r1); a.L = L; a.der = der; a.done = done; a.err = err;
+}
+function askInit(r){
+  var a = r.ask, b = a.dirs[0], n = a.dirs.length; a.rect = a.dirs.every(function(d){ var q = (d - b) / (Math.PI / 2); return Math.abs(q - Math.round(q)) < 1e-6; });
+  a.vals = []; a.i = 0; askApply(r); a.sk = r.pts.map(function(pt, i){ return Math.max(5, dist(pt, r.pts[(i + 1) % n])); });
+  r.closed = true; r.modes = []; sel = null; kb = ""; mode = "edit"; fit();
 }
 function startAsk(r, st){
   var others = S.rooms.filter(function(x){ return x !== r && x.pts.length >= 2; }), rec = recognize(st, others.length ? baseAngle(others[0]) : 0); if (!rec) return false;
-  r.ask = {o:snapStart(rec.start), dirs:rec.dirs, sk:rec.lens, vals:[], i:0}; r.modes = [];
-  if (!askBuild(r)) { delete r.ask; r.pts = []; return false; }
-  r.closed = true; sel = null; kb = ""; return true;
+  r.ask = {o:snapStart(rec.start), dirs:rec.dirs, sk:rec.lens}; askInit(r); return true;
+}
+var TPL = {rect:[[0,90,180,270],[400,300,400,300]], l:[[0,90,180,90,180,270],[400,200,200,200,200,400]],
+  u:[[0,90,180,270,180,90,180,270],[500,400,150,250,200,250,150,400]], t:[[0,90,180,90,180,270,180,270],[500,150,175,250,150,250,175,150]]};
+var TPLICON = {rect:"M3 4h26v20H3z", l:"M3 3h26v12H16v12H3z", u:"M3 3h26v24h-8V13h-10v14H3z", t:"M3 3h26v9h-9v15h-8V12H3z"};
+function startTpl(r, v){
+  var d = TPL[v]; if (!d) return; var ox = 0, others = []; S.rooms.forEach(function(q){ if (q !== r) others = others.concat(q.pts); }); if (others.length) { var ob = bbox(others); ox = Math.round(ob.x + ob.w + 60); }
+  r.ask = {o:[ox, 0], dirs:d[0].map(function(x){ return x * Math.PI / 180; }), sk:d[1].slice()}; askInit(r);
 }
 function askNext(){
-  var r = cur(), a = r.ask, v = pos(kb); if (!a || !v) return;
-  a.vals[a.i] = v; a.vals.length = a.i + 1; kb = "";
-  var ok = askBuild(r), last = a.i >= a.dirs.length - 3;
-  if (last && !ok) { a.err = true; return; }
-  a.err = false;
-  if (last) { delete r.ask; } else a.i++;
+  var r = cur(), a = r.ask; if (!a) return; var v = pos(kb), n = a.dirs.length;
+  if (v) { a.vals[a.i] = v; if (!a.rect) a.vals.length = a.i + 1; } else if (!(a.vals[a.i] > 0) && !a.der[a.i]) return;
+  kb = ""; askApply(r);
+  if (a.err) { fit(); return; }
+  if (a.done) { delete r.ask; fit(); return; }
+  if (!a.rect) a.i = Math.min(a.i + 1, n - 3);
+  else for (var st = 1; st <= n; st++) { var j = (a.i + st) % n; if (!(a.vals[j] > 0) && !a.der[j]) { a.i = j; break; } }
   fit();
 }
-function askBack(){ var r = cur(), a = r.ask; if (!a) return; kb = ""; a.err = false; if (a.i === 0) { delete r.ask; r.pts = []; r.closed = false; return; } a.i--; a.vals.length = a.i; askBuild(r); fit(); }
+function askBack(){ var r = cur(); if (!r.ask) return; kb = ""; delete r.ask; r.pts = []; r.closed = false; }
+function askLabel(a, i){ return i === a.i ? (kb || (a.vals[i] > 0 ? fmt(a.vals[i]) : "?")) : a.vals[i] > 0 ? fmt(a.vals[i]) : a.der && a.der[i] ? "= " + fmt(a.L[i], 0) : ""; }
 function path(p, closed){ return p.map(function(v, m){ return (m ? "L" : "M") + f1(v[0]) + " " + f1(v[1]); }).join(" ") + (closed ? " Z" : ""); }
 function draw(){
   var b = cv.getBoundingClientRect(); if (b.width > 0) { ASP = b.height / b.width; PX = V.w / b.width; }
@@ -520,10 +554,10 @@ function draw(){
     for (i = 0; i < o.lens.length; i++) {
       var a = r.pts[i], c = r.pts[(i + 1) % n], mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, ex = c[0] - a[0], ey = c[1] - a[1], el = Math.hypot(ex, ey) || 1, nx = ey / el, ny = -ex / el;
       var isSel = r.ask ? i === r.ask.i : (sel && sel.t === "w" && sel.i === i) || (!r.closed && !PREV && i === o.lens.length - 1);
-      if (r.ask && i > r.ask.i) { continue; }
+      if (r.ask && !askLabel(r.ask, i)) { continue; }
       if (r.closed && inside(r.pts, mx + nx * PX * 3, my + ny * PX * 3)) { nx = -nx; ny = -ny; }
       if (isSel) s += '<line x1="'+f1(a[0])+'" y1="'+f1(a[1])+'" x2="'+f1(c[0])+'" y2="'+f1(c[1])+'" stroke="var(--text)" stroke-width="'+f1(4.5 * PX)+'" stroke-linecap="round"/>';
-      if (el / PX > 26 || isSel) s += '<text x="'+f1(mx + nx * 15 * PX)+'" y="'+f1(my + ny * 13 * PX)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+f1((isSel ? 15 : 12.5) * PX)+'" font-weight="'+(isSel ? 800 : 700)+'" fill="'+(isSel ? "var(--text)" : cut && o.tag[i] ? "var(--accent)" : "var(--muted)")+'" stroke="var(--field)" stroke-width="'+f1(3 * PX)+'" paint-order="stroke">'+(r.ask && i === r.ask.i ? (kb || "?") : cut && Math.abs(o.lens[i] - L[i]) > 0.5 ? fmt(o.lens[i], 0) + " → " + fmt(L[i], 0) : fmt(o.lens[i], 0))+'</text>';
+      if (el / PX > 26 || isSel) s += '<text x="'+f1(mx + nx * 15 * PX)+'" y="'+f1(my + ny * 13 * PX)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+f1((isSel ? 15 : 12.5) * PX)+'" font-weight="'+(isSel ? 800 : 700)+'" fill="'+(isSel ? "var(--text)" : cut && o.tag[i] ? "var(--accent)" : "var(--muted)")+'" stroke="var(--field)" stroke-width="'+f1(3 * PX)+'" paint-order="stroke">'+(r.ask ? askLabel(r.ask, i) : cut && Math.abs(o.lens[i] - L[i]) > 0.5 ? fmt(o.lens[i], 0) + " → " + fmt(L[i], 0) : fmt(o.lens[i], 0))+'</text>';
     }
     if (PREV) {
       var la = PREV.from || r.pts[n - 1];
@@ -619,6 +653,7 @@ function pend(e){
     else commitWall(r, snapWall(r, r.pts[n - 1], d.w0));
     PREV = null; return all();
   }
+  if (r.ask && !d.moved) { var wj = wallAt(r, d.w0); if (r.ask.rect && wj && wj.d < 40 * PX) { r.ask.i = wj.i; kb = ""; } return all(); }
   if (!d.moved && d.kind === "pan") { for (var j = 0; j < S.rooms.length; j++) { var q = S.rooms[j]; if (j !== S.cur && q.closed && inside(q.pts, d.w0[0], d.w0[1])) { S.cur = j; break; } } }
   if (!d.moved) { sel = d.kind === "corner" ? {t:"c", i:d.i} : d.kind === "wall" ? {t:"w", i:d.i} : null; kb = ""; }
   if (d.moved && d.kind === "pan") return;
@@ -643,15 +678,15 @@ function padHtml(name, len){
 }
 function renderCtx(){
   var r = cur(), n = r.pts.length, h = "", o = calcRoom(r);
-  if (r.ask) {
-    h += padHtml(t("askWall", {w:wallName(r, r.ask.i), i:r.ask.i + 1, n:n - 2}), "?")
-      + '<div class="row"><button type="button" class="btn quiet grow" data-act="askback">'+t(r.ask.i ? "back" : "redraw")+'</button><button type="button" class="btn grow" data-act="asknext">'+t("next")+' ›</button></div>'
-      + (r.ask.err ? '<div class="warnline">'+t("askErr")+'</div>' : '<p class="note">'+t("askNote")+'</p>');
+  if (r.ask) { var ak = r.ask;
+    h += padHtml(t("lastWall", {w:wallName(r, ak.i)}), ak.vals[ak.i] > 0 ? fmt(ak.vals[ak.i]) : "?")
+      + '<div class="row"><button type="button" class="btn quiet" data-act="askback">'+t("redraw")+'</button><button type="button" class="btn grow" data-act="asknext">OK ›</button></div>'
+      + (ak.err ? '<div class="warnline">'+esc(ak.err)+'</div>' : '<p class="note">'+t(ak.rect ? "askNote2" : "askNote")+'</p>');
   } else if (!r.closed) {
     if (n >= 2) h += padHtml(t("lastWall", {w:letter(n - 2) + "–" + letter(n - 1)}), o.lens[n - 2]);
     if (n < 2) h += '<p class="note">'+t(n ? "drawHint" : "startHint")+'</p>';
     if (n) h += '<div class="row"><button type="button" class="btn quiet grow" data-act="undo">'+t("undo")+'</button>'+(n >= 3 ? '<button type="button" class="btn grow" data-act="closeroom">'+t("closeShape")+'</button>' : '')+'</div>';
-    else h += '<div><label for="q-w">'+t("rectQuick")+'</label><div class="row"><input type="text" id="q-w" inputmode="decimal" autocomplete="off" placeholder="222"><span>×</span><input type="text" id="q-l" inputmode="decimal" autocomplete="off" placeholder="534"><button type="button" class="btn" data-act="rect">'+t("create")+'</button></div></div>';
+    else h += '<div class="tpls">' + ["rect","l","u","t"].map(function(k){ return '<button type="button" data-act="tpl" data-v="'+k+'" aria-label="'+k+'"><svg viewBox="0 0 32 30" width="44" height="41" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="'+TPLICON[k]+'"/></svg></button>'; }).join("") + '</div>';
   } else if (mode === "notch") { h += '<p class="note">'+t("notchHint")+'</p>';
   } else if (mode === "cut") { h += '<p class="note">'+t("cutHint")+'</p>';
   } else if (sel && sel.t === "w" && sel.i < n) {
@@ -782,6 +817,7 @@ document.addEventListener("click", function(e){
   if (act === "zin") { zoom(0.75); return draw(); }
   if (act === "zout") { zoom(1.33); return draw(); }
   if (act === "fit") { fit(); return draw(); }
+  if (act === "tpl") { startTpl(r, v); return all(); }
   if (act === "asknext") { askNext(); return all(); }
   if (act === "askback") { askBack(); return all(); }
   if (act === "undo") { r.pts.pop(); kb = ""; return all(); }
