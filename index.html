@@ -49,7 +49,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .title{font-size:24px;font-weight:800;letter-spacing:-.01em}
 .title span{color:var(--accent)}
 .seg{display:inline-flex;background:var(--field);border-radius:11px;padding:2px;gap:2px;border:1px solid var(--line)}
-.seg button{padding:8px 12px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted);min-height:36px}
+.seg button{padding:8px 9px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted);min-height:36px}
 .seg button[aria-pressed="true"]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .seg.full{display:flex}
 .seg.full button{flex:1}
@@ -72,7 +72,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #cv text{font-family:var(--font);font-variant-numeric:tabular-nums}
 .zoom{position:absolute;right:6px;bottom:6px;display:flex;gap:6px}
 .zoom button{width:40px;height:40px;border-radius:11px;background:var(--card);border:1px solid var(--line);font-size:19px;font-weight:700;display:grid;place-items:center;opacity:.92}
-.tool{min-height:40px;border-radius:11px;background:var(--field);border:1px solid var(--line);padding:0 12px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.tool{min-height:38px;border-radius:11px;background:var(--field);border:1px solid var(--line);padding:0 9px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
 .tool[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
 .scale{position:absolute;left:8px;bottom:8px;font-size:11px;color:var(--muted);pointer-events:none}
 
@@ -152,7 +152,7 @@ select{width:100%;background:var(--field);border:1px solid transparent;border-ra
 <div class="tabs" id="tabs"></div>
 
 <div class="card">
-  <div class="row" id="tools"></div>
+  <div class="row wrap" id="tools"></div>
   <div class="cvwrap">
     <svg id="cv" role="img" aria-label="Room drawing"></svg>
     <div class="zoom">
@@ -200,7 +200,8 @@ select{width:100%;background:var(--field);border:1px solid transparent;border-ra
 var T = {
  en:{ttl:"Ceiling",room:"Room",newRoom:"+ Room",name:"Room name",shrink:"Shrink %",real:"Real",cut:"Cut",walls:"Walls, real → cut",
   startHint:"Drag your finger on the grid to pull out the first wall. Or enter a rectangle below.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
-  editHint:"Drag a wall to push it in or out. Drag a corner to move it. Tap a wall to type its length.",
+  editHint:"Drag a wall to push it in or out. Drag a corner to move it. Tap a wall to type its length. Tap another room to open it.",
+  split:"✂ Split",cutHint:"Drag from one wall to the opposite wall to split this room in two. With 90° on the cut is straight. Turn 90° off to cut at any angle, for example to make a triangle.",cutLbl:"cut {l} cm · {a} cm from {c}",
   undo:"Undo wall",closeShape:"Close room",rectQuick:"Rectangle, cm",create:"Create",lastWall:"Wall {w}",setLen:"Set length",scaleAll:"Scale drawing",addCorner:"Add corner",
   scaleNote:"Scale drawing: after tracing a photo, type one wall's real length and tap it once.",corner:"Corner {c}",delCorner:"Delete corner",angles:"90°",photo:"Photo",removePhoto:"✕ Photo",
   auto:"Shrink",keep:"Keep full",kept:"kept",short:"short",less:"less",unbal:"Opposite sides can't match. Set one of the kept walls back to Shrink.",
@@ -210,7 +211,8 @@ var T = {
   step:"Round walls to, cm",lenStep:"Round order length to, cm",rolls:"Roll widths, cm (commas)",min:"Least stretch %",max:"Most stretch %",price:"Film price per m², ֏",copy:"Copy order",copied:"Copied",closeBox:"Close",total:"Total",cm:"cm",m:"m",grid:"grid {g} cm"},
  hy:{ttl:"Առաստաղ",room:"Սենյակ",newRoom:"+ Սենյակ",name:"Սենյակի անուն",shrink:"Կրճատում %",real:"Իրական",cut:"Կտրվածք",walls:"Պատեր, իրական → կտրվածք",
   startHint:"Մատով քաշեք ցանցի վրա՝ առաջին պատը գծելու համար։ Կամ ներքևում գրեք ուղղանկյուն։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
-  editHint:"Քաշեք պատը՝ ներս կամ դուրս տանելու համար։ Քաշեք անկյունը՝ տեղափոխելու համար։ Սեղմեք պատին՝ երկարությունը գրելու համար։",
+  editHint:"Քաշեք պատը՝ ներս կամ դուրս տանելու համար։ Քաշեք անկյունը՝ տեղափոխելու համար։ Սեղմեք պատին՝ երկարությունը գրելու համար։ Սեղմեք այլ սենյակի վրա՝ այն բացելու համար։",
+  split:"✂ Բաժանել",cutHint:"Քաշեք մի պատից դիմացի պատը՝ սենյակը երկու մասի բաժանելու համար։ 90°-ով կտրվածքը ուղիղ է։ Անջատեք 90°-ը՝ ցանկացած անկյան տակ կտրելու համար, օրինակ՝ եռանկյուն ստանալու։",cutLbl:"կտրվածք {l} սմ · {a} սմ {c}-ից",
   undo:"Հետ",closeShape:"Փակել սենյակը",rectQuick:"Ուղղանկյուն, սմ",create:"Ստեղծել",lastWall:"Պատ {w}",setLen:"Փոխել երկարությունը",scaleAll:"Մասշտաբել գծագիրը",addCorner:"Ավելացնել անկյուն",
   scaleNote:"Մասշտաբել գծագիրը. նկարից գծելուց հետո գրեք մեկ պատի իրական երկարությունը և սեղմեք մեկ անգամ։",corner:"Անկյուն {c}",delCorner:"Ջնջել անկյունը",angles:"90°",photo:"Նկար",removePhoto:"✕ Նկար",
   auto:"Կրճատել",keep:"Չկրճատել",kept:"չի կրճատվում",short:"կարճ",less:"քիչ",unbal:"Հակառակ կողմերը չեն համընկնում։ Չկրճատվող պատերից մեկը դարձրեք «Կրճատել»։",
@@ -316,7 +318,7 @@ function calcRoom(r){
 }
 
 /* ---------- canvas ---------- */
-var cv = document.getElementById("cv"), V = {x:-80, y:-80, w:760}, ASP = 1.1, PX = 2, sel = null, armed = {}, PREV = null, kb = "";
+var cv = document.getElementById("cv"), V = {x:-80, y:-80, w:760}, ASP = 1.1, PX = 2, sel = null, armed = {}, PREV = null, kb = "", mode = "edit", CUT = null;
 function cur(){ return S.rooms[S.cur]; }
 function wallName(r, i){ return letter(i) + "–" + letter((i + 1) % r.pts.length); }
 function fit(){
@@ -365,6 +367,50 @@ function hitTest(r, w){
   for (i = 0; i < (r.closed ? n : n - 1); i++) { var d2 = segDist(w, r.pts[i], r.pts[(i + 1) % n]); if (d2 < bd) { bd = d2; h.w = i; } }
   return h;
 }
+/* Nearest point on the room outline: corners pull the point in, otherwise it lands on a 5 cm step along the wall. t = 0 means "at corner i". */
+function nearestOn(r, w){
+  var n = r.pts.length, b = null;
+  for (var i = 0; i < n; i++) { var A = r.pts[i], B = r.pts[(i + 1) % n], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy || 1, tt = Math.max(0, Math.min(1, ((w[0] - A[0]) * dx + (w[1] - A[1]) * dy) / l2)), q = [A[0] + dx * tt, A[1] + dy * tt], d = dist(w, q);
+    if (!b || d < b.d) b = {d:d, i:i, len:Math.sqrt(l2), t:tt * Math.sqrt(l2)}; }
+  if (!b) return null; return onWall(r, b.i, b.t, 12 * PX, b.d);
+}
+function onWall(r, i, tt, mag, d){
+  var n = r.pts.length, A = r.pts[i], B = r.pts[(i + 1) % n], len = dist(A, B) || 1;
+  if (tt < mag) return {i:i, t:0, p:A.slice(), d:d};
+  if (len - tt < mag) return {i:(i + 1) % n, t:0, p:B.slice(), d:d};
+  tt = Math.round(tt / 5) * 5; return {i:i, t:tt, p:[A[0] + (B[0] - A[0]) / len * tt, A[1] + (B[1] - A[1]) / len * tt], d:d};
+}
+/* First wall a ray from p along (dx,dy) runs into. */
+function rayHit(r, p, dx, dy){
+  var n = r.pts.length, b = null;
+  for (var i = 0; i < n; i++) { var A = r.pts[i], B = r.pts[(i + 1) % n], ex = B[0] - A[0], ey = B[1] - A[1], den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue;
+    var ax = A[0] - p[0], ay = A[1] - p[1], tt = (ax * ey - ay * ex) / den, u = (ax * dy - ay * dx) / den;
+    if (tt > 1 && u > -1e-6 && u < 1 + 1e-6 && (!b || tt < b.tt)) b = {tt:tt, i:i, u:Math.max(0, Math.min(1, u))}; }
+  if (!b) return null; var len = dist(r.pts[b.i], r.pts[(b.i + 1) % n]), e = onWall(r, b.i, b.u * len, 3, 0);
+  if (e.t > 0) { e.t = b.u * len; e.p = [p[0] + dx * b.tt, p[1] + dy * b.tt]; }
+  return e;
+}
+/* The cut the finger is asking for: from s on one wall to a point on another. */
+function computeCut(r, s, w){
+  var vx = w[0] - s.p[0], vy = w[1] - s.p[1], e = null; if (Math.hypot(vx, vy) < 10 * PX) return null;
+  if (S.ang) { var base = baseAngle(r), bd = null, k; for (k = 0; k < 4; k++) { var a = base + k * Math.PI / 2, d = vx * Math.cos(a) + vy * Math.sin(a); if (!bd || d > bd.d) bd = {d:d, a:a}; } e = rayHit(r, s.p, Math.cos(bd.a), Math.sin(bd.a)); }
+  else e = nearestOn(r, w);
+  if (!e) return null;
+  var ok = dist(s.p, e.p) > 5 && inside(r.pts, (s.p[0] + e.p[0]) / 2, (s.p[1] + e.p[1]) / 2);
+  return {s:s, e:e, ok:ok, len:dist(s.p, e.p)};
+}
+function splitRoom(r, s, e){
+  var n = r.pts.length, aug = [], am = [], si = -1, ei = -1;
+  for (var i = 0; i < n; i++) {
+    aug.push(r.pts[i]); am.push(r.modes[i] || "auto"); if (s.i === i && s.t === 0) si = aug.length - 1; if (e.i === i && e.t === 0) ei = aug.length - 1;
+    var ins = []; if (s.i === i && s.t > 0) ins.push([s.t, "s", s.p]); if (e.i === i && e.t > 0) ins.push([e.t, "e", e.p]);
+    ins.sort(function(x, y){ return x[0] - y[0]; }).forEach(function(z){ aug.push(r1(z[2])); am.push(r.modes[i] || "auto"); if (z[1] === "s") si = aug.length - 1; else ei = aug.length - 1; });
+  }
+  if (si < 0 || ei < 0 || si === ei) return false;
+  var part = function(a, b){ var p = [], m = [], k = a; for (;;) { p.push(aug[k]); if (k === b) break; m.push(am[k]); k = (k + 1) % aug.length; } m.push("auto"); return {p:p, m:m}; };
+  var A = part(si, ei), B = part(ei, si); if (A.p.length < 3 || B.p.length < 3 || area(A.p) < 100 || area(B.p) < 100) return false;
+  r.pts = A.p; r.modes = A.m; var nr = newRoom(B.p); nr.modes = B.m; nr.p = r.p; S.rooms.splice(S.cur + 1, 0, nr); return true;
+}
 function path(p, closed){ return p.map(function(v, m){ return (m ? "L" : "M") + f1(v[0]) + " " + f1(v[1]); }).join(" ") + (closed ? " Z" : ""); }
 function draw(){
   var b = cv.getBoundingClientRect(); if (b.width > 0) { ASP = b.height / b.width; PX = V.w / b.width; }
@@ -397,10 +443,18 @@ function draw(){
          + '<circle cx="'+f1(PREV.p[0])+'" cy="'+f1(PREV.p[1])+'" r="'+f1(6 * PX)+'" fill="var(--text)"/>'
          + '<text x="'+f1(V.x + 12 * PX)+'" y="'+f1(V.y + 26 * PX)+'" font-size="'+f1(22 * PX)+'" font-weight="800" fill="var(--text)" stroke="var(--field)" stroke-width="'+f1(4 * PX)+'" paint-order="stroke">'+fmt(PREV.len, 0)+' '+t("cm")+'</text>';
     }
+    if (CUT) {
+      var cc = CUT.ok ? "var(--text)" : "var(--warn)", sA = r.pts[CUT.s.i];
+      s += '<line x1="'+f1(CUT.s.p[0])+'" y1="'+f1(CUT.s.p[1])+'" x2="'+f1(CUT.e.p[0])+'" y2="'+f1(CUT.e.p[1])+'" stroke="'+cc+'" stroke-width="'+f1(3 * PX)+'" stroke-dasharray="'+f1(7 * PX)+' '+f1(5 * PX)+'" stroke-linecap="round"/>'
+         + '<circle cx="'+f1(CUT.s.p[0])+'" cy="'+f1(CUT.s.p[1])+'" r="'+f1(6 * PX)+'" fill="'+cc+'"/><circle cx="'+f1(CUT.e.p[0])+'" cy="'+f1(CUT.e.p[1])+'" r="'+f1(6 * PX)+'" fill="'+cc+'"/>'
+         + '<text x="'+f1(V.x + 12 * PX)+'" y="'+f1(V.y + 24 * PX)+'" font-size="'+f1(17 * PX)+'" font-weight="800" fill="'+cc+'" stroke="var(--field)" stroke-width="'+f1(4 * PX)+'" paint-order="stroke">'+t("cutLbl", {l:fmt(CUT.len, 0), a:fmt(dist(sA, CUT.s.p), 0), c:letter(CUT.s.i)})+'</text>';
+    }
     r.pts.forEach(function(v, j){
       var cs = sel && sel.t === "c" && sel.i === j, first = !r.closed && j === 0 && n >= 3;
       if (first) s += '<circle cx="'+f1(v[0])+'" cy="'+f1(v[1])+'" r="'+f1(13 * PX)+'" fill="none" stroke="var(--ok)" stroke-width="'+f1(2 * PX)+'" stroke-dasharray="'+f1(4 * PX)+'"/>';
       s += '<circle cx="'+f1(v[0])+'" cy="'+f1(v[1])+'" r="'+f1((cs ? 8 : 5.5) * PX)+'" fill="'+(cs ? "var(--text)" : "var(--card)")+'" stroke="'+(cs ? "var(--text)" : "var(--accent)")+'" stroke-width="'+f1(2.2 * PX)+'"/>';
+      if (mode === "cut" && r.closed) { var gx = 0, gy = 0; r.pts.forEach(function(q){ gx += q[0] / n; gy += q[1] / n; }); var ox = v[0] - gx, oy = v[1] - gy, ol = Math.hypot(ox, oy) || 1;
+        s += '<text x="'+f1(v[0] + ox / ol * 15 * PX)+'" y="'+f1(v[1] + oy / ol * 15 * PX)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+f1(12 * PX)+'" font-weight="800" fill="var(--text)">'+letter(j)+'</text>'; }
     });
   }
   cv.innerHTML = s;
@@ -415,6 +469,7 @@ cv.addEventListener("pointerdown", function(e){
   if (pcount() === 1) {
     var r = cur(), w = toWorld(e), n = r.pts.length; drag = {id:e.pointerId, sx:e.clientX, sy:e.clientY, w0:w, moved:false, vx:V.x, vy:V.y, kind:"pan"};
     if (!r.closed) { drag.kind = "draw"; drag.had = n; }
+    else if (mode === "cut") { var st = nearestOn(r, w); drag.kind = "cut"; drag.s = st && st.d < 45 * PX ? st : null; }
     else { var h = hitTest(r, w); if (h.c >= 0) { drag.kind = "corner"; drag.i = h.c; drag.o = r.pts[h.c].slice(); drag.base = baseAngle(r); drag.op = r.pts[(h.c - 1 + n) % n].slice(); drag.on = r.pts[(h.c + 1) % n].slice(); } else if (h.w >= 0) { drag.kind = "wall"; drag.i = h.w; drag.oa = r.pts[h.w].slice(); drag.ob = r.pts[(h.w + 1) % n].slice(); } }
   } else if (pcount() === 2) {
     if (drag && drag.kind === "draw") { var rr = cur(); PREV = null; if (!drag.had && rr.pts.length === 1) rr.pts = []; }
@@ -427,7 +482,8 @@ cv.addEventListener("pointermove", function(e){
   if (!drag || drag.id !== e.pointerId) return;
   var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy, r = cur(), n = r.pts.length;
   if (!drag.moved && Math.hypot(dx, dy) < 8) return; drag.moved = true;
-  if (drag.kind === "draw") { if (!n) { r.pts.push(r1([Math.round(drag.w0[0] / 5) * 5, Math.round(drag.w0[1] / 5) * 5])); n = 1; } var la = r.pts[n - 1]; PREV = snapWall(r, la, [la[0] + dx * PX, la[1] + dy * PX]); }
+  if (drag.kind === "cut") { CUT = drag.s ? computeCut(r, drag.s, toWorld(e)) : null; }
+  else if (drag.kind === "draw") { if (!n) { r.pts.push(r1([Math.round(drag.w0[0] / 5) * 5, Math.round(drag.w0[1] / 5) * 5])); n = 1; } var la = r.pts[n - 1]; PREV = snapWall(r, la, [la[0] + dx * PX, la[1] + dy * PX]); }
   else if (drag.kind === "corner") {
     if (S.ang && n >= 4) {      // right angles on: the two walls at this corner move with it, so every angle stays square
       var bc = Math.cos(drag.base), bs = Math.sin(drag.base), du = Math.round((dx * PX * bc + dy * PX * bs) / 5) * 5, dv = Math.round((-dx * PX * bs + dy * PX * bc) / 5) * 5;
@@ -447,13 +503,15 @@ function pend(e){
   if (!ptrs[e.pointerId]) return; delete ptrs[e.pointerId];
   if (pinch) { if (pcount() < 2) pinch = null; drag = null; return; }
   if (!drag || drag.id !== e.pointerId) return; var d = drag, r = cur(), n = r.pts.length; drag = null;
-  if (e.type === "pointercancel") { PREV = null; draw(); return; }
+  if (e.type === "pointercancel") { PREV = null; CUT = null; draw(); return; }
+  if (d.kind === "cut") { if (CUT && CUT.ok && splitRoom(r, CUT.s, CUT.e)) { mode = "edit"; sel = null; } CUT = null; return all(); }
   if (d.kind === "draw") {
     if (d.moved) commitWall(r, PREV);
     else if (!n) r.pts.push(r1([Math.round(d.w0[0] / 5) * 5, Math.round(d.w0[1] / 5) * 5]));
     else commitWall(r, snapWall(r, r.pts[n - 1], d.w0));
     PREV = null; return all();
   }
+  if (!d.moved && d.kind === "pan") { for (var j = 0; j < S.rooms.length; j++) { var q = S.rooms[j]; if (j !== S.cur && q.closed && inside(q.pts, d.w0[0], d.w0[1])) { S.cur = j; break; } } }
   if (!d.moved) { sel = d.kind === "corner" ? {t:"c", i:d.i} : d.kind === "wall" ? {t:"w", i:d.i} : null; kb = ""; }
   if (d.moved && d.kind === "pan") return;
   all();
@@ -470,7 +528,8 @@ function renderTabs(){
 function renderTools(){
   document.getElementById("tools").innerHTML = '<div class="seg"><button type="button" data-act="view" data-v="real" aria-pressed="'+(S.view === "real")+'">'+t("real")+'</button><button type="button" data-act="view" data-v="cut" aria-pressed="'+(S.view === "cut")+'">'+t("cut")+'</button></div>'
     + '<button type="button" class="tool" data-act="ang" aria-pressed="'+!!S.ang+'">∟ '+t("angles")+'</button>'
-    + '<button type="button" class="tool" data-act="'+(BG ? "rmphoto" : "photo")+'">'+t(BG ? "removePhoto" : "photo")+'</button>';
+    + '<button type="button" class="tool" data-act="'+(BG ? "rmphoto" : "photo")+'">'+t(BG ? "removePhoto" : "photo")+'</button>'
+    + (cur().closed ? '<button type="button" class="tool" data-act="cutmode" aria-pressed="'+(mode === "cut")+'">'+t("split")+'</button>' : '');
 }
 function padHtml(name, len){
   return '<div class="read"><span>'+name+'</span><b class="'+(kb ? "typing" : "")+'">'+(kb || fmt(len))+'</b><small>'+t("cm")+'</small></div>'
@@ -483,6 +542,7 @@ function renderCtx(){
     if (n < 2) h += '<p class="note">'+t(n ? "drawHint" : "startHint")+'</p>';
     if (n) h += '<div class="row"><button type="button" class="btn quiet grow" data-act="undo">'+t("undo")+'</button>'+(n >= 3 ? '<button type="button" class="btn grow" data-act="closeroom">'+t("closeShape")+'</button>' : '')+'</div>';
     else h += '<div><label for="q-w">'+t("rectQuick")+'</label><div class="row"><input type="text" id="q-w" inputmode="decimal" autocomplete="off" placeholder="222"><span>×</span><input type="text" id="q-l" inputmode="decimal" autocomplete="off" placeholder="534"><button type="button" class="btn" data-act="rect">'+t("create")+'</button></div></div>';
+  } else if (mode === "cut") { h += '<p class="note">'+t("cutHint")+'</p>';
   } else if (sel && sel.t === "w" && sel.i < n) {
     var m = r.modes[sel.i] || "auto";
     h += padHtml(t("lastWall", {w:wallName(r, sel.i)}), o.lens[sel.i])
@@ -594,6 +654,7 @@ document.getElementById("bgfile").addEventListener("change", function(e){ if (e.
 document.addEventListener("click", function(e){
   var b = e.target.closest("[data-act]"); if (!b) return;
   var act = b.getAttribute("data-act"), v = b.getAttribute("data-v"), r = cur(), n = r.pts.length;
+  if (act === "tab" || act === "addroom" || act === "redraw" || act === "delroom") mode = "edit";
   if (act === "lang") { S.lang = v; renderStatic(); return all(); }
   if (act === "tab") { S.cur = +b.getAttribute("data-i"); sel = null; kb = ""; return all(); }
   if (act === "addroom") { S.rooms.push(newRoom()); S.cur = S.rooms.length - 1; sel = null; kb = ""; return all(); }
@@ -602,6 +663,8 @@ document.addEventListener("click", function(e){
       return all(); } armed = {}; armed[act] = Date.now(); b.textContent = t("again"); return; }
   if (act === "view") { S.view = v; return all(); }
   if (act === "ang") { S.ang = !S.ang; return all(); }
+  if (act === "cutmode") { mode = mode === "cut" ? "edit" : "cut"; sel = null; kb = ""; return all(); }
+  if (act === "tab" || act === "addroom" || act === "redraw" || act === "delroom") mode = "edit";
   if (act === "photo") { document.getElementById("bgfile").click(); return; }
   if (act === "rmphoto") { BG = null; saveBg(); return all(); }
   if (act === "zin") { zoom(0.75); return draw(); }
