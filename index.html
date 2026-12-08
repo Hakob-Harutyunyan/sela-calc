@@ -106,6 +106,7 @@ label{font-size:13px;color:var(--muted);display:block;margin-bottom:5px}
 .stats div b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stats div.bad b{color:var(--warn)}
 .warnline{font-size:15px;color:var(--warn)}
+.drawing #cv{aspect-ratio:1/1.12}
 .tpls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tpls button{height:68px;border-radius:12px;background:var(--key);display:grid;place-items:center;color:var(--text)}
 .tpls button:active{opacity:.6}
@@ -194,10 +195,10 @@ details[open] summary::after{content:"–"}
 "use strict";
 var T = {
  en:{ttl:"Ceiling",room:"Room",newRoom:"+ Room",name:"Room name",shrink:"Shrink %",real:"Real",cut:"Cut",walls:"Walls, real → cut",
-  startHint:"Pick a shape, or draw the room on the grid with your finger.",askNote2:"Type the sizes you know, in any order. Tap a wall to jump to it. The rest is worked out.",askSides:"These sides don't match: {a} cm one way, {b} cm back. Tap the wrong wall and fix it.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
+  startHint:"Pick a shape, or draw the room on the grid with your finger.",moreHint:"The yellow line is what the app understood. Keep drawing from where you stopped. Come back to the green ring to finish.",undo:"Undo",askNote2:"Type the sizes you know, in any order. Tap a wall to jump to it. The rest is worked out.",askSides:"These sides don't match: {a} cm one way, {b} cm back. Tap the wrong wall and fix it.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
   editHint:"Each wall shows real → cut size. Tap a wall to change it.",
   split:"Split in 2",notch:"Notch",notchHint:"Start on a wall and drag into the room to cut a step or corridor out of it. Drag outward to add one. The room stays one ceiling. Then tap a new wall to type its exact size.",cutHint:"Makes two separate ceilings. Drag from one wall to the opposite wall to split this room in two. With 90° on the cut is straight. Turn 90° off to cut at any angle, for example to make a triangle.",cutLbl:"cut {l} cm · {a} cm from {c}",
-  undo:"Undo wall",closeShape:"Close room",rectQuick:"Or type a rectangle, cm",create:"Create",lastWall:"Wall {w}",setLen:"Set length",scaleAll:"Scale drawing",addCorner:"Add corner",
+  closeShape:"Close room",rectQuick:"Or type a rectangle, cm",create:"Create",lastWall:"Wall {w}",setLen:"Set length",scaleAll:"Scale drawing",addCorner:"Add corner",
   scaleNote:"Scale drawing: after tracing a photo, type one wall's real length and tap it once.",corner:"Corner {c}",delCorner:"Delete corner",angles:"90°",photo:"Add blueprint photo to trace",removePhoto:"Remove photo",
   auto:"Shrink",keep:"Keep full",kept:"kept",short:"short",less:"less",unbal:"Opposite sides can't match. Set one of the kept walls back to Shrink.",
   orderT:"Order, roll × length",blueprint:"Room size",area:"Ceiling area",perim:"Perimeter",film:"Film",stretch:"Stretch",offcut:"Offcut strip",waste:"Waste",cost:"Cost",cheapest:"cheapest",rollAcross:"roll covers the {d} cm side",
@@ -205,7 +206,7 @@ var T = {
   redraw:"Draw again",delRoom:"Delete room",again:"Tap again to confirm",setup:"Setup",orderName:"Order name or client",thr:"No shrink under, cm",full:"Full shrink from, cm",material:"Film name",
   step:"Round walls to, cm",lenStep:"Round order length to, cm",rolls:"Roll widths, cm (commas)",min:"Least stretch %",max:"Most stretch %",price:"Film price per m², ֏",copy:"Copy order",copied:"Copied",closeBox:"Close",total:"Total",cm:"cm",m:"m",grid:"grid {g} cm"},
  hy:{ttl:"Առաստաղ",room:"Սենյակ",newRoom:"+ Սենյակ",name:"Սենյակի անուն",shrink:"Կրճատում %",real:"Իրական",cut:"Կտրվածք",walls:"Պատեր, իրական → կտրվածք",
-  startHint:"Ընտրեք ձևը կամ մատով նկարեք սենյակը ցանցի վրա։",askNote2:"Գրեք ձեր իմացած չափերը՝ ցանկացած հերթով։ Սեղմեք պատին՝ դրան անցնելու համար։ Մնացածը ծրագիրը կհաշվի։",askSides:"Կողմերը չեն համընկնում՝ մի կողմը {a} սմ, հակառակը՝ {b} սմ։ Սեղմեք սխալ պատին և ուղղեք։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
+  startHint:"Ընտրեք ձևը կամ մատով նկարեք սենյակը ցանցի վրա։",moreHint:"Դեղին գիծը այն է, ինչ ծրագիրը հասկացավ։ Շարունակեք նկարել կանգնած տեղից։ Վերադարձեք կանաչ օղակին՝ ավարտելու համար։",askNote2:"Գրեք ձեր իմացած չափերը՝ ցանկացած հերթով։ Սեղմեք պատին՝ դրան անցնելու համար։ Մնացածը ծրագիրը կհաշվի։",askSides:"Կողմերը չեն համընկնում՝ մի կողմը {a} սմ, հակառակը՝ {b} սմ։ Սեղմեք սխալ պատին և ուղղեք։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
   editHint:"Ամեն պատի վրա՝ իրական → կտրվածք։ Սեղմեք պատին՝ չափը փոխելու համար։",
   split:"Բաժանել 2-ի",notch:"Խորշ",notchHint:"Սկսեք պատից և քաշեք դեպի ներս՝ խորշ կամ միջանցքի տեղ կտրելու համար։ Դեպի դուրս քաշելով՝ ավելացնում եք։ Առաստաղը մնում է մեկ կտոր։ Հետո սեղմեք նոր պատին՝ ճշգրիտ չափը գրելու համար։",cutHint:"Ստացվում է երկու առանձին առաստաղ։ Քաշեք մի պատից դիմացի պատը՝ սենյակը երկու մասի բաժանելու համար։ 90°-ով կտրվածքը ուղիղ է։ Անջատեք 90°-ը՝ ցանկացած անկյան տակ կտրելու համար, օրինակ՝ եռանկյուն ստանալու։",cutLbl:"կտրվածք {l} սմ · {a} սմ {c}-ից",
   undo:"Հետ",closeShape:"Փակել սենյակը",rectQuick:"Կամ գրեք ուղղանկյուն, սմ",create:"Ստեղծել",lastWall:"Պատ {w}",setLen:"Փոխել երկարությունը",scaleAll:"Մասշտաբել գծագիրը",addCorner:"Ավելացնել անկյուն",
@@ -456,6 +457,17 @@ function splitRoom(r, s, e){
 var STROKE = null;
 function rdp(p, eps){ if (p.length < 3) return p.slice(); var a = p[0], b = p[p.length - 1], md = 0, mi = 0; for (var i = 1; i < p.length - 1; i++) { var d = segDist(p[i], a, b); if (d > md) { md = d; mi = i; } }
   return md > eps ? rdp(p.slice(0, mi + 1), eps).slice(0, -1).concat(rdp(p.slice(mi), eps)) : [a, b]; }
+var PART = [];
+function sketchAll(){ var a = []; PART.forEach(function(x){ a = a.concat(x); }); return STROKE ? a.concat(STROKE) : a; }
+function sketchBase(r){ var others = S.rooms.filter(function(x){ return x !== r && x.pts.length >= 2; }); return others.length ? baseAngle(others[0]) : 0; }
+/* The clean walls the finger has drawn so far (open line). */
+function openPrev(st, base){
+  if (st.length < 2) return st; var bb = bbox(st), diag = Math.hypot(bb.w, bb.h), p = rdp(st, Math.max(diag * 0.045, 9 * PX)), g = [], i, q5 = Math.PI / 2, q15 = Math.PI / 12;
+  for (i = 0; i < p.length - 1; i++) { var a = p[i], b = p[i + 1], an = Math.atan2(b[1] - a[1], b[0] - a[0]), sn = S.ang ? base + Math.round((an - base) / q5) * q5 : base + Math.round((an - base) / q15) * q15;
+    var l = Math.abs((b[0] - a[0]) * Math.cos(sn) + (b[1] - a[1]) * Math.sin(sn)); if (g.length && adiff(g[g.length - 1].d, sn) < 0.02) g[g.length - 1].l += l; else g.push({d:sn, l:l}); }
+  var out = [p[0]]; g.forEach(function(x){ var la = out[out.length - 1]; out.push([la[0] + x.l * Math.cos(x.d), la[1] + x.l * Math.sin(x.d)]); }); return out;
+}
+function sketchClosed(st){ if (st.length < 8) return false; var bb = bbox(st), diag = Math.hypot(bb.w, bb.h); return diag > 60 * PX && dist(st[0], st[st.length - 1]) < Math.max(diag * 0.16, 24 * PX); }
 function adiff(a, b){ return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); }
 function recognize(st, base){
   if (!st || st.length < 4) return null; var bb = bbox(st), diag = Math.hypot(bb.w, bb.h); if (diag < 50 * PX) return null;
@@ -584,7 +596,11 @@ function draw(){
         s += '<text x="'+f1(v[0] + ox / ol * 15 * PX)+'" y="'+f1(v[1] + oy / ol * 15 * PX)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+f1(12 * PX)+'" font-weight="800" fill="var(--text)">'+letter(j)+'</text>'; }
     });
   }
-  if (STROKE && STROKE.length > 1) s += '<path d="'+path(STROKE, false)+'" fill="none" stroke="var(--accent)" stroke-width="'+f1(4 * PX)+'" stroke-linejoin="round" stroke-linecap="round"/>';
+  var sk = !n && !r.ask ? sketchAll() : [];
+  if (sk.length > 1) { var cl = openPrev(sk, sketchBase(r)), near = sketchClosed(sk);
+    s += '<path d="'+path(sk, false)+'" fill="none" stroke="var(--muted)" stroke-opacity=".45" stroke-width="'+f1(2 * PX)+'" stroke-linejoin="round" stroke-linecap="round"/>'
+       + '<path d="'+path(cl, false)+'" fill="none" stroke="var(--accent)" stroke-width="'+f1(3.5 * PX)+'" stroke-linejoin="round" stroke-linecap="round"/>'
+       + '<circle cx="'+f1(sk[0][0])+'" cy="'+f1(sk[0][1])+'" r="'+f1((near ? 16 : 11) * PX)+'" fill="'+(near ? "var(--ok)" : "none")+'" fill-opacity=".35" stroke="var(--ok)" stroke-width="'+f1(2.5 * PX)+'"/>'; }
   cv.innerHTML = s;
 }
 var ptrs = {}, drag = null, pinch = null;
@@ -642,9 +658,7 @@ function pend(e){
   if (e.type === "pointercancel") { PREV = null; CUT = null; STROKE = null; NOTCH = null; draw(); return; }
   if (d.kind === "notch") { if (NOTCH && NOTCH.ok) { r.pts = NOTCH.np; r.modes = []; mode = "edit"; sel = null; fit(); } NOTCH = null; return all(); }
   if (d.kind === "sketch") { var st = STROKE; STROKE = null;
-    if (!d.moved) r.pts.push(snapStart(d.w0));
-    else if (startAsk(r, st)) fit();
-    else if (st && st.length > 1) { r.pts.push(snapStart(st[0])); commitWall(r, snapWall(r, r.pts[0], st[st.length - 1])); }
+    if (d.moved && st && st.length > 1) { PART.push(st); if (sketchClosed(sketchAll()) && startAsk(r, sketchAll())) PART = []; }
     return all(); }
   if (d.kind === "cut") { if (CUT && CUT.ok && splitRoom(r, CUT.s, CUT.e)) { mode = "edit"; sel = null; } CUT = null; return all(); }
   if (d.kind === "draw") {
@@ -684,9 +698,10 @@ function renderCtx(){
       + (ak.err ? '<div class="warnline">'+esc(ak.err)+'</div>' : '<p class="note">'+t(ak.rect ? "askNote2" : "askNote")+'</p>');
   } else if (!r.closed) {
     if (n >= 2) h += padHtml(t("lastWall", {w:letter(n - 2) + "–" + letter(n - 1)}), o.lens[n - 2]);
-    if (n < 2) h += '<p class="note">'+t(n ? "drawHint" : "startHint")+'</p>';
+    if (n < 2) h += '<p class="note">'+t(n ? "drawHint" : PART.length ? "moreHint" : "startHint")+'</p>';
+    if (!n && PART.length) h += '<div class="row"><button type="button" class="btn quiet grow" data-act="skundo">'+t("undo")+'</button><button type="button" class="btn grow" data-act="skclose">'+t("closeShape")+'</button></div>';
     if (n) h += '<div class="row"><button type="button" class="btn quiet grow" data-act="undo">'+t("undo")+'</button>'+(n >= 3 ? '<button type="button" class="btn grow" data-act="closeroom">'+t("closeShape")+'</button>' : '')+'</div>';
-    else h += '<div class="tpls">' + ["rect","l","u","t"].map(function(k){ return '<button type="button" data-act="tpl" data-v="'+k+'" aria-label="'+k+'"><svg viewBox="0 0 32 30" width="44" height="41" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="'+TPLICON[k]+'"/></svg></button>'; }).join("") + '</div>';
+    else if (!PART.length) h += '<div class="tpls">' + ["rect","l","u","t"].map(function(k){ return '<button type="button" data-act="tpl" data-v="'+k+'" aria-label="'+k+'"><svg viewBox="0 0 32 30" width="44" height="41" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="'+TPLICON[k]+'"/></svg></button>'; }).join("") + '</div>';
   } else if (mode === "notch") { h += '<p class="note">'+t("notchHint")+'</p>';
   } else if (mode === "cut") { h += '<p class="note">'+t("cutHint")+'</p>';
   } else if (sel && sel.t === "w" && sel.i < n) {
@@ -698,7 +713,7 @@ function renderCtx(){
   } else if (sel && sel.t === "c" && sel.i < n) {
     h += '<div class="row between"><b>'+t("corner", {c:letter(sel.i)})+'</b>'+(n > 3 ? '<button type="button" class="btn danger" data-act="delcorner">'+t("delCorner")+'</button>' : '')+'</div>';
   } else h += '<p class="note">'+t("editHint")+'</p>';
-  document.getElementById("ctx").innerHTML = h; document.body.classList.toggle("asking", !!r.ask);
+  document.getElementById("ctx").innerHTML = h; document.body.classList.toggle("asking", !!r.ask); var wasD = document.body.classList.contains("drawing"), isD = !r.closed && !r.ask; document.body.classList.toggle("drawing", isD); if (wasD !== isD) REFIT = true;
 }
 function renderShrink(){
   var r = cur(), v = pct(r.p), h = '<h2>'+t("shrink")+'</h2><div class="chips">';
@@ -761,7 +776,8 @@ function renderStatic(){
   document.getElementById("set-material").value = S.material; document.getElementById("set-step").value = String(S.step); document.getElementById("set-rolls").value = S.rolls.join(", ");
   document.getElementById("set-max").value = S.max; document.getElementById("set-min").value = S.min; document.getElementById("set-len").value = S.lenStep; document.getElementById("set-price").value = S.price;
 }
-function all(){ renderTabs(); renderTools(); renderCtx(); renderShrink(); draw(); renderBelow(); renderRoomCard(); save(); }
+var REFIT = false;
+function all(){ renderTabs(); renderTools(); renderCtx(); renderShrink(); draw(); if (REFIT) { REFIT = false; fit(); draw(); } renderBelow(); renderRoomCard(); save(); }
 function live(){ draw(); renderBelow(); save(); }
 
 /* ---------- actions ---------- */
@@ -800,7 +816,7 @@ document.getElementById("bgfile").addEventListener("change", function(e){ if (e.
 document.addEventListener("click", function(e){
   var b = e.target.closest("[data-act]"); if (!b) return;
   var act = b.getAttribute("data-act"), v = b.getAttribute("data-v"), r = cur(), n = r.pts.length;
-  if (act === "tab" || act === "addroom" || act === "redraw" || act === "delroom") mode = "edit";
+  if (act === "tab" || act === "addroom" || act === "redraw" || act === "delroom") { mode = "edit"; PART = []; }
   if (act === "lang") { S.lang = v; renderStatic(); return all(); }
   if (act === "tab") { S.cur = +b.getAttribute("data-i"); sel = null; kb = ""; return all(); }
   if (act === "addroom") { S.rooms.push(newRoom()); S.cur = S.rooms.length - 1; sel = null; kb = ""; return all(); }
@@ -811,12 +827,14 @@ document.addEventListener("click", function(e){
   if (act === "ang") { S.ang = !S.ang; return all(); }
   if (act === "notchmode") { mode = mode === "notch" ? "edit" : "notch"; sel = null; kb = ""; return all(); }
   if (act === "cutmode") { mode = mode === "cut" ? "edit" : "cut"; sel = null; kb = ""; return all(); }
-  if (act === "tab" || act === "addroom" || act === "redraw" || act === "delroom") mode = "edit";
+  if (act === "tab" || act === "addroom" || act === "redraw" || act === "delroom") { mode = "edit"; PART = []; }
   if (act === "photo") { document.getElementById("bgfile").click(); return; }
   if (act === "rmphoto") { BG = null; saveBg(); return all(); }
   if (act === "zin") { zoom(0.75); return draw(); }
   if (act === "zout") { zoom(1.33); return draw(); }
   if (act === "fit") { fit(); return draw(); }
+  if (act === "skundo") { PART.pop(); return all(); }
+  if (act === "skclose") { if (startAsk(r, sketchAll())) PART = []; return all(); }
   if (act === "tpl") { startTpl(r, v); return all(); }
   if (act === "asknext") { askNext(); return all(); }
   if (act === "askback") { askBack(); return all(); }
