@@ -223,7 +223,7 @@ var T = {
 };
 var KEY = "sela-ceiling-calc-v2", ROLLS = [150,180,200,220,240,260,270,300,320,340,360,400,450,500,550,580,600];
 function newRoom(pts){ return {name:"", p:"10", orient:"auto", pts:pts || [], modes:[], closed:!!pts}; }
-var S = {ver:5, lang:"en", order:"", material:"M303", rolls:ROLLS.slice(), thr:20, full:120, step:1, lenStep:10, min:7, max:12, price:"", cur:0, ang:true, view:"real", rooms:[newRoom()]};
+var S = {ver:6, lang:"en", order:"", material:"M303", rolls:ROLLS.slice(), thr:20, full:300, step:1, lenStep:10, min:7, max:12, price:"", cur:0, ang:true, view:"cut", rooms:[newRoom()]};
 var BG = null;
 try {
   var sv = JSON.parse(localStorage.getItem(KEY));
@@ -234,7 +234,7 @@ try {
       (r.walls || []).forEach(function(w){ var L = parseFloat(w.len) || 0, dx = w.sx && w.sy ? w.sx * (parseFloat(w.a) || 0) : w.sx * L, dy = w.sx && w.sy ? w.sy * (parseFloat(w.b) || 0) : w.sy * L, l = p[p.length - 1]; p.push([l[0] + dx, l[1] + dy]); m.push(w.mode === "keep" ? "keep" : "auto"); });
       var l = p[p.length - 1]; r.closed = p.length > 3 && Math.hypot(l[0], l[1]) < 0.5; if (r.closed) p.pop(); r.pts = p; r.modes = m; r.orient = r.orient === 0 || r.orient === 1 ? r.orient : "auto"; delete r.walls;
     });
-    sv.ver = 5; if (sv.view !== "cut") sv.view = "real"; S = Object.assign(S, sv);
+    if (!(sv.ver >= 6)) { sv.view = "cut"; if (sv.full === 120) sv.full = 300; } sv.ver = 6; if (sv.view !== "cut") sv.view = "real"; S = Object.assign(S, sv);
   }
   BG = JSON.parse(localStorage.getItem(KEY + "-bg"));
 } catch (e) {}
@@ -513,7 +513,7 @@ function draw(){
       if (r.ask && i > r.ask.i) { continue; }
       if (r.closed && inside(r.pts, mx + nx * PX * 3, my + ny * PX * 3)) { nx = -nx; ny = -ny; }
       if (isSel) s += '<line x1="'+f1(a[0])+'" y1="'+f1(a[1])+'" x2="'+f1(c[0])+'" y2="'+f1(c[1])+'" stroke="var(--text)" stroke-width="'+f1(4.5 * PX)+'" stroke-linecap="round"/>';
-      if (el / PX > 26 || isSel) s += '<text x="'+f1(mx + nx * 15 * PX)+'" y="'+f1(my + ny * 13 * PX)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+f1((isSel ? 15 : 12.5) * PX)+'" font-weight="'+(isSel ? 800 : 700)+'" fill="'+(isSel ? "var(--text)" : cut && o.tag[i] ? "var(--accent)" : "var(--muted)")+'" stroke="var(--field)" stroke-width="'+f1(3 * PX)+'" paint-order="stroke">'+(r.ask && i === r.ask.i ? (kb || "?") : fmt(L[i], 0))+'</text>';
+      if (el / PX > 26 || isSel) s += '<text x="'+f1(mx + nx * 15 * PX)+'" y="'+f1(my + ny * 13 * PX)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+f1((isSel ? 15 : 12.5) * PX)+'" font-weight="'+(isSel ? 800 : 700)+'" fill="'+(isSel ? "var(--text)" : cut && o.tag[i] ? "var(--accent)" : "var(--muted)")+'" stroke="var(--field)" stroke-width="'+f1(3 * PX)+'" paint-order="stroke">'+(r.ask && i === r.ask.i ? (kb || "?") : cut && Math.abs(o.lens[i] - L[i]) > 0.5 ? fmt(o.lens[i], 0) + " → " + fmt(L[i], 0) : fmt(o.lens[i], 0))+'</text>';
     }
     if (PREV) {
       var la = PREV.from || r.pts[n - 1];
