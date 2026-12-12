@@ -196,7 +196,7 @@ details[open] summary::after{content:"–"}
 "use strict";
 var T = {
  en:{ttl:"Ceiling",room:"Room",newRoom:"+ Room",name:"Room name",shrink:"Shrink %",real:"Real",cut:"Cut",walls:"Walls, real → cut",
-  startHint:"Pick a shape, or draw the room on the grid with your finger.",moreHint:"Keep drawing the next walls, a few at a time. Pinch with two fingers to zoom in for small steps. Finish at the green ring or tap Close room.",undo:"Undo",askNote2:"Type the sizes you know, in any order. Tap a wall to jump to it. The rest is worked out.",askSides:"These sides don't match: {a} cm one way, {b} cm back. Tap the wrong wall and fix it.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
+  startHint:"Pick a shape, or draw the room on the grid with your finger.",moreHint:"Keep drawing the next walls, a few at a time. A slanted line makes a diagonal wall. Pinch with two fingers to zoom in for small steps. Finish at the green ring or tap Close room.",undo:"Undo",askNote2:"Type the sizes you know, in any order. Tap a wall to jump to it. The rest is worked out.",askDiag:"The diagonal walls can't connect with these sizes. Check the numbers.",cutCorner:"Corner {c}: cut it, cm along each wall",cutCornerBtn:"Cut corner",askSides:"These sides don't match: {a} cm one way, {b} cm back. Tap the wrong wall and fix it.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
   editHint:"Each wall shows real → cut size. Tap a wall to change it.",
   split:"Split in 2",notch:"Notch",notchHint:"Start on a wall and drag into the room to cut a step or corridor out of it. Drag outward to add one. The room stays one ceiling. Then tap a new wall to type its exact size.",cutHint:"Makes two separate ceilings. Drag from one wall to the opposite wall to split this room in two. With 90° on the cut is straight. Turn 90° off to cut at any angle, for example to make a triangle.",cutLbl:"cut {l} cm · {a} cm from {c}",
   closeShape:"Close room",rectQuick:"Or type a rectangle, cm",create:"Create",lastWall:"Wall {w}",setLen:"Set length",scaleAll:"Scale drawing",addCorner:"Add corner",
@@ -207,7 +207,7 @@ var T = {
   redraw:"Draw again",delRoom:"Delete room",again:"Tap again to confirm",setup:"Setup",orderName:"Order name or client",thr:"No shrink under, cm (0 = all shrink)",full:"Full shrink from, cm",material:"Film name",
   step:"Round walls to, cm",lenStep:"Round order length to, cm",rolls:"Roll widths, cm (commas)",min:"Least stretch %",max:"Most stretch %",hard:"Limit for one wall %",overHard:"Wall {w} is cut more than {h}%. That is hard to stretch. Pick a smaller shrink % or the other roll option.",price:"Film price per m², ֏",copy:"Copy order",copied:"Copied",closeBox:"Close",total:"Total",cm:"cm",m:"m",grid:"grid {g} cm"},
  hy:{ttl:"Առաստաղ",room:"Սենյակ",newRoom:"+ Սենյակ",name:"Սենյակի անուն",shrink:"Կրճատում %",real:"Իրական",cut:"Կտրվածք",walls:"Պատեր, իրական → կտրվածք",
-  startHint:"Ընտրեք ձևը կամ մատով նկարեք սենյակը ցանցի վրա։",moreHint:"Շարունակեք նկարել հաջորդ պատերը՝ մի քանիսը միանգամից։ Երկու մատով մեծացրեք՝ փոքր անկյունների համար։ Ավարտեք կանաչ օղակի մոտ կամ սեղմեք «Փակել սենյակը»։",askNote2:"Գրեք ձեր իմացած չափերը՝ ցանկացած հերթով։ Սեղմեք պատին՝ դրան անցնելու համար։ Մնացածը ծրագիրը կհաշվի։",askSides:"Կողմերը չեն համընկնում՝ մի կողմը {a} սմ, հակառակը՝ {b} սմ։ Սեղմեք սխալ պատին և ուղղեք։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
+  startHint:"Ընտրեք ձևը կամ մատով նկարեք սենյակը ցանցի վրա։",moreHint:"Շարունակեք նկարել հաջորդ պատերը՝ մի քանիսը միանգամից։ Թեք գիծը դառնում է թեք պատ։ Երկու մատով մեծացրեք՝ փոքր անկյունների համար։ Ավարտեք կանաչ օղակի մոտ կամ սեղմեք «Փակել սենյակը»։",askNote2:"Գրեք ձեր իմացած չափերը՝ ցանկացած հերթով։ Սեղմեք պատին՝ դրան անցնելու համար։ Մնացածը ծրագիրը կհաշվի։",askDiag:"Թեք պատերը այս չափերով չեն միանում։ Ստուգեք թվերը։",cutCorner:"Անկյուն {c}՝ կտրել, սմ ամեն պատի վրա",cutCornerBtn:"Կտրել անկյունը",askSides:"Կողմերը չեն համընկնում՝ մի կողմը {a} սմ, հակառակը՝ {b} սմ։ Սեղմեք սխալ պատին և ուղղեք։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
   editHint:"Ամեն պատի վրա՝ իրական → կտրվածք։ Սեղմեք պատին՝ չափը փոխելու համար։",
   split:"Բաժանել 2-ի",notch:"Խորշ",notchHint:"Սկսեք պատից և քաշեք դեպի ներս՝ խորշ կամ միջանցքի տեղ կտրելու համար։ Դեպի դուրս քաշելով՝ ավելացնում եք։ Առաստաղը մնում է մեկ կտոր։ Հետո սեղմեք նոր պատին՝ ճշգրիտ չափը գրելու համար։",cutHint:"Ստացվում է երկու առանձին առաստաղ։ Քաշեք մի պատից դիմացի պատը՝ սենյակը երկու մասի բաժանելու համար։ 90°-ով կտրվածքը ուղիղ է։ Անջատեք 90°-ը՝ ցանկացած անկյան տակ կտրելու համար, օրինակ՝ եռանկյուն ստանալու։",cutLbl:"կտրվածք {l} սմ · {a} սմ {c}-ից",
   undo:"Հետ",closeShape:"Փակել սենյակը",rectQuick:"Կամ գրեք ուղղանկյուն, սմ",create:"Ստեղծել",lastWall:"Պատ {w}",setLen:"Փոխել երկարությունը",scaleAll:"Մասշտաբել գծագիրը",addCorner:"Ավելացնել անկյուն",
@@ -305,8 +305,9 @@ function calcRoom(r){
   for (i = 0; i < (r.closed ? n : n - 1); i++) o.lens.push(dist(r.pts[i], r.pts[(i + 1) % n]));
   if (!r.closed || n < 3 || area(r.pts) < 100) return o;
   /* work in a frame turned so the longest wall is horizontal: skewed rooms still sit square on the roll */
-  var li = 0; o.lens.forEach(function(L, j){ if (L > o.lens[li] + 1e-6) li = j; });
-  var a0 = r.pts[li], a1 = r.pts[(li + 1) % n], th = -Math.atan2(a1[1] - a0[1], a1[0] - a0[0]), c = Math.cos(th), s = Math.sin(th);
+  var bins = {}, bb = null, Q = Math.PI / 2; o.lens.forEach(function(L, j){ var p0 = r.pts[j], p1 = r.pts[(j + 1) % n], m = ((Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) % Q) + Q) % Q, key = Math.round(m * 180 / Math.PI) % 90;
+    var bn = bins[key] || (bins[key] = {s:0, a:key === 0 && m > 1 ? m - Q : m}); bn.s += L; if (!bb || bn.s > bb.s + 1e-6) bb = bn; });
+  var th = -bb.a, c = Math.cos(th), s = Math.sin(th);
   var vs = r.pts.map(function(pt, j){ var w = r.pts[(j + 1) % n], dx = w[0] - pt[0], dy = w[1] - pt[1], x = dx * c - dy * s, y = dx * s + dy * c; return [Math.abs(x) < 0.06 ? 0 : +x.toFixed(3), Math.abs(y) < 0.06 ? 0 : +y.toFixed(3)]; });
   var modes = vs.map(function(v, j){ return r.modes[j] || "auto"; }), rb = bbox(chain(vs)), D = [rb.w, rb.h], p = pct(r.p);
   o.closed = true; o.D = D; o.area = area(r.pts) / 1e4; o.perim = o.lens.reduce(function(x, y){ return x + y; }, 0) / 100;
@@ -478,11 +479,12 @@ function openPrev(st, base){
 function strokeSegs(st, base){
   if (!st || st.length < 2) return []; var p = rdp(st, 9 * PX), g = [], q5 = Math.PI / 2, q15 = Math.PI / 12;
   for (var i = 0; i < p.length - 1; i++) { var a = p[i], b = p[i + 1], an = Math.atan2(b[1] - a[1], b[0] - a[0]), sn = S.ang ? base + Math.round((an - base) / q5) * q5 : base + Math.round((an - base) / q15) * q15;
+    if (S.ang && adiff(an, sn) > 0.44) sn = base + Math.round((an - base) / (Math.PI / 36)) * (Math.PI / 36);
     var l = Math.abs((b[0] - a[0]) * Math.cos(sn) + (b[1] - a[1]) * Math.sin(sn)), pv = g[g.length - 1]; if (l < 14 * PX) continue;
     if (pv && adiff(pv.d, sn) < 0.02) pv.l += l; else if (pv && adiff(pv.d, sn) > Math.PI - 0.02) { pv.l -= l; if (pv.l < 14 * PX) g.pop(); } else g.push({d:sn, l:l}); }
   g.forEach(function(x){ x.l = Math.max(5, Math.round(x.l / 5) * 5); }); return g;
 }
-function drawBase(r){ return r.pts.length >= 2 ? baseAngle(r) : sketchBase(r); }
+function drawBase(r){ return r.base != null ? r.base : r.pts.length >= 2 ? baseAngle(r) : sketchBase(r); }
 /* Where the outline would run if this stroke were added after the last corner. */
 function strokeChain(r, st){
   var g = strokeSegs(st, drawBase(r)), out = [r.pts.length ? r.pts[r.pts.length - 1] : snapStart(st[0])];
@@ -490,7 +492,7 @@ function strokeChain(r, st){
 }
 function addStroke(r, st){
   var g = strokeSegs(st, drawBase(r)); if (!g.length) return; var near0 = r.pts.length >= 3 && dist(st[st.length - 1], r.pts[0]) < 26 * PX;
-  if (!r.pts.length) r.pts.push(snapStart(st[0]));
+  if (!r.pts.length) { r.base = sketchBase(r); r.pts.push(snapStart(st[0])); }
   g.forEach(function(x){ var m = r.pts.length, la = r.pts[m - 1], c = Math.cos(x.d), sn = Math.sin(x.d);
     if (m >= 2) { var pv = r.pts[m - 2], pd = Math.atan2(la[1] - pv[1], la[0] - pv[0]);
       if (adiff(pd, x.d) < 0.02) { r.pts[m - 1] = r1([la[0] + x.l * c, la[1] + x.l * sn]); return; }
@@ -500,11 +502,11 @@ function addStroke(r, st){
 }
 /* Close the drawn outline (adding the missing wall or corner) and go on to the sizes. */
 function finishSketch(r){
-  var p = r.pts, m = p.length; if (m < 3) return false; var base = baseAngle(r), dirs = [], lens = [], i, o = p[0].slice();
+  var p = r.pts, m = p.length; if (m < 3) return false; var base = drawBase(r), dirs = [], lens = [], i, o = p[0].slice();
   for (i = 0; i < m - 1; i++) { dirs.push(Math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0])); lens.push(dist(p[i], p[i + 1])); }
   var dx = p[0][0] - p[m - 1][0], dy = p[0][1] - p[m - 1][1], tol = 22 * PX, add = function(d, l){ dirs.push(d); lens.push(Math.max(10, Math.abs(l))); };
   var sq = dirs.every(function(d){ var q = (d - base) / (Math.PI / 2); return Math.abs(q - Math.round(q)) < 1e-3; });
-  if (sq) { var du = dx * Math.cos(base) + dy * Math.sin(base), dv = -dx * Math.sin(base) + dy * Math.cos(base), dU = du > 0 ? base : base + Math.PI, dV = base + (dv > 0 ? 1 : -1) * Math.PI / 2;
+  if (sq || S.ang) { var du = dx * Math.cos(base) + dy * Math.sin(base), dv = -dx * Math.sin(base) + dy * Math.cos(base), dU = du > 0 ? base : base + Math.PI, dV = base + (dv > 0 ? 1 : -1) * Math.PI / 2;
     var lastU = Math.abs(Math.cos(dirs[dirs.length - 1] - base)) > 0.5, nU = Math.abs(du) > tol, nV = Math.abs(dv) > tol;
     if (nU && nV) { if (lastU) { add(dV, dv); add(dU, du); } else { add(dU, du); add(dV, dv); } } else if (nU) add(dU, du); else if (nV) add(dV, dv);
   } else if (Math.hypot(dx, dy) > tol) add(Math.atan2(dy, dx), Math.hypot(dx, dy));
@@ -515,8 +517,8 @@ function finishSketch(r){
       else { lens[j] -= lens[i]; dirs.splice(i, 1); lens.splice(i, 1); }
       ch = true; break; }
     if (!ch) break; }
-  if (dirs.length < (sq ? 4 : 3)) return false;
-  r.ask = {o:r1(o), dirs:dirs, sk:lens}; askInit(r); return true;
+  if (dirs.length < 3) return false;
+  r.ask = {o:r1(o), dirs:dirs, sk:lens, base:base}; delete r.base; askInit(r); return true;
 }
 function sketchClosed(st){ if (st.length < 8) return false; var bb = bbox(st), diag = Math.hypot(bb.w, bb.h); return diag > 60 * PX && dist(st[0], st[st.length - 1]) < Math.max(diag * 0.16, 24 * PX); }
 function adiff(a, b){ return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); }
@@ -542,10 +544,28 @@ function recognize(st, base){
 /* Sizes can be typed in any order. On each axis the walls going one way must equal the walls coming back,
    so when one wall of an axis is left it is worked out, and when all are typed they are checked. */
 function askApply(r){
-  var a = r.ask, n = a.dirs.length, L = [], der = [], i, se = 0, ss = 0, err = "", done = true, b = a.dirs[0];
+  var a = r.ask, n = a.dirs.length, L = [], der = [], i, se = 0, ss = 0, err = "", done = true, b = a.base != null ? a.base : a.dirs[0], D = a.dirs.slice(), K = [];
+  if (a.dg) for (i = 0; i < n; i++) if (a.dg[i]) K.push(i);
   for (i = 0; i < n; i++) if (a.vals[i] > 0) { se += a.vals[i]; ss += a.sk[i]; }
   var k = ss ? se / ss : 1;
-  if (a.rect) {
+  if (a.rect && K.length) {
+    var R = [0, 0], allAl = true, allK = true, len0 = function(j){ if (a.vals[j] > 0) return a.vals[j]; return Math.max(5, a.sk[j] * k); };
+    for (i = 0; i < n; i++) { if (a.dg[i]) continue; if (!(a.vals[i] > 0)) allAl = false; L[i] = len0(i); R[0] -= L[i] * Math.cos(D[i]); R[1] -= L[i] * Math.sin(D[i]); }
+    if (K.length === 1) { var j1 = K[0], ln = Math.hypot(R[0], R[1]);      // one diagonal: it simply joins the two ends
+      if (ln > 2) { D[j1] = Math.atan2(R[1], R[0]); L[j1] = ln; der[j1] = allAl; } else { L[j1] = len0(j1); if (allAl) err = t("askErr"); }
+      done = allAl;
+    } else {                                                                // several: the last two are turned until the outline closes
+      K.slice(0, -2).forEach(function(j){ if (!(a.vals[j] > 0)) allK = false; L[j] = len0(j); R[0] -= L[j] * Math.cos(D[j]); R[1] -= L[j] * Math.sin(D[j]); });
+      var pI = K[K.length - 2], qI = K[K.length - 1]; if (!(a.vals[pI] > 0) || !(a.vals[qI] > 0)) allK = false;
+      var d1 = len0(pI), d2 = len0(qI), DD = Math.hypot(R[0], R[1]); L[pI] = d1; L[qI] = d2;
+      if (DD > 1 && DD <= d1 + d2 + 0.5 && DD >= Math.abs(d1 - d2) - 0.5) { var aa = (d1 * d1 - d2 * d2 + DD * DD) / (2 * DD), hh = Math.sqrt(Math.max(0, d1 * d1 - aa * aa)), ux = R[0] / DD, uy = R[1] / DD, best = null;
+        [1, -1].forEach(function(sg){ var v1 = [aa * ux - sg * hh * uy, aa * uy + sg * hh * ux], v2 = [R[0] - v1[0], R[1] - v1[1]], a1 = Math.atan2(v1[1], v1[0]), a2 = Math.atan2(v2[1], v2[0]), sc = adiff(a1, a.dirs[pI]) + adiff(a2, a.dirs[qI]); if (!best || sc < best.sc) best = {sc:sc, a1:a1, a2:a2}; });
+        D[pI] = best.a1; D[qI] = best.a2;
+      } else if (DD <= 1 && Math.abs(d1 - d2) <= 1.5) { D[pI] = a.dirs[pI]; D[qI] = a.dirs[pI] + Math.PI;      // equal and opposite: keep the drawn slant
+      } else if (allAl && allK) err = t("askDiag");
+      done = allAl && allK;
+    }
+  } else if (a.rect) {
     [0, 1].forEach(function(g){
       var idx = [], sg = [], unk = [], sum = 0, pS = 0, nS = 0;
       for (var j = 0; j < n; j++) { var q = Math.round((a.dirs[j] - b) / (Math.PI / 2)); if (((q % 2) + 2) % 2 !== g) continue;
@@ -565,12 +585,13 @@ function askApply(r){
     L[n - 2] = (-sx * by + sy * bx) / det; L[n - 1] = (-ax * sy + ay * sx) / det; done = m >= n - 2; der[n - 2] = der[n - 1] = done;
     if (!(L[n - 2] > 1 && L[n - 1] > 1)) { if (done) err = t("askErr"); der = []; for (i = 0; i < n; i++) L[i] = a.sk[i] * k; }
   }
-  var pt = [a.o.slice()]; for (i = 0; i < n - 1; i++) pt.push([pt[i][0] + L[i] * Math.cos(a.dirs[i]), pt[i][1] + L[i] * Math.sin(a.dirs[i])]);
+  var pt = [a.o.slice()]; for (i = 0; i < n - 1; i++) pt.push([pt[i][0] + L[i] * Math.cos(D[i]), pt[i][1] + L[i] * Math.sin(D[i])]);
   r.pts = pt.map(r1); a.L = L; a.der = der; a.done = done; a.err = err;
 }
 function askInit(r){
-  var a = r.ask, b = a.dirs[0], n = a.dirs.length; a.rect = a.dirs.every(function(d){ var q = (d - b) / (Math.PI / 2); return Math.abs(q - Math.round(q)) < 1e-6; });
-  a.vals = []; a.i = 0; askApply(r); a.sk = r.pts.map(function(pt, i){ return Math.max(5, dist(pt, r.pts[(i + 1) % n])); });
+  var a = r.ask, b = a.base != null ? a.base : a.dirs[0], n = a.dirs.length, al = 0; a.dg = a.dirs.map(function(d){ var q = (d - b) / (Math.PI / 2), g = Math.abs(q - Math.round(q)) > 1e-3; if (!g) al++; return g; });
+  a.rect = al === n || al >= 2; if (!a.rect || al === n) a.dg = null; a.auto = a.dg && n - al === 1 ? a.dg.indexOf(true) : -1;
+  a.vals = []; a.i = a.auto === 0 ? 1 : 0; askApply(r); a.sk = r.pts.map(function(pt, i){ return Math.max(5, dist(pt, r.pts[(i + 1) % n])); });
   r.closed = true; r.modes = []; sel = null; kb = ""; mode = "edit"; fit();
 }
 function startAsk(r, st){
@@ -591,7 +612,7 @@ function askNext(){
   if (a.err) { fit(); return; }
   if (a.done) { delete r.ask; fit(); return; }
   if (!a.rect) a.i = Math.min(a.i + 1, n - 3);
-  else for (var st = 1; st <= n; st++) { var j = (a.i + st) % n; if (!(a.vals[j] > 0) && !a.der[j]) { a.i = j; break; } }
+  else for (var st = 1; st <= n; st++) { var j = (a.i + st) % n; if (!(a.vals[j] > 0) && !a.der[j] && j !== a.auto) { a.i = j; break; } }
   fit();
 }
 function askBack(){ var r = cur(); if (!r.ask) return; kb = ""; delete r.ask; r.pts = []; r.closed = false; }
@@ -718,7 +739,7 @@ function pend(e){
     else commitWall(r, snapWall(r, r.pts[n - 1], d.w0));
     PREV = null; return all();
   }
-  if (r.ask && !d.moved) { var wj = wallAt(r, d.w0); if (r.ask.rect && wj && wj.d < 40 * PX) { r.ask.i = wj.i; kb = ""; } return all(); }
+  if (r.ask && !d.moved) { var wj = wallAt(r, d.w0); if (r.ask.rect && wj && wj.d < 40 * PX && wj.i !== r.ask.auto) { r.ask.i = wj.i; kb = ""; } return all(); }
   if (!d.moved && d.kind === "pan") { for (var j = 0; j < S.rooms.length; j++) { var q = S.rooms[j]; if (j !== S.cur && q.closed && inside(q.pts, d.w0[0], d.w0[1])) { S.cur = j; break; } } }
   if (!d.moved) { sel = d.kind === "corner" ? {t:"c", i:d.i} : d.kind === "wall" ? {t:"w", i:d.i} : null; kb = ""; }
   if (d.moved && d.kind === "pan") return;
@@ -760,7 +781,8 @@ function renderCtx(){
       + '<div class="row"><div class="seg full grow"><button type="button" data-act="mode" data-v="auto" aria-pressed="'+(m === "auto")+'">'+t("auto")+'</button><button type="button" data-act="mode" data-v="keep" aria-pressed="'+(m === "keep")+'">'+t("keep")+'</button></div><button type="button" class="btn quiet" data-act="addcorner">'+t("addCorner")+'</button></div>'
       + '<p class="note">'+t("scaleNote")+'</p>';
   } else if (sel && sel.t === "c" && sel.i < n) {
-    h += '<div class="row between"><b>'+t("corner", {c:letter(sel.i)})+'</b>'+(n > 3 ? '<button type="button" class="btn danger" data-act="delcorner">'+t("delCorner")+'</button>' : '')+'</div>';
+    h += padHtml(t("cutCorner", {c:letter(sel.i)}), "?")
+      + '<div class="row"><button type="button" class="btn grow" data-act="chamfer">'+t("cutCornerBtn")+'</button>'+(n > 3 ? '<button type="button" class="btn danger" data-act="delcorner">'+t("delCorner")+'</button>' : '')+'</div>';
   } else h += '<p class="note">'+t("editHint")+'</p>';
   document.getElementById("ctx").innerHTML = h; document.body.classList.toggle("asking", !!r.ask); var wasD = document.body.classList.contains("drawing"), isD = !r.closed && !r.ask; document.body.classList.toggle("drawing", isD); if (wasD !== isD) REFIT = true;
 }
@@ -909,6 +931,8 @@ document.addEventListener("click", function(e){
   if (act === "setlen" || act === "scaleall") { if (pos(kb)) setLen(pos(kb), act === "scaleall"); kb = ""; return all(); }
   if (act === "mode") { r.modes[sel.i] = v; return all(); }
   if (act === "addcorner") { var A = r.pts[sel.i], B = r.pts[(sel.i + 1) % n]; r.pts.splice(sel.i + 1, 0, r1([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2])); while (r.modes.length < n) r.modes.push("auto"); r.modes.splice(sel.i + 1, 0, r.modes[sel.i] || "auto"); sel = {t:"c", i:sel.i + 1}; return all(); }
+  if (act === "chamfer") { var cv2 = pos(kb), C = r.pts[sel.i], Pp = r.pts[(sel.i - 1 + n) % n], Nn = r.pts[(sel.i + 1) % n], lp = dist(C, Pp), ln2 = dist(C, Nn); if (!cv2 || cv2 > lp - 1 || cv2 > ln2 - 1) return;
+    r.pts.splice(sel.i, 1, r1([C[0] + (Pp[0] - C[0]) / lp * cv2, C[1] + (Pp[1] - C[1]) / lp * cv2]), r1([C[0] + (Nn[0] - C[0]) / ln2 * cv2, C[1] + (Nn[1] - C[1]) / ln2 * cv2])); r.modes = []; sel = null; kb = ""; return all(); }
   if (act === "delcorner") { if (n > 3) { r.pts.splice(sel.i, 1); r.modes.splice(sel.i, 1); } sel = null; return all(); }
 });
 document.addEventListener("input", function(e){
