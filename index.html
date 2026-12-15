@@ -214,7 +214,7 @@ details[open] summary::after{content:"–"}
 "use strict";
 var T = {
  en:{stock:"Stock",stGroup:"Group",stCheck:"Check this room in stock",stNone:"No piece is big enough",stPaste:"Paste your list of pieces here, the same way you keep it: film name, group, then sizes. You can edit it any time.",stSave:"Save list",stRoom:"Room size",stCutS:"Cut size",stAdd:"Add",
-  stHintR:"Type the room size. The film is cut {p}% smaller, up to {m}% if a piece is tight. Add several orders to see which share a piece.",stHintC:"Type the film size to cut. It was made {p}% smaller than the room; up to {m}% is used if a piece is tight.",stCutTag:"cut",stUndo:"Undo last cut",stShare:"{n} orders from one piece",stUse:"Best piece",stOr:"Or cut these {n} from one piece",stBusy:"planned for another order",stCutTo:"cut {s}",stTight:"tight, stretches {p}%",stLeft:"Left over: {s}",stNoLeft:"Nothing useful left over",stDone:"I cut this, update stock",
+  stHintR:"Type the room size. The film is cut {p}% smaller, up to {m}% if a piece is tight. Add several orders to see which share a piece.",stHintC:"Type the size from your order, already shrunk. A piece is suggested only if it holds the full size; slightly smaller ones are marked tight.",stCutTag:"cut",stUndo:"Undo last cut",stShare:"{n} orders from one piece",stUse:"Best piece",stOr:"Or cut these {n} from one piece",stBusy:"planned for another order",stCutTo:"cut {s}",stTight:"tight, stretches {p}%",stLeft:"Left over: {s}",stNoLeft:"Nothing useful left over",stDone:"I cut this, update stock",
   stFits:"fits",stShort:"too short by {n} cm",stMore:"and {n} more that fit",stTaken:"The pieces that fit are used by the other orders.",stNoNear:"Nothing is close either.",stOnly:"No other piece fits or is close.",stHave:"{n} pieces in stock",stEdit:"See or edit the list",ttl:"Ceiling",room:"Room",newRoom:"+ Room",name:"Room name",shrink:"Shrink %",real:"Real",cut:"Cut",walls:"Walls, real → cut",
   startHint:"Pick a shape, or draw the room on the grid: drag for walls, tap for single corners.",moreHint:"Draw the next walls with your finger, or tap where the next corner is. Tapping works for any edge: short, slanted or curved in small steps. Pinch to zoom. Finish on the green ring or tap Close room.",undo:"Undo",askNote2:"Type the sizes you know, in any order. Tap a wall to jump to it. The rest is worked out.",askDiag:"The diagonal walls can't connect with these sizes. Check the numbers.",cutCorner:"Corner {c}: cut it, cm along each wall",cutCornerBtn:"Cut corner",askSides:"These sides don't match: {a} cm one way, {b} cm back. Tap the wrong wall and fix it.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
   editHint:"Each wall shows real → cut size. Tap a wall to change it.",
@@ -227,7 +227,7 @@ var T = {
   redraw:"Draw again",delRoom:"Delete room",again:"Tap again to confirm",setup:"Setup",orderName:"Order name or client",thr:"No shrink under, cm (0 = all shrink)",full:"Full shrink from, cm",material:"Film name",
   step:"Round walls to, cm",lenStep:"Round order length to, cm",rolls:"Roll widths, cm (commas)",min:"Least stretch %",max:"Most stretch %",hard:"Limit for one wall %",overHard:"Wall {w} is cut more than {h}%. That is hard to stretch. Pick a smaller shrink % or the other roll option.",price:"Film price per m², ֏",copy:"Copy order",copied:"Copied",closeBox:"Close",total:"Total",cm:"cm",m:"m",grid:"grid {g} cm"},
  hy:{stock:"Պահեստ",stGroup:"Խումբ",stCheck:"Ստուգել այս սենյակը պահեստում",stNone:"Բավարար մեծ կտոր չկա",stPaste:"Տեղադրեք կտորների ցուցակը այստեղ՝ ինչպես պահում եք. թաղանթի անունը, խումբը, հետո չափերը։ Կարող եք փոխել ցանկացած պահի։",stSave:"Պահպանել ցուցակը",stRoom:"Սենյակի չափ",stCutS:"Կտրվածքի չափ",stAdd:"Ավելացնել",
-  stHintR:"Գրեք սենյակի չափը։ Թաղանթը կտրվում է {p}%-ով փոքր, մինչև {m}%, եթե կտորը հազիվ է հերիքում։ Ավելացրեք մի քանի պատվեր՝ տեսնելու, թե որոնք են դուրս գալիս մեկ կտորից։",stHintC:"Գրեք կտրվող թաղանթի չափը։ Այն սենյակից {p}%-ով փոքր է. մինչև {m}%, եթե կտորը հազիվ է հերիքում։",stCutTag:"կտրվածք",stUndo:"Հետարկել վերջին կտրումը",stShare:"{n} պատվեր մեկ կտորից",stUse:"Լավագույն կտորը",stOr:"Կամ այս {n}-ը մեկ կտորից",stBusy:"պլանավորված է ուրիշ պատվերի համար",stCutTo:"կտրել {s}",stTight:"հազիվ, ձգվում է {p}%",stLeft:"Կմնա՝ {s}",stNoLeft:"Պիտանի մնացորդ չկա",stDone:"Կտրեցի, թարմացնել պահեստը",
+  stHintR:"Գրեք սենյակի չափը։ Թաղանթը կտրվում է {p}%-ով փոքր, մինչև {m}%, եթե կտորը հազիվ է հերիքում։ Ավելացրեք մի քանի պատվեր՝ տեսնելու, թե որոնք են դուրս գալիս մեկ կտորից։",stHintC:"Գրեք պատվերի չափը՝ արդեն փոքրացված։ Կտորն առաջարկվում է միայն, եթե ամբողջ չափը տեղավորվում է. մի փոքր պակասները նշված են «հազիվ»։",stCutTag:"կտրվածք",stUndo:"Հետարկել վերջին կտրումը",stShare:"{n} պատվեր մեկ կտորից",stUse:"Լավագույն կտորը",stOr:"Կամ այս {n}-ը մեկ կտորից",stBusy:"պլանավորված է ուրիշ պատվերի համար",stCutTo:"կտրել {s}",stTight:"հազիվ, ձգվում է {p}%",stLeft:"Կմնա՝ {s}",stNoLeft:"Պիտանի մնացորդ չկա",stDone:"Կտրեցի, թարմացնել պահեստը",
   stFits:"հերիքում է",stShort:"{n} սմ պակաս է",stMore:"և ևս {n} կտոր",stTaken:"Հարմար կտորները զբաղված են մյուս պատվերներով։",stNoNear:"Մոտ չափի կտոր էլ չկա։",stOnly:"Ուրիշ հարմար կամ մոտ կտոր չկա։",stHave:"Պահեստում՝ {n} կտոր",stEdit:"Տեսնել կամ փոխել ցուցակը",ttl:"Առաստաղ",room:"Սենյակ",newRoom:"+ Սենյակ",name:"Սենյակի անուն",shrink:"Կրճատում %",real:"Իրական",cut:"Կտրվածք",walls:"Պատեր, իրական → կտրվածք",
   startHint:"Ընտրեք ձևը կամ մատով նկարեք սենյակը ցանցի վրա։",moreHint:"Նկարեք հաջորդ պատերը մատով կամ սեղմեք այնտեղ, որտեղ հաջորդ անկյունն է։ Սեղմելով կարելի է դնել ցանկացած եզր՝ կարճ, թեք կամ կոր՝ փոքր քայլերով։ Երկու մատով մեծացրեք։ Ավարտեք կանաչ օղակի վրա կամ սեղմեք «Փակել սենյակը»։",askNote2:"Գրեք ձեր իմացած չափերը՝ ցանկացած հերթով։ Սեղմեք պատին՝ դրան անցնելու համար։ Մնացածը ծրագիրը կհաշվի։",askDiag:"Թեք պատերը այս չափերով չեն միանում։ Ստուգեք թվերը։",cutCorner:"Անկյուն {c}՝ կտրել, սմ ամեն պատի վրա",cutCornerBtn:"Կտրել անկյունը",askSides:"Կողմերը չեն համընկնում՝ մի կողմը {a} սմ, հակառակը՝ {b} սմ։ Սեղմեք սխալ պատին և ուղղեք։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
   editHint:"Ամեն պատի վրա՝ իրական → կտրվածք։ Սեղմեք պատին՝ չափը փոխելու համար։",
@@ -242,7 +242,7 @@ var T = {
 };
 var KEY = "sela-ceiling-calc-v2", ROLLS = [150,180,200,220,240,260,270,300,320,340,360,400,450,500,550,580,600];
 function newRoom(pts){ return {name:"", p:"10", orient:"auto", pts:pts || [], modes:[], closed:!!pts}; }
-var S = {ver:7, lang:"en", order:"", material:"M303", rolls:ROLLS.slice(), thr:0, full:300, hard:15, page:"", stock:[], ords:[], stP:10, stCut:false, step:1, lenStep:10, min:7, max:12, price:"", cur:0, ang:true, view:"cut", rooms:[newRoom()]};
+var S = {ver:8, lang:"en", order:"", material:"M303", rolls:ROLLS.slice(), thr:0, full:300, hard:15, page:"", stock:[], ords:[], stP:10, stCut:true, step:1, lenStep:10, min:7, max:12, price:"", cur:0, ang:true, view:"cut", rooms:[newRoom()]};
 var BG = null;
 try {
   var sv = JSON.parse(localStorage.getItem(KEY));
@@ -254,7 +254,7 @@ try {
       var l = p[p.length - 1]; r.closed = p.length > 3 && Math.hypot(l[0], l[1]) < 0.5; if (r.closed) p.pop(); r.pts = p; r.modes = m; r.orient = r.orient === 0 || r.orient === 1 ? r.orient : "auto"; delete r.walls;
     });
     sv.rooms.forEach(function(r){ if (r.ask && !r.ask.L) delete r.ask; });
-    if (!(sv.ver >= 6)) { sv.view = "cut"; if (sv.full === 120) sv.full = 300; } if (!(sv.ver >= 7) && sv.thr === 20) sv.thr = 0; sv.ver = 7; if (sv.view !== "cut") sv.view = "real"; S = Object.assign(S, sv);
+    if (!(sv.ver >= 6)) { sv.view = "cut"; if (sv.full === 120) sv.full = 300; } if (!(sv.ver >= 7) && sv.thr === 20) sv.thr = 0; if (!(sv.ver >= 8)) { sv.stCut = true; (sv.ords || []).forEach(function(o){ o.cut = true; }); } sv.ver = 8; if (sv.view !== "cut") sv.view = "real"; S = Object.assign(S, sv);
   }
   BG = JSON.parse(localStorage.getItem(KEY + "-bg"));
 } catch (e) {}
@@ -822,7 +822,7 @@ function makePlan(ords, list, p){
     beam.forEach(function(b){
       next.push({b:b, s:b.s - 1e12});
       var place = function(pi, x, y, w, h, fi){ [0, 1].forEach(function(f){ var i = f, j = 1 - f; if (w < nd.m[i] - 0.05 || h < nd.m[j] - 0.05) return;
-        var a = Math.min(w, nd.n[i]), c = Math.min(h, nd.n[j]), tight = a < nd.n[i] - 0.01 || c < nd.n[j] - 0.01;
+        var a = Math.min(w, nd.n[i]), c = Math.min(h, nd.n[j]), tight = a < nd.n[i] - 0.01 || c < nd.n[j] - 0.01; if (tight && ords[it.i].cut) return;
         [0, 1].forEach(function(v){ var r1s = v ? [x + a, y, w - a, c] : [x + a, y, w - a, h], r2s = v ? [x, y + c, w, h - c] : [x, y + c, a, h - c];
           next.push({b:b, s:b.s - rectVal(w, h) + rectVal(r1s[2], r1s[3]) + rectVal(r2s[2], r2s[3]) - (tight ? ar * 0.1 : 0), pi:pi, fi:fi, add:[r1s, r2s], put:{o:it.i, pi:pi, x:x, y:y, w:a, h:c, st:Math.max(1 - a / nd.r[i], 1 - c / nd.r[j]) * 100, tight:tight}}); }); }); };
       b.free.forEach(function(r, fi){ place(r.pi, r.x, r.y, r.w, r.h, fi); });
@@ -875,7 +875,7 @@ function renderStock(){
     S.ords.forEach(function(o, i){
       var nd = needOf(o), miss = pl.missing.indexOf(i) >= 0, all2 = list.map(function(q){ return {q:q, f:tryFit(nd, q.w, q.h)}; }), inPlan = null; pl.pieces.slice(0, main).forEach(function(g){ if (g.put.some(function(u){ return u.o === i; })) inPlan = g.pc; });
       var fit2 = all2.filter(function(x){ return !x.f.miss && x.q !== inPlan; }).sort(function(a, b){ return a.q.w * a.q.h - b.q.w * b.q.h; }), near = all2.filter(function(x){ return x.f.miss > 0 && x.f.miss <= 30; }).sort(function(a, b){ return a.f.miss - b.f.miss; }).slice(0, 4);
-      var anyFit = all2.some(function(x){ return !x.f.miss; });
+      var anyFit = all2.some(function(x){ return !x.f.miss && !(o.cut && x.f.tight); });
       h += '<div class="card"><h2>'+(i + 1)+'. '+ordName(o)+'</h2>'+(miss ? '<div class="warnline">'+t(anyFit ? "stTaken" : "stNone")+'</div>' : '')+'<div>'
         + fit2.slice(0, 5).map(function(x){ return '<div class="mt"><b>'+pieceName(x.q)+'</b><span class="'+(x.f.tight ? "w" : "ok")+'">'+(x.f.tight ? t("stTight", {p:fmt(x.f.st)}) : t("stFits"))+(pl.pieces.slice(0, main).some(function(g){ return g.pc === x.q; }) ? ", " + t("stBusy") : "")+'</span></div>'; }).join("")
         + (fit2.length > 5 ? '<div class="mt"><span>'+t("stMore", {n:fit2.length - 5})+'</span></div>' : '')
