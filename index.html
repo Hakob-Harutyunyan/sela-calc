@@ -107,6 +107,23 @@ label{font-size:13px;color:var(--muted);display:block;margin-bottom:5px}
 .stats div.bad b{color:var(--warn)}
 .warnline{font-size:15px;color:var(--warn)}
 .drawing #cv{aspect-ratio:1/1.12}
+#stock{display:none}
+.stockpage #stock{display:block}
+.stockpage>.card,.stockpage>#below,.stockpage>details,.stockpage>.bar{display:none}
+.seg button{white-space:nowrap}
+.ords{display:flex;flex-wrap:wrap;gap:8px}
+.ords button{min-height:40px;padding:0 12px;border-radius:10px;background:var(--key);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.ords button i{font-style:normal;color:var(--muted);margin-left:8px}
+.pc{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center}
+.pc svg{display:block;width:104px;height:104px}
+.pc b{font-size:22px;font-variant-numeric:tabular-nums;display:block}
+.pc p{margin:3px 0 0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pc p.y{color:var(--text)}.pc p.w{color:var(--accent)}
+.mt{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.mt b{font-size:17px;white-space:nowrap}.mt span{font-size:14px;color:var(--muted);text-align:right}
+.mt span.ok{color:var(--ok)}.mt span.w{color:var(--accent)}.mt span.bad{color:var(--warn)}
+#st-text{width:100%;height:280px;background:var(--key);color:var(--text);border:0;border-radius:10px;padding:12px;font:16px/1.45 ui-monospace,Menlo,Consolas,monospace}
+.stl{display:block;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
 .tpls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tpls button{height:68px;border-radius:12px;background:var(--key);display:grid;place-items:center;color:var(--text)}
 .tpls button:active{opacity:.6}
@@ -142,6 +159,7 @@ details[open] summary::after{content:"–"}
 </head>
 <body>
 <div class="tabs" id="tabs"></div>
+<div id="stock"></div>
 
 <div class="card top">
   <div class="cvwrap">
@@ -195,7 +213,9 @@ details[open] summary::after{content:"–"}
 <script>
 "use strict";
 var T = {
- en:{ttl:"Ceiling",room:"Room",newRoom:"+ Room",name:"Room name",shrink:"Shrink %",real:"Real",cut:"Cut",walls:"Walls, real → cut",
+ en:{stock:"Stock",stGroup:"Group",stCheck:"Check this room in stock",stNone:"No piece is big enough",stPaste:"Paste your list of pieces here, the same way you keep it: film name, group, then sizes. You can edit it any time.",stSave:"Save list",stRoom:"Room size",stCutS:"Cut size",stAdd:"Add",
+  stHintR:"Type the room size. The film is cut {p}% smaller, up to {m}% if a piece is tight. Add several orders to see which share a piece.",stHintC:"Type the film size to cut. It was made {p}% smaller than the room; up to {m}% is used if a piece is tight.",stCutTag:"cut",stUndo:"Undo last cut",stShare:"{n} orders from one piece",stUse:"Best piece",stOr:"Or cut these {n} from one piece",stBusy:"planned for another order",stCutTo:"cut {s}",stTight:"tight, stretches {p}%",stLeft:"Left over: {s}",stNoLeft:"Nothing useful left over",stDone:"I cut this, update stock",
+  stFits:"fits",stShort:"too short by {n} cm",stMore:"and {n} more that fit",stTaken:"The pieces that fit are used by the other orders.",stNoNear:"Nothing is close either.",stOnly:"No other piece fits or is close.",stHave:"{n} pieces in stock",stEdit:"See or edit the list",ttl:"Ceiling",room:"Room",newRoom:"+ Room",name:"Room name",shrink:"Shrink %",real:"Real",cut:"Cut",walls:"Walls, real → cut",
   startHint:"Pick a shape, or draw the room on the grid: drag for walls, tap for single corners.",moreHint:"Draw the next walls with your finger, or tap where the next corner is. Tapping works for any edge: short, slanted or curved in small steps. Pinch to zoom. Finish on the green ring or tap Close room.",undo:"Undo",askNote2:"Type the sizes you know, in any order. Tap a wall to jump to it. The rest is worked out.",askDiag:"The diagonal walls can't connect with these sizes. Check the numbers.",cutCorner:"Corner {c}: cut it, cm along each wall",cutCornerBtn:"Cut corner",askSides:"These sides don't match: {a} cm one way, {b} cm back. Tap the wrong wall and fix it.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
   editHint:"Each wall shows real → cut size. Tap a wall to change it.",
   split:"Split in 2",notch:"Notch",notchHint:"Start on a wall and drag into the room to cut a step or corridor out of it. Drag outward to add one. The room stays one ceiling. Then tap a new wall to type its exact size.",cutHint:"Makes two separate ceilings. Drag from one wall to the opposite wall to split this room in two. With 90° on the cut is straight. Turn 90° off to cut at any angle, for example to make a triangle.",cutLbl:"cut {l} cm · {a} cm from {c}",
@@ -206,7 +226,9 @@ var T = {
   outRange:"Stretch is outside {a}–{b}%.",seam:"Wider than the widest roll: {n} strips from the {r} cm roll, with a seam.",noRolls:"Add roll widths in Setup.",
   redraw:"Draw again",delRoom:"Delete room",again:"Tap again to confirm",setup:"Setup",orderName:"Order name or client",thr:"No shrink under, cm (0 = all shrink)",full:"Full shrink from, cm",material:"Film name",
   step:"Round walls to, cm",lenStep:"Round order length to, cm",rolls:"Roll widths, cm (commas)",min:"Least stretch %",max:"Most stretch %",hard:"Limit for one wall %",overHard:"Wall {w} is cut more than {h}%. That is hard to stretch. Pick a smaller shrink % or the other roll option.",price:"Film price per m², ֏",copy:"Copy order",copied:"Copied",closeBox:"Close",total:"Total",cm:"cm",m:"m",grid:"grid {g} cm"},
- hy:{ttl:"Առաստաղ",room:"Սենյակ",newRoom:"+ Սենյակ",name:"Սենյակի անուն",shrink:"Կրճատում %",real:"Իրական",cut:"Կտրվածք",walls:"Պատեր, իրական → կտրվածք",
+ hy:{stock:"Պահեստ",stGroup:"Խումբ",stCheck:"Ստուգել այս սենյակը պահեստում",stNone:"Բավարար մեծ կտոր չկա",stPaste:"Տեղադրեք կտորների ցուցակը այստեղ՝ ինչպես պահում եք. թաղանթի անունը, խումբը, հետո չափերը։ Կարող եք փոխել ցանկացած պահի։",stSave:"Պահպանել ցուցակը",stRoom:"Սենյակի չափ",stCutS:"Կտրվածքի չափ",stAdd:"Ավելացնել",
+  stHintR:"Գրեք սենյակի չափը։ Թաղանթը կտրվում է {p}%-ով փոքր, մինչև {m}%, եթե կտորը հազիվ է հերիքում։ Ավելացրեք մի քանի պատվեր՝ տեսնելու, թե որոնք են դուրս գալիս մեկ կտորից։",stHintC:"Գրեք կտրվող թաղանթի չափը։ Այն սենյակից {p}%-ով փոքր է. մինչև {m}%, եթե կտորը հազիվ է հերիքում։",stCutTag:"կտրվածք",stUndo:"Հետարկել վերջին կտրումը",stShare:"{n} պատվեր մեկ կտորից",stUse:"Լավագույն կտորը",stOr:"Կամ այս {n}-ը մեկ կտորից",stBusy:"պլանավորված է ուրիշ պատվերի համար",stCutTo:"կտրել {s}",stTight:"հազիվ, ձգվում է {p}%",stLeft:"Կմնա՝ {s}",stNoLeft:"Պիտանի մնացորդ չկա",stDone:"Կտրեցի, թարմացնել պահեստը",
+  stFits:"հերիքում է",stShort:"{n} սմ պակաս է",stMore:"և ևս {n} կտոր",stTaken:"Հարմար կտորները զբաղված են մյուս պատվերներով։",stNoNear:"Մոտ չափի կտոր էլ չկա։",stOnly:"Ուրիշ հարմար կամ մոտ կտոր չկա։",stHave:"Պահեստում՝ {n} կտոր",stEdit:"Տեսնել կամ փոխել ցուցակը",ttl:"Առաստաղ",room:"Սենյակ",newRoom:"+ Սենյակ",name:"Սենյակի անուն",shrink:"Կրճատում %",real:"Իրական",cut:"Կտրվածք",walls:"Պատեր, իրական → կտրվածք",
   startHint:"Ընտրեք ձևը կամ մատով նկարեք սենյակը ցանցի վրա։",moreHint:"Նկարեք հաջորդ պատերը մատով կամ սեղմեք այնտեղ, որտեղ հաջորդ անկյունն է։ Սեղմելով կարելի է դնել ցանկացած եզր՝ կարճ, թեք կամ կոր՝ փոքր քայլերով։ Երկու մատով մեծացրեք։ Ավարտեք կանաչ օղակի վրա կամ սեղմեք «Փակել սենյակը»։",askNote2:"Գրեք ձեր իմացած չափերը՝ ցանկացած հերթով։ Սեղմեք պատին՝ դրան անցնելու համար։ Մնացածը ծրագիրը կհաշվի։",askDiag:"Թեք պատերը այս չափերով չեն միանում։ Ստուգեք թվերը։",cutCorner:"Անկյուն {c}՝ կտրել, սմ ամեն պատի վրա",cutCornerBtn:"Կտրել անկյունը",askSides:"Կողմերը չեն համընկնում՝ մի կողմը {a} սմ, հակառակը՝ {b} սմ։ Սեղմեք սխալ պատին և ուղղեք։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
   editHint:"Ամեն պատի վրա՝ իրական → կտրվածք։ Սեղմեք պատին՝ չափը փոխելու համար։",
   split:"Բաժանել 2-ի",notch:"Խորշ",notchHint:"Սկսեք պատից և քաշեք դեպի ներս՝ խորշ կամ միջանցքի տեղ կտրելու համար։ Դեպի դուրս քաշելով՝ ավելացնում եք։ Առաստաղը մնում է մեկ կտոր։ Հետո սեղմեք նոր պատին՝ ճշգրիտ չափը գրելու համար։",cutHint:"Ստացվում է երկու առանձին առաստաղ։ Քաշեք մի պատից դիմացի պատը՝ սենյակը երկու մասի բաժանելու համար։ 90°-ով կտրվածքը ուղիղ է։ Անջատեք 90°-ը՝ ցանկացած անկյան տակ կտրելու համար, օրինակ՝ եռանկյուն ստանալու։",cutLbl:"կտրվածք {l} սմ · {a} սմ {c}-ից",
@@ -220,7 +242,7 @@ var T = {
 };
 var KEY = "sela-ceiling-calc-v2", ROLLS = [150,180,200,220,240,260,270,300,320,340,360,400,450,500,550,580,600];
 function newRoom(pts){ return {name:"", p:"10", orient:"auto", pts:pts || [], modes:[], closed:!!pts}; }
-var S = {ver:7, lang:"en", order:"", material:"M303", rolls:ROLLS.slice(), thr:0, full:300, hard:15, step:1, lenStep:10, min:7, max:12, price:"", cur:0, ang:true, view:"cut", rooms:[newRoom()]};
+var S = {ver:7, lang:"en", order:"", material:"M303", rolls:ROLLS.slice(), thr:0, full:300, hard:15, page:"", stock:[], ords:[], stP:10, stCut:false, step:1, lenStep:10, min:7, max:12, price:"", cur:0, ang:true, view:"cut", rooms:[newRoom()]};
 var BG = null;
 try {
   var sv = JSON.parse(localStorage.getItem(KEY));
@@ -766,9 +788,127 @@ cv.addEventListener("wheel", function(e){ e.preventDefault(); var b = cv.getBoun
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 window.addEventListener("resize", draw);
 
+/* ---------- stock: which piece an order can be cut from ---------- */
+var ST = {edit:false, undo:null, plan:null}, KEEP = 50;      // an offcut narrower than 50 cm is not put back in stock
+function parseStock(txt){
+  var g = "", m = "", out = [];
+  String(txt).split(/\r?\n/).forEach(function(line){
+    line = line.trim(); if (!line) return; var re = /(\d+(?:[.,]\d+)?)\s*[xхXХ×*]\s*(\d+(?:[.,]\d+)?)/g, f, any = false;
+    while ((f = re.exec(line))) { any = true; var a = num(f[1]), b = num(f[2]); if (a > 0 && b > 0) out.push({g:g, m:m, w:a, h:b}); }
+    if (any) return; var gr = line.match(/^(?:group|խումբ|группа)\s*(.+)$/i); if (gr) g = gr[1].trim(); else { m = line; g = ""; } });
+  return out;
+}
+function stockText(){ var m = null, g = null, L = []; S.stock.forEach(function(q){ if (q.m !== m) { if (L.length) L.push(""); if (q.m) L.push(q.m); m = q.m; g = null; } if (q.g !== g) { if (L.length) L.push(""); if (q.g) L.push("Group " + q.g); g = q.g; } L.push(fmt(q.w) + "x" + fmt(q.h)); }); return L.join("\n"); }
+function pieceName(q){ return fmt(q.w) + " × " + fmt(q.h) + (q.g ? " · " + t("stGroup") + " " + esc(q.g) : "") + (materials().length > 1 && q.m ? " · " + esc(q.m) : ""); }
+function materials(){ var a = []; S.stock.forEach(function(q){ if (a.indexOf(q.m) < 0) a.push(q.m); }); return a; }
+function stockList(){ var a = materials(); if (a.length > 1) { if (a.indexOf(S.stM) < 0) S.stM = a[0]; return S.stock.filter(function(q){ return q.m === S.stM; }); } return S.stock; }
+/* n = the normal cut size, m = the smallest cut size that still stretches to the room */
+function needOf(o, p){ p = p == null ? S.stP : p; var mx = Math.max(S.max, p); if (o.cut) { var k = 1 / (1 - p / 100); return {n:[o.w, o.l], r:[o.w * k, o.l * k], m:[o.w * k * (1 - mx / 100), o.l * k * (1 - mx / 100)]}; }
+  return {n:[Math.round(o.w * (1 - p / 100)), Math.round(o.l * (1 - p / 100))], r:[o.w, o.l], m:[o.w * (1 - mx / 100), o.l * (1 - mx / 100)]}; }
+/* Best way to lay one order on a w × h piece: what is cut, how far it stretches, how much is missing. */
+function tryFit(nd, w, h){
+  var best = null; [0, 1].forEach(function(f){ var i = f, j = 1 - f, a = Math.min(w, nd.n[i]), b = Math.min(h, nd.n[j]), sw = Math.max(0, nd.m[i] - w), sh = Math.max(0, nd.m[j] - h);
+    var q = {f:f, a:a, b:b, miss:sw + sh, sw:sw, sh:sh, tight:a < nd.n[i] - 0.01 || b < nd.n[j] - 0.01, st:Math.max(1 - a / nd.r[i], 1 - b / nd.r[j]) * 100}; if (q.miss < 0.05) q.miss = 0;
+    if (!best || q.miss < best.miss - 0.01 || (Math.abs(q.miss - best.miss) <= 0.01 && q.st < best.st - 0.01)) best = q; });
+  return best;
+}
+function rectVal(w, h){ return Math.min(w, h) < KEEP ? 0 : Math.pow(w * h, 1.5); }
+/* Plan all orders together. Offcuts that stay large are worth more, so small pieces are used first and big ones are kept or shared. */
+function makePlan(ords, list, p){
+  var idx = ords.map(function(o, i){ return {i:i, nd:needOf(o, p)}; }).sort(function(a, b){ return b.nd.n[0] * b.nd.n[1] - a.nd.n[0] * a.nd.n[1]; });
+  var beam = [{free:[], used:{}, put:[], s:0}];
+  idx.forEach(function(it){
+    var next = [], nd = it.nd, ar = Math.pow(nd.n[0] * nd.n[1], 1.5);
+    beam.forEach(function(b){
+      next.push({b:b, s:b.s - 1e12});
+      var place = function(pi, x, y, w, h, fi){ [0, 1].forEach(function(f){ var i = f, j = 1 - f; if (w < nd.m[i] - 0.05 || h < nd.m[j] - 0.05) return;
+        var a = Math.min(w, nd.n[i]), c = Math.min(h, nd.n[j]), tight = a < nd.n[i] - 0.01 || c < nd.n[j] - 0.01;
+        [0, 1].forEach(function(v){ var r1s = v ? [x + a, y, w - a, c] : [x + a, y, w - a, h], r2s = v ? [x, y + c, w, h - c] : [x, y + c, a, h - c];
+          next.push({b:b, s:b.s - rectVal(w, h) + rectVal(r1s[2], r1s[3]) + rectVal(r2s[2], r2s[3]) - (tight ? ar * 0.1 : 0), pi:pi, fi:fi, add:[r1s, r2s], put:{o:it.i, pi:pi, x:x, y:y, w:a, h:c, st:Math.max(1 - a / nd.r[i], 1 - c / nd.r[j]) * 100, tight:tight}}); }); }); };
+      b.free.forEach(function(r, fi){ place(r.pi, r.x, r.y, r.w, r.h, fi); });
+      var seen = {}; list.forEach(function(q, pi){ if (b.used[pi]) return; var k = q.w + "x" + q.h; if (seen[k]) return; seen[k] = 1; place(pi, 0, 0, q.w, q.h, -1); });
+    });
+    next.sort(function(a, b){ return b.s - a.s; });
+    beam = next.slice(0, 120).map(function(c){ if (!c.put) return {free:c.b.free, used:c.b.used, put:c.b.put, s:c.s};
+      var fr = c.b.free.filter(function(r, i){ return i !== c.fi; }); c.add.forEach(function(r){ if (r[2] > 0.5 && r[3] > 0.5) fr.push({pi:c.pi, x:r[0], y:r[1], w:r[2], h:r[3]}); });
+      var us = Object.assign({}, c.b.used); us[c.pi] = 1; return {free:fr, used:us, put:c.b.put.concat([c.put]), s:c.s}; });
+  });
+  var b = beam[0], by = {}; b.put.forEach(function(q){ (by[q.pi] = by[q.pi] || {pc:list[q.pi], put:[], left:[]}).put.push(q); }); b.free.forEach(function(r){ by[r.pi].left.push(r); });
+  return {pieces:Object.keys(by).map(function(k){ return by[k]; }), missing:ords.map(function(o, i){ return i; }).filter(function(i){ return !b.put.some(function(q){ return q.o === i; }); })};
+}
+/* For every two orders: the smallest single piece both can be cut from. */
+function pairPlans(ords, list, plan){
+  var out = [], srt = list.slice().sort(function(a, b){ return a.w * a.h - b.w * b.h; });
+  for (var i = 0; i < ords.length; i++) for (var j = i + 1; j < ords.length; j++) {
+    if (plan.pieces.some(function(g){ var o = g.put.map(function(u){ return u.o; }); return o.indexOf(i) >= 0 && o.indexOf(j) >= 0; })) continue;
+    for (var k = 0; k < srt.length; k++) { var q = makePlan([ords[i], ords[j]], [srt[k]]); if (q.missing.length) continue;
+      var g = q.pieces[0]; g.put.forEach(function(u){ u.o = u.o ? j : i; }); g.waste = g.pc.w * g.pc.h - g.put.reduce(function(a, u){ return a + u.w * u.h; }, 0) - g.left.reduce(function(a, r){ return a + (Math.min(r.w, r.h) >= KEEP ? r.w * r.h : 0); }, 0); out.push(g); break; } }
+  return out.sort(function(a, b){ return a.waste - b.waste; }).slice(0, 3);
+}
+function stockBest(D, p){ var pl = makePlan([{w:D[0], l:D[1]}], stockList(), p); return pl.pieces[0] || null; }
+function ordName(o){ return fmt(o.w) + " × " + fmt(o.l); }
+function pieceSvg(g){
+  var q = g.pc, k = 96 / Math.max(q.w, q.h), ox = (104 - q.w * k) / 2, oy = (104 - q.h * k) / 2;
+  return '<svg viewBox="0 0 104 104" aria-hidden="true"><rect x="'+f1(ox)+'" y="'+f1(oy)+'" width="'+f1(q.w * k)+'" height="'+f1(q.h * k)+'" fill="var(--key)" stroke="var(--muted)"/>' + g.put.map(function(u, i){ var w = u.w * k, h = u.h * k;
+    return '<rect x="'+f1(ox + u.x * k)+'" y="'+f1(oy + u.y * k)+'" width="'+f1(w)+'" height="'+f1(h)+'" fill="var(--accent)" fill-opacity="'+(i % 2 ? 0.55 : 0.85)+'" stroke="var(--bg)"/><text x="'+f1(ox + u.x * k + w / 2)+'" y="'+f1(oy + u.y * k + h / 2 + 5)+'" text-anchor="middle" font-size="14" font-weight="700" fill="var(--bg)">'+(u.o + 1)+'</text>'; }).join("") + '</svg>';
+}
+function leftText(g){ return g.left.filter(function(r){ return Math.min(r.w, r.h) >= KEEP; }).map(function(r){ return fmt(r.w, 0) + " × " + fmt(r.h, 0); }).join(", "); }
+function renderStock(){
+  var el = document.getElementById("stock"); if (S.page !== "stock") { el.innerHTML = ""; return; } var h = "", list = stockList(), cm = t("cm");
+  if (ST.edit || !S.stock.length) { el.innerHTML = '<div class="card top" style="padding-top:16px"><p class="note">'+t("stPaste")+'</p><textarea id="st-text" autocomplete="off" spellcheck="false" aria-label="'+t("stock")+'" placeholder="M303&#10;&#10;Group 1&#10;230x320&#10;100x450">'+esc(stockText())+'</textarea><button type="button" class="btn" data-st="save">'+t("stSave")+'</button>'+(S.stock.length ? '<button type="button" class="btn quiet" data-st="cancel">'+t("back")+'</button>' : '')+'</div>'; return; }
+  var ms = materials(); h += '<div class="card top" style="padding-top:16px">';
+  if (ms.length > 1) h += '<div class="seg">'+ms.map(function(m, i){ return '<button type="button" data-st="mat" data-i="'+i+'" aria-pressed="'+(m === S.stM)+'">'+esc(m || "—")+'</button>'; }).join("")+'</div>';
+  h += '<div class="seg"><button type="button" data-st="room" aria-pressed="'+!S.stCut+'">'+t("stRoom")+'</button><button type="button" data-st="cut" aria-pressed="'+!!S.stCut+'">'+t("stCutS")+'</button></div>'
+    + '<div class="row"><input type="text" id="st-w" inputmode="decimal" autocomplete="off" aria-label="'+t("stRoom")+' 1" placeholder="222"><span>×</span><input type="text" id="st-l" inputmode="decimal" autocomplete="off" aria-label="'+t("stRoom")+' 2" placeholder="300"><button type="button" class="btn" data-st="add">'+t("stAdd")+'</button></div>'
+    + '<div class="chips">'+[7, 8, 9, 10, 12].map(function(x){ return '<button type="button" data-st="p" data-v="'+x+'" aria-pressed="'+(S.stP === x)+'">'+x+'%</button>'; }).join("")+'</div>'
+    + '<p class="note">'+t(S.stCut ? "stHintC" : "stHintR", {p:fmt(S.stP), m:fmt(Math.max(S.max, S.stP))})+'</p>';
+  if (S.ords.length) h += '<div class="ords">'+S.ords.map(function(o, i){ return '<button type="button" data-st="del" data-i="'+i+'">'+(i + 1)+'. '+ordName(o)+(o.cut ? " " + t("stCutTag") : "")+'<i>✕</i></button>'; }).join("")+'</div>';
+  if (ST.undo) h += '<button type="button" class="btn quiet" data-st="undo">'+t("stUndo")+'</button>';
+  h += '</div>';
+  if (S.ords.length) {
+    var pl = ST.plan = makePlan(S.ords, list);
+    var main = pl.pieces.length; pl.pieces = pl.pieces.concat(pairPlans(S.ords, list, pl));
+    pl.pieces.forEach(function(g, gi){ var lf = leftText(g);
+      h += '<div class="card"><h2>'+t(gi >= main ? "stOr" : g.put.length > 1 ? "stShare" : "stUse", {n:g.put.length})+'</h2><div class="pc">'+pieceSvg(g)+'<div><b>'+fmt(g.pc.w)+' × '+fmt(g.pc.h)+'</b>'+(g.pc.g ? '<p>'+t("stGroup")+' '+esc(g.pc.g)+'</p>' : '')
+        + g.put.map(function(u){ return '<p class="'+(u.tight ? "w" : "y")+'">'+(u.o + 1)+'. '+ordName(S.ords[u.o])+': '+t("stCutTo", {s:fmt(u.w, 0) + " × " + fmt(u.h, 0)})+(u.tight ? ', '+t("stTight", {p:fmt(u.st)}) : '')+'</p>'; }).join("")
+        + '<p>'+(lf ? t("stLeft", {s:lf}) : t("stNoLeft"))+'</p></div></div><button type="button" class="btn quiet" data-st="done" data-i="'+gi+'">'+t("stDone")+'</button></div>'; });
+    S.ords.forEach(function(o, i){
+      var nd = needOf(o), miss = pl.missing.indexOf(i) >= 0, all2 = list.map(function(q){ return {q:q, f:tryFit(nd, q.w, q.h)}; }), inPlan = null; pl.pieces.slice(0, main).forEach(function(g){ if (g.put.some(function(u){ return u.o === i; })) inPlan = g.pc; });
+      var fit2 = all2.filter(function(x){ return !x.f.miss && x.q !== inPlan; }).sort(function(a, b){ return a.q.w * a.q.h - b.q.w * b.q.h; }), near = all2.filter(function(x){ return x.f.miss > 0 && x.f.miss <= 30; }).sort(function(a, b){ return a.f.miss - b.f.miss; }).slice(0, 4);
+      var anyFit = all2.some(function(x){ return !x.f.miss; });
+      h += '<div class="card"><h2>'+(i + 1)+'. '+ordName(o)+'</h2>'+(miss ? '<div class="warnline">'+t(anyFit ? "stTaken" : "stNone")+'</div>' : '')+'<div>'
+        + fit2.slice(0, 5).map(function(x){ return '<div class="mt"><b>'+pieceName(x.q)+'</b><span class="'+(x.f.tight ? "w" : "ok")+'">'+(x.f.tight ? t("stTight", {p:fmt(x.f.st)}) : t("stFits"))+(pl.pieces.slice(0, main).some(function(g){ return g.pc === x.q; }) ? ", " + t("stBusy") : "")+'</span></div>'; }).join("")
+        + (fit2.length > 5 ? '<div class="mt"><span>'+t("stMore", {n:fit2.length - 5})+'</span></div>' : '')
+        + near.map(function(x){ return '<div class="mt"><b>'+pieceName(x.q)+'</b><span class="bad">'+t("stShort", {n:[x.f.sw, x.f.sh].filter(function(z){ return z > 0.05; }).map(function(z){ return fmt(Math.ceil(z), 0); }).join(" + ")})+'</span></div>'; }).join("")
+        + (!fit2.length && !near.length ? '<p class="note">'+t(miss ? "stNoNear" : "stOnly")+'</p>' : '')+'</div></div>'; });
+  }
+  h += '<div class="card"><h2>'+t("stHave", {n:list.length})+'</h2><button type="button" class="btn quiet" data-st="edit">'+t("stEdit")+'</button></div>';
+  el.innerHTML = h;
+}
+document.addEventListener("click", function(e){
+  var b = e.target.closest("[data-st]"); if (!b) return; var a = b.getAttribute("data-st"), i = +b.getAttribute("data-i"), foc = false;
+  if (a === "page") { S.page = "stock"; scrollTo(0, 0); }
+  if (a === "fromroom") { var o = calcRoom(cur()); if (!o.D) return; S.ords.push({w:+o.D[0].toFixed(1), l:+o.D[1].toFixed(1), cut:false}); S.page = "stock"; scrollTo(0, 0); }
+  if (a === "edit") { ST.edit = true; scrollTo(0, 0); }
+  if (a === "cancel") ST.edit = false;
+  if (a === "save") { var ps = parseStock(document.getElementById("st-text").value); if (!ps.length) return; S.stock = ps; ST.edit = false; ST.undo = null; }
+  if (a === "room" || a === "cut") S.stCut = a === "cut";
+  if (a === "mat") S.stM = materials()[i];
+  if (a === "p") S.stP = num(b.getAttribute("data-v"));
+  if (a === "add") { var wi = document.getElementById("st-w"), li = document.getElementById("st-l"), w = pos(wi.value), l = pos(li.value); if (!w || !l) { (w ? li : wi).focus(); return; } S.ords.push({w:w, l:l, cut:!!S.stCut}); document.activeElement.blur(); }
+  if (a === "del") S.ords.splice(i, 1);
+  if (a === "done") { var g = ST.plan && ST.plan.pieces[i]; if (!g) return; ST.undo = JSON.stringify({s:S.stock, o:S.ords}); var at = S.stock.indexOf(g.pc), os = g.put.map(function(u){ return u.o; });
+    var nw = g.left.filter(function(r){ return Math.min(r.w, r.h) >= KEEP; }).map(function(r){ return {g:g.pc.g, m:g.pc.m, w:Math.floor(r.w), h:Math.floor(r.h)}; });
+    S.stock = S.stock.slice(0, at).concat(nw, S.stock.slice(at + 1)); S.ords = S.ords.filter(function(x, k){ return os.indexOf(k) < 0; }); scrollTo(0, 0); }
+  if (a === "undo" && ST.undo) { var u = JSON.parse(ST.undo); S.stock = u.s; S.ords = u.o; ST.undo = null; }
+  all();
+});
+document.addEventListener("keydown", function(e){ if (e.key === "Enter" && (e.target.id === "st-w" || e.target.id === "st-l")) { var w = document.getElementById("st-l"); if (e.target.id === "st-w" && !pos(w.value)) w.focus(); else document.querySelector('[data-st="add"]').click(); } });
+
 /* ---------- panels ---------- */
 function renderTabs(){
-  document.getElementById("tabs").innerHTML = S.rooms.map(function(r, i){ return '<button type="button" data-act="tab" data-i="'+i+'" aria-pressed="'+(i === S.cur)+'">'+esc(r.name || t("room") + " " + (i + 1))+'</button>'; }).join("") + '<button type="button" class="plus" data-act="addroom">'+t("newRoom")+'</button>';
+  document.body.classList.toggle("stockpage", S.page === "stock"); renderStock();
+  document.getElementById("tabs").innerHTML = '<button type="button" data-st="page" aria-pressed="'+(S.page === "stock")+'">'+t("stock")+'</button>' + S.rooms.map(function(r, i){ return '<button type="button" data-act="tab" data-i="'+i+'" aria-pressed="'+(S.page !== "stock" && i === S.cur)+'">'+esc(r.name || t("room") + " " + (i + 1))+'</button>'; }).join("") + '<button type="button" class="plus" data-act="addroom">'+t("newRoom")+'</button>';
 }
 function renderTools(){
   document.getElementById("tools").innerHTML = '<button type="button" class="tool" data-act="ang" aria-pressed="'+!!S.ang+'">'+t("angles")+'</button>'
@@ -820,6 +960,7 @@ function resHtml(r, o){
     + '<div><span>'+t("perim")+'</span><b>'+fmt(o.perim, 2)+' '+m+'</b></div></div>';
   if (k.strips > 1) h += '<div class="warnline">'+t("seam", {n:k.strips, r:k.R})+'</div>';
   if (bad(o.P[0]) || bad(o.P[1])) h += '<div class="warnline">'+t("outRange", {a:fmt(S.min), b:fmt(S.max)})+'</div>';
+  if (S.stock.length) { var sb = stockBest(o.D, pct(r.p)); h += '<div class="mt"><b>'+t("stock")+'</b><span class="'+(sb ? "ok" : "bad")+'">'+(sb ? pieceName(sb.pc) : t("stNone"))+'</span></div><button type="button" class="btn quiet" data-st="fromroom">'+t("stCheck")+'</button>'; }
   if (o.unbal) h += '<div class="warnline">'+t("unbal")+'</div>';
   if (o.over && o.over.length) h += '<div class="warnline">'+t("overHard", {w:o.over.map(function(j){ return wallName(r, j); }).join(", "), h:fmt(S.hard || 15)})+'</div>';
   return h + '</div>';
@@ -904,6 +1045,7 @@ document.getElementById("bgfile").addEventListener("change", function(e){ if (e.
 document.addEventListener("click", function(e){
   var b = e.target.closest("[data-act]"); if (!b) return;
   var act = b.getAttribute("data-act"), v = b.getAttribute("data-v"), r = cur(), n = r.pts.length;
+  if (act === "tab" || act === "addroom") S.page = "";
   if (act === "tab" || act === "addroom" || act === "redraw" || act === "delroom") { mode = "edit"; PART = []; }
   if (act === "lang") { S.lang = v; renderStatic(); return all(); }
   if (act === "tab") { S.cur = +b.getAttribute("data-i"); sel = null; kb = ""; return all(); }
