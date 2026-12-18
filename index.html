@@ -4,1126 +4,439 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>SELA Ceiling Calculator</title>
-<meta name="claude:search" content="A stretch ceiling film calculator for phones. Draw rooms of any shape by dragging out walls that lock to right angles, type each wall length on a built-in keypad, push walls and drag corners to edit, or trace a blueprint photo. Long walls get the full shrink and short walls less; the piece snaps to a standard film roll width and the app gives the roll and length to order. Dark touch layout in English or Armenian.">
 <meta name="theme-color" content="#0b0c0e">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SELA Calc">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
+/* One screen: type a size, tap its direction. The room draws itself, every wall is shrunk,
+   and the leftover pieces it can be cut from are listed, least trash first. */
 :root{
-  /* layout: room tabs, edge-to-edge drawing with tools on it, calculator keypad, then the order as one big number and plain rows.
-     one dark theme by the owner's choice; one yellow accent, the colour of a tape measure */
-  color-scheme: dark;
-  --bg:#0b0c0e;
-  --card:#23262c;
-  --field:#16181c;
-  --key:#1e2126;
-  --line:#2b2e35;
-  --text:#f3f4f6;
-  --muted:#8e939d;
-  --accent:#ffd60a;
-  --accent-soft:#3a3206;
-  --on-accent:#0b0c0e;
-  --warn:#ff7a59;
-  --ok:#4ade80;
+  color-scheme:dark;
+  --bg:#0b0c0e; --card:#17191d; --key:#202328; --key2:#2a2e35; --line:#2b2e35;
+  --text:#f3f4f6; --muted:#8e939d; --accent:#ffd60a; --on-accent:#0b0c0e; --warn:#ff7a59; --ok:#4ade80;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Noto Sans Armenian",Roboto,sans-serif;
-  --pad:16px;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-text-size-adjust:100%;touch-action:manipulation;overscroll-behavior-x:none}
-body{max-width:560px;margin:0 auto;font-size:16px;line-height:1.3;display:flex;flex-direction:column;
-  padding:calc(env(safe-area-inset-top) + 4px) 0 calc(env(safe-area-inset-bottom) + 96px)}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{max-width:560px;margin:0 auto;font-size:16px;line-height:1.3;padding:calc(env(safe-area-inset-top) + 4px) 0 calc(env(safe-area-inset-bottom) + 24px)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0;user-select:none;-webkit-user-select:none}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-input[type=text],select{background:var(--key);border:1px solid transparent;border-radius:10px;padding:12px;font-size:17px;width:100%;min-width:0;font-variant-numeric:tabular-nums}
-input[type=text]:focus{outline:none;border-color:var(--accent)}
-input::placeholder{color:var(--muted)}
-h2{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
-label{font-size:13px;color:var(--muted);display:block;margin-bottom:5px}
-
-.tabs{display:flex;gap:22px;overflow-x:auto;padding:0 var(--pad);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.top{display:flex;align-items:center;gap:6px;padding:0 12px}
+.tabs{display:flex;gap:18px;overflow-x:auto;flex:1;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:none;padding:12px 0 10px;font-weight:600;font-size:16px;color:var(--muted);border-bottom:2px solid transparent}
-.tabs button[aria-pressed="true"]{color:var(--text);border-bottom-color:var(--accent)}
-.tabs button.plus{color:var(--accent)}
-
-.card{padding:16px var(--pad);display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line)}
-.card.top{border-top:0;padding-top:0}
-.row{display:flex;align-items:center;gap:10px}
-.row.between{justify-content:space-between}
-.grow{flex:1;min-width:0}
-.note{font-size:14px;color:var(--muted);margin:0}
-
-.cvwrap{position:relative;margin:0 calc(-1 * var(--pad))}
-#cv{display:block;width:100%;aspect-ratio:1/0.92;background:var(--field);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#cv *{pointer-events:none}
-#cv text{font-family:var(--font);font-variant-numeric:tabular-nums}
-#tools{position:absolute;left:10px;top:10px;display:flex;gap:8px}
-.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
-.zoom button,.tool{height:40px;min-width:40px;padding:0 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:15px;font-weight:600;color:var(--text);display:inline-flex;align-items:center;justify-content:center}
-.zoom button{font-size:20px;padding:0}
-.tool[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.scale{position:absolute;left:12px;bottom:12px;font-size:11px;color:var(--muted);pointer-events:none}
-
-.btn{background:var(--accent);color:var(--on-accent);border-radius:12px;padding:0 16px;min-height:52px;font-weight:700;font-size:17px;flex:none}
-.btn.grow{flex:1}
-.btn.quiet{background:var(--key);color:var(--text);font-weight:600}
-.btn.danger{background:none;color:var(--warn);border:1px solid var(--line);font-weight:600}
-.btn:active,.pad button:active{opacity:.6}
-.read{display:flex;align-items:baseline;gap:8px}
-.read span{font-size:15px;color:var(--muted);flex:1}
-.read b{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;min-width:60px;text-align:right;line-height:1}
-.read b.typing{color:var(--accent)}
-.read small{color:var(--muted);font-size:15px}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pad button{height:50px;border-radius:12px;background:var(--key);font-size:23px;font-weight:500;font-variant-numeric:tabular-nums}
-
-.chips{display:flex;gap:8px;align-items:center}
-.chips button{flex:1;min-height:44px;border-radius:10px;background:var(--key);font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}
-.chips button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
-.chips input{width:64px;flex:none;text-align:center;padding:10px 4px;font-weight:600}
-.chips span{color:var(--muted)}
-
-.walls{display:flex;flex-direction:column}
-.wall{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:8px;width:100%;padding:11px 0;text-align:left;border-top:1px solid var(--line);min-height:50px}
-.wall:first-child{border-top:0}
-.wall .nm{color:var(--muted);font-size:15px}
-.wall .real{font-variant-numeric:tabular-nums;color:var(--muted)}
-.wall .cutv{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;text-align:right}
-.wall .cutv small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
-.wall .cutv small.k{color:var(--accent)}
-.wall[aria-pressed="true"] .nm,.wall[aria-pressed="true"] .real{color:var(--accent)}
-
-.big{font-size:44px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--accent);line-height:1.05}
-.big small{font-size:17px;font-weight:500;color:var(--muted);margin-left:6px;letter-spacing:0}
-.stats{display:flex;flex-direction:column}
-.stats div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
-.stats div span{font-size:15px;color:var(--muted)}
-.stats div b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.stats div.bad b{color:var(--warn)}
-.warnline{font-size:15px;color:var(--warn)}
-.drawing #cv{aspect-ratio:1/1.12}
-#stock{display:none}
-.stockpage #stock{display:block}
-.stockpage>.card,.stockpage>#below,.stockpage>details,.stockpage>.bar{display:none}
-.seg button{white-space:nowrap}
-.ords{display:flex;flex-wrap:wrap;gap:8px}
-.ords button{min-height:40px;padding:0 12px;border-radius:10px;background:var(--key);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
-.ords button i{font-style:normal;color:var(--muted);margin-left:8px}
-.pc{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center}
-.pc svg{display:block;width:104px;height:104px}
-.pc b{font-size:22px;font-variant-numeric:tabular-nums;display:block}
-.pc p{margin:3px 0 0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
-.pc p.y{color:var(--text)}.pc p.w{color:var(--accent)}
-.mt{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
-.mt b{font-size:17px;white-space:nowrap}.mt span{font-size:14px;color:var(--muted);text-align:right}
-.mt span.ok{color:var(--ok)}.mt span.w{color:var(--accent)}.mt span.bad{color:var(--warn)}
-#st-text{width:100%;height:280px;background:var(--key);color:var(--text);border:0;border-radius:10px;padding:12px;font:16px/1.45 ui-monospace,Menlo,Consolas,monospace}
-.stl{display:block;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
-.tpls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.tpls button{height:68px;border-radius:12px;background:var(--key);display:grid;place-items:center;color:var(--text)}
-.tpls button:active{opacity:.6}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.opts button{text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0;min-height:58px}
-.opts button[aria-pressed="true"]{border-color:var(--accent)}
-.opts b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
-.opts span{display:block;font-size:12px;color:var(--muted)}
-
-details{border-top:1px solid var(--line)}
-summary{padding:16px var(--pad);font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"+";color:var(--muted);font-size:20px;line-height:1}
-details[open] summary::after{content:"–"}
-.set-body{padding:0 var(--pad) 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.set-body .wide{grid-column:1/-1}
-.seg{display:flex;background:var(--key);border-radius:10px;padding:3px;gap:3px}
-.seg button{flex:1;padding:8px 10px;border-radius:8px;font-size:15px;font-weight:600;color:var(--muted);min-height:40px}
-.seg button[aria-pressed="true"]{background:var(--card);color:var(--text)}
-.seg.full{display:flex}
-
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:3;
-  padding:10px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 16px)}
-.asking .bar{display:none}
-.bar-in{max-width:528px;margin:0 auto;display:flex;align-items:center;gap:12px}
-.bar-in .tot{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.bar-in .tot b{display:block;color:var(--text);font-size:15px;font-weight:600}
-#copybox{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
-#copybox.on{display:flex}
-#copybox .card{width:100%;max-width:520px;background:var(--field);border:1px solid var(--line);border-radius:14px}
-#copybox textarea{width:100%;height:260px;background:var(--bg);color:var(--text);border:0;border-radius:10px;padding:10px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace}
+.tabs button{flex:none;padding:12px 0 10px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button[aria-pressed=true]{color:var(--text);border-bottom-color:var(--accent)}
+.tabs .plus{color:var(--accent)}
+.pill{flex:none;padding:8px 12px;border-radius:999px;background:var(--key);font-weight:600;font-size:14px}
+#pic{display:block;width:100%;height:300px;background:var(--card);touch-action:manipulation}
+#pic text{font-family:var(--font);font-weight:700;paint-order:stroke;stroke:var(--card);stroke-linejoin:round}
+.status{padding:10px 14px;min-height:44px;font-size:15px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.status b{color:var(--text)}
+.status.warn{color:var(--warn)}
+.status .act{margin-left:auto;display:flex;gap:8px}
+.sbtn{padding:8px 12px;border-radius:10px;background:var(--key2);font-weight:600;font-size:14px;color:var(--text)}
+.sbtn.y{background:var(--accent);color:var(--on-accent)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 10px;border-radius:9px;background:var(--key);font-variant-numeric:tabular-nums;font-size:15px}
+.chip.auto{background:none;border:1px dashed var(--line);color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.entry{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;padding:0 16px 6px;font-variant-numeric:tabular-nums}
+.entry .n{font-size:40px;font-weight:700;min-width:1ch;text-align:right}
+.entry .n.ph{color:var(--line)}
+.entry .u{color:var(--muted)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr) 10px repeat(3,1fr);gap:6px;padding:0 10px}
+.pad button{height:56px;border-radius:12px;background:var(--key);font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.pad button:active{background:var(--key2)}
+.pad .ar{background:var(--key2);font-size:28px}
+.pad .ar:active,.pad .ar.on{background:var(--accent);color:var(--on-accent)}
+.pad .cl{font-size:15px;color:var(--accent)}
+.pad .sm{font-size:15px;color:var(--muted)}
+.pad i{display:block}
+.card{margin:14px 10px 0;padding:14px;border-radius:14px;background:var(--card)}
+.card h2{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.big{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
+.sub{color:var(--muted);font-size:14px;margin-top:4px}
+.opt{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.opt:first-of-type{border-top:0;padding-top:0}
+.opt svg{flex:none;width:92px;height:92px}
+.opt .tx{flex:1;min-width:0;font-size:14px;color:var(--muted);line-height:1.45}
+.opt .tx b{display:block;color:var(--text);font-size:17px}
+.opt .tx .best{color:var(--ok);font-weight:600}
+.opt .sbtn{flex:none}
+.miss{font-size:14px;color:var(--muted);padding:4px 0}
+.note{font-size:14px;color:var(--muted)}
+.warnt{color:var(--warn)}
+.sheet{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top) + 8px) 0 40px;display:none;z-index:5}
+.sheet.on{display:block}
+.sheet .in{max-width:560px;margin:0 auto}
+.sheet header{display:flex;align-items:center;padding:6px 14px;gap:10px}
+.sheet header b{flex:1;font-size:18px}
+textarea{width:100%;min-height:340px;background:var(--key);border:1px solid transparent;border-radius:12px;padding:12px;font-size:16px;font-variant-numeric:tabular-nums;resize:vertical}
+textarea:focus,input:focus{outline:none;border-color:var(--accent)}
+.rules{display:grid;grid-template-columns:1fr repeat(3,56px);gap:6px;align-items:center;font-size:14px;color:var(--muted)}
+.rules input{width:56px;background:var(--key);border:1px solid transparent;border-radius:8px;padding:8px 4px;text-align:center;font-size:16px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);background:var(--key2);padding:10px 14px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9;font-size:15px;white-space:nowrap}
+.toast.on{display:flex}
+.toast button{color:var(--accent);font-weight:600}
+a{color:var(--accent)}
 </style>
 </head>
 <body>
-<div class="tabs" id="tabs"></div>
-<div id="stock"></div>
-
-<div class="card top">
-  <div class="cvwrap">
-    <svg id="cv" role="img" aria-label="Room drawing"></svg>
-    <div id="tools"></div>
-    <div class="zoom">
-      <button type="button" data-act="zout" aria-label="Zoom out">−</button>
-      <button type="button" data-act="zin" aria-label="Zoom in">+</button>
-      <button type="button" data-act="fit" aria-label="Fit drawing">⤢</button>
-    </div>
-    <div class="scale" id="scale"></div>
-  </div>
-  <div id="ctx" style="display:flex;flex-direction:column;gap:12px"></div>
-  <input type="file" id="bgfile" accept="image/*" hidden>
+<div class="top"><div class="tabs" id="tabs"></div><button class="pill" data-a="stock" id="stockbtn">Stock</button></div>
+<svg id="pic" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="status" id="status"></div>
+<div class="chips" id="chips"></div>
+<div class="entry"><span class="n" id="num"></span><span class="u">cm</span></div>
+<div class="pad" id="pad">
+  <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><span></span>
+  <button class="ar" data-d="ul" aria-label="up left">↖</button><button class="ar" data-d="u" aria-label="up">↑</button><button class="ar" data-d="ur" aria-label="up right">↗</button>
+  <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><span></span>
+  <button class="ar" data-d="l" aria-label="left">←</button><button class="cl" data-a="close">Close</button><button class="ar" data-d="r" aria-label="right">→</button>
+  <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><span></span>
+  <button class="ar" data-d="dl" aria-label="down left">↙</button><button class="ar" data-d="d" aria-label="down">↓</button><button class="ar" data-d="dr" aria-label="down right">↘</button>
+  <button class="sm" data-k="c">Clear</button><button data-k="0">0</button><button data-k="b" aria-label="delete digit">⌫</button><span></span>
+  <button class="sm" data-a="undo">Undo</button><button class="sm" data-a="new" style="grid-column:span 2">New room</button>
 </div>
+<div id="out"></div>
 
-<div id="below"></div>
-<div class="card" id="shrink"></div>
-<div class="card" id="roomcard"></div>
-
-<details id="setup">
-  <summary id="setup-title"></summary>
-  <div class="set-body">
-    <div class="wide seg" role="group" aria-label="Language">
-      <button type="button" data-act="lang" data-v="en" id="lang-en">English</button>
-      <button type="button" data-act="lang" data-v="hy" id="lang-hy">Հայերեն</button>
-    </div>
-    <div class="wide"><label for="set-order" id="l-order"></label><input id="set-order" type="text" autocomplete="off"></div>
-    <div><label for="set-thr" id="l-thr"></label><input id="set-thr" type="text" inputmode="decimal"></div>
-    <div><label for="set-full" id="l-full"></label><input id="set-full" type="text" inputmode="decimal"></div>
-    <div><label for="set-min" id="l-min"></label><input id="set-min" type="text" inputmode="decimal"></div>
-    <div><label for="set-max" id="l-max"></label><input id="set-max" type="text" inputmode="decimal"></div>
-    <div><label for="set-hard" id="l-hard"></label><input id="set-hard" type="text" inputmode="decimal"></div>
-    <div><label for="set-len" id="l-len"></label><input id="set-len" type="text" inputmode="decimal"></div>
-    <div><label for="set-step" id="l-step"></label><select id="set-step"><option value="1">1</option><option value="0.5">0.5</option><option value="0.1">0.1</option></select></div>
-    <div class="wide"><label for="set-rolls" id="l-rolls"></label><input id="set-rolls" type="text" autocomplete="off"></div>
-    <div><label for="set-material" id="l-material"></label><input id="set-material" type="text" autocomplete="off"></div>
-    <div><label for="set-price" id="l-price"></label><input id="set-price" type="text" inputmode="decimal"></div>
+<div class="sheet" id="sheet"><div class="in">
+  <header><b>Leftover pieces</b><button class="sbtn y" data-a="savestock">Save</button><button class="sbtn" data-a="closesheet">Close</button></header>
+  <div style="padding:0 14px">
+    <p class="note">One piece per line, width x height in cm. A line like “Group 2” starts a group.</p>
+    <textarea id="stocktext" spellcheck="false" autocapitalize="off"></textarea>
+    <h2 style="font-size:13px;color:var(--muted);margin:22px 0 8px">SHRINK RULES, % (LEAST / NORMAL / MOST)</h2>
+    <div class="rules" id="rules"></div>
+    <p class="note">Every wall loses at least 1 cm. Parallel sides always come out equal.</p>
+    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a></p>
   </div>
-</details>
-
-<div class="bar"><div class="bar-in">
-  <div class="tot grow" id="tot"></div>
-  <button type="button" class="btn" data-act="copy" id="copy"></button>
 </div></div>
-<div id="copybox"><div class="card">
-  <textarea id="copytext" readonly></textarea>
-  <button type="button" class="btn" data-act="copyclose" id="copyclose"></button>
-</div></div>
+<div class="toast" id="toast"><span id="toasttx"></span><button data-a="undocut">Undo</button></div>
 
 <script>
 "use strict";
-var T = {
- en:{stock:"Stock",stGroup:"Group",stCheck:"Check this room in stock",stNone:"No piece is big enough",stPaste:"Paste your list of pieces here, the same way you keep it: film name, group, then sizes. You can edit it any time.",stSave:"Save list",stRoom:"Room size",stCutS:"Cut size",stAdd:"Add",
-  stHintR:"Type the room size. The film is cut {p}% smaller, up to {m}% if a piece is tight. Add several orders to see which share a piece.",stHintC:"Type the size from your order, already shrunk. A piece is suggested only if it holds the full size; slightly smaller ones are marked tight.",stCutTag:"cut",stUndo:"Undo last cut",stShare:"{n} orders from one piece",stUse:"Best piece",stOr:"Or cut these {n} from one piece",stBusy:"planned for another order",stCutTo:"cut {s}",stTight:"tight, stretches {p}%",stLeft:"Left over: {s}",stNoLeft:"Nothing useful left over",stDone:"I cut this, update stock",
-  stFits:"fits",stShort:"too short by {n} cm",stMore:"and {n} more that fit",stTaken:"The pieces that fit are used by the other orders.",stNoNear:"Nothing is close either.",stOnly:"No other piece fits or is close.",stHave:"{n} pieces in stock",stEdit:"See or edit the list",ttl:"Ceiling",room:"Room",newRoom:"+ Room",name:"Room name",shrink:"Shrink %",real:"Real",cut:"Cut",walls:"Walls, real → cut",
-  startHint:"Pick a shape, or draw the room on the grid: drag for walls, tap for single corners.",moreHint:"Draw the next walls with your finger, or tap where the next corner is. Tapping works for any edge: short, slanted or curved in small steps. Pinch to zoom. Finish on the green ring or tap Close room.",undo:"Undo",askNote2:"Type the sizes you know, in any order. Tap a wall to jump to it. The rest is worked out.",askDiag:"The diagonal walls can't connect with these sizes. Check the numbers.",cutCorner:"Corner {c}: cut it, cm along each wall",cutCornerBtn:"Cut corner",askSides:"These sides don't match: {a} cm one way, {b} cm back. Tap the wrong wall and fix it.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
-  editHint:"Each wall shows real → cut size. Tap a wall to change it.",
-  split:"Split in 2",notch:"Notch",notchHint:"Start on a wall and drag into the room to cut a step or corridor out of it. Drag outward to add one. The room stays one ceiling. Then tap a new wall to type its exact size.",cutHint:"Makes two separate ceilings. Drag from one wall to the opposite wall to split this room in two. With 90° on the cut is straight. Turn 90° off to cut at any angle, for example to make a triangle.",cutLbl:"cut {l} cm · {a} cm from {c}",
-  closeShape:"Close room",rectQuick:"Or type a rectangle, cm",create:"Create",lastWall:"Wall {w}",setLen:"Set length",pairHint:"Wall {w} changes by the same amount, so the room stays closed. Nothing else moves.",scaleAll:"Scale drawing",addCorner:"Add corner",
-  scaleNote:"Scale drawing: after tracing a photo, type one wall's real length and tap it once.",corner:"Corner {c}",delCorner:"Delete corner",angles:"90°",photo:"Add blueprint photo to trace",removePhoto:"Remove photo",
-  auto:"Shrink",keep:"Keep full",kept:"kept",short:"short",less:"less",unbal:"Opposite sides can't match. Set one of the kept walls back to Shrink.",
-  orderT:"Order, roll × length",blueprint:"Room size",area:"Ceiling area",perim:"Perimeter",film:"Film",stretch:"Stretch",offcut:"Offcut strip",waste:"Waste",cost:"Cost",cheapest:"cheapest",rollAcross:"roll covers the {d} cm side",
-  outRange:"Stretch is outside {a}–{b}%.",seam:"Wider than the widest roll: {n} strips from the {r} cm roll, with a seam.",noRolls:"Add roll widths in Setup.",
-  redraw:"Draw again",delRoom:"Delete room",again:"Tap again to confirm",setup:"Setup",orderName:"Order name or client",thr:"No shrink under, cm (0 = all shrink)",full:"Full shrink from, cm",material:"Film name",
-  step:"Round walls to, cm",lenStep:"Round order length to, cm",rolls:"Roll widths, cm (commas)",min:"Least stretch %",max:"Most stretch %",hard:"Limit for one wall %",overHard:"Wall {w} is cut more than {h}%. That is hard to stretch. Pick a smaller shrink % or the other roll option.",price:"Film price per m², ֏",copy:"Copy order",copied:"Copied",closeBox:"Close",total:"Total",cm:"cm",m:"m",grid:"grid {g} cm"},
- hy:{stock:"Պահեստ",stGroup:"Խումբ",stCheck:"Ստուգել այս սենյակը պահեստում",stNone:"Բավարար մեծ կտոր չկա",stPaste:"Տեղադրեք կտորների ցուցակը այստեղ՝ ինչպես պահում եք. թաղանթի անունը, խումբը, հետո չափերը։ Կարող եք փոխել ցանկացած պահի։",stSave:"Պահպանել ցուցակը",stRoom:"Սենյակի չափ",stCutS:"Կտրվածքի չափ",stAdd:"Ավելացնել",
-  stHintR:"Գրեք սենյակի չափը։ Թաղանթը կտրվում է {p}%-ով փոքր, մինչև {m}%, եթե կտորը հազիվ է հերիքում։ Ավելացրեք մի քանի պատվեր՝ տեսնելու, թե որոնք են դուրս գալիս մեկ կտորից։",stHintC:"Գրեք պատվերի չափը՝ արդեն փոքրացված։ Կտորն առաջարկվում է միայն, եթե ամբողջ չափը տեղավորվում է. մի փոքր պակասները նշված են «հազիվ»։",stCutTag:"կտրվածք",stUndo:"Հետարկել վերջին կտրումը",stShare:"{n} պատվեր մեկ կտորից",stUse:"Լավագույն կտորը",stOr:"Կամ այս {n}-ը մեկ կտորից",stBusy:"պլանավորված է ուրիշ պատվերի համար",stCutTo:"կտրել {s}",stTight:"հազիվ, ձգվում է {p}%",stLeft:"Կմնա՝ {s}",stNoLeft:"Պիտանի մնացորդ չկա",stDone:"Կտրեցի, թարմացնել պահեստը",
-  stFits:"հերիքում է",stShort:"{n} սմ պակաս է",stMore:"և ևս {n} կտոր",stTaken:"Հարմար կտորները զբաղված են մյուս պատվերներով։",stNoNear:"Մոտ չափի կտոր էլ չկա։",stOnly:"Ուրիշ հարմար կամ մոտ կտոր չկա։",stHave:"Պահեստում՝ {n} կտոր",stEdit:"Տեսնել կամ փոխել ցուցակը",ttl:"Առաստաղ",room:"Սենյակ",newRoom:"+ Սենյակ",name:"Սենյակի անուն",shrink:"Կրճատում %",real:"Իրական",cut:"Կտրվածք",walls:"Պատեր, իրական → կտրվածք",
-  startHint:"Ընտրեք ձևը կամ մատով նկարեք սենյակը ցանցի վրա։",moreHint:"Նկարեք հաջորդ պատերը մատով կամ սեղմեք այնտեղ, որտեղ հաջորդ անկյունն է։ Սեղմելով կարելի է դնել ցանկացած եզր՝ կարճ, թեք կամ կոր՝ փոքր քայլերով։ Երկու մատով մեծացրեք։ Ավարտեք կանաչ օղակի վրա կամ սեղմեք «Փակել սենյակը»։",askNote2:"Գրեք ձեր իմացած չափերը՝ ցանկացած հերթով։ Սեղմեք պատին՝ դրան անցնելու համար։ Մնացածը ծրագիրը կհաշվի։",askDiag:"Թեք պատերը այս չափերով չեն միանում։ Ստուգեք թվերը։",cutCorner:"Անկյուն {c}՝ կտրել, սմ ամեն պատի վրա",cutCornerBtn:"Կտրել անկյունը",askSides:"Կողմերը չեն համընկնում՝ մի կողմը {a} սմ, հակառակը՝ {b} սմ։ Սեղմեք սխալ պատին և ուղղեք։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
-  editHint:"Ամեն պատի վրա՝ իրական → կտրվածք։ Սեղմեք պատին՝ չափը փոխելու համար։",
-  split:"Բաժանել 2-ի",notch:"Խորշ",notchHint:"Սկսեք պատից և քաշեք դեպի ներս՝ խորշ կամ միջանցքի տեղ կտրելու համար։ Դեպի դուրս քաշելով՝ ավելացնում եք։ Առաստաղը մնում է մեկ կտոր։ Հետո սեղմեք նոր պատին՝ ճշգրիտ չափը գրելու համար։",cutHint:"Ստացվում է երկու առանձին առաստաղ։ Քաշեք մի պատից դիմացի պատը՝ սենյակը երկու մասի բաժանելու համար։ 90°-ով կտրվածքը ուղիղ է։ Անջատեք 90°-ը՝ ցանկացած անկյան տակ կտրելու համար, օրինակ՝ եռանկյուն ստանալու։",cutLbl:"կտրվածք {l} սմ · {a} սմ {c}-ից",
-  undo:"Հետ",closeShape:"Փակել սենյակը",rectQuick:"Կամ գրեք ուղղանկյուն, սմ",create:"Ստեղծել",lastWall:"Պատ {w}",setLen:"Փոխել երկարությունը",pairHint:"Պատ {w}-ը փոխվում է նույն չափով, որ սենյակը մնա փակ։ Մնացածը չի շարժվում։",scaleAll:"Մասշտաբել գծագիրը",addCorner:"Ավելացնել անկյուն",
-  scaleNote:"Մասշտաբել գծագիրը. նկարից գծելուց հետո գրեք մեկ պատի իրական երկարությունը և սեղմեք մեկ անգամ։",corner:"Անկյուն {c}",delCorner:"Ջնջել անկյունը",angles:"90°",photo:"Ավելացնել գծագրի նկար",removePhoto:"Հեռացնել նկարը",
-  auto:"Կրճատել",keep:"Չկրճատել",kept:"չի կրճատվում",short:"կարճ",less:"քիչ",unbal:"Հակառակ կողմերը չեն համընկնում։ Չկրճատվող պատերից մեկը դարձրեք «Կրճատել»։",
-  orderT:"Պատվեր, ռուլոն × երկարություն",blueprint:"Սենյակի չափ",area:"Առաստաղի մակերես",perim:"Պարագիծ",film:"Թաղանթ",stretch:"Ձգում",offcut:"Մնացորդի շերտ",waste:"Թափոն",cost:"Արժեք",cheapest:"ամենաէժան",rollAcross:"ռուլոնը ծածկում է {d} սմ կողմը",
-  outRange:"Ձգումը {a}–{b}% սահմանից դուրս է։",seam:"Ամենալայն ռուլոնից լայն է. {n} շերտ {r} սմ ռուլոնից, կարով։",noRolls:"Կարգավորումներում ավելացրեք ռուլոնների լայնքերը։",
-  redraw:"Նորից գծել",delRoom:"Ջնջել սենյակը",again:"Սեղմեք կրկին",setup:"Կարգավորումներ",orderName:"Պատվերի անուն կամ հաճախորդ",thr:"Չկրճատել մինչև, սմ",full:"Լրիվ կրճատում սկսած, սմ",material:"Թաղանթի անվանում",
-  step:"Պատերի կլորացում, սմ",lenStep:"Պատվերի երկարության կլորացում, սմ",rolls:"Ռուլոնների լայնքերը, սմ (ստորակետով)",min:"Նվազագույն ձգում %",max:"Առավելագույն ձգում %",hard:"Սահման մեկ պատի համար %",overHard:"Պատ {w}՝ կտրվածքը {h}%-ից շատ է։ Դժվար կձգվի։ Ընտրեք ավելի փոքր կրճատում կամ մյուս ռուլոնը։",price:"Թաղանթի գինը 1 մ², ֏",copy:"Պատճենել պատվերը",copied:"Պատճենվեց",closeBox:"Փակել",total:"Ընդամենը",cm:"սմ",m:"մ",grid:"ցանց {g} սմ"}
-};
-var KEY = "sela-ceiling-calc-v2", ROLLS = [150,180,200,220,240,260,270,300,320,340,360,400,450,500,550,580,600];
-function newRoom(pts){ return {name:"", p:"10", orient:"auto", pts:pts || [], modes:[], closed:!!pts}; }
-var S = {ver:8, lang:"en", order:"", material:"M303", rolls:ROLLS.slice(), thr:0, full:300, hard:15, page:"", stock:[], ords:[], stP:10, stCut:true, step:1, lenStep:10, min:7, max:12, price:"", cur:0, ang:true, view:"cut", rooms:[newRoom()]};
-var BG = null;
-try {
-  var sv = JSON.parse(localStorage.getItem(KEY));
-  if (sv && sv.rooms && sv.rooms.length) {
-    if (!(sv.ver >= 3)) { sv.rolls = ROLLS.slice(); sv.max = 12; sv.min = 7; sv.lenStep = 10; }
-    sv.rooms.forEach(function(r){            // older versions stored walls as length + direction
-      if (r.pts) return; var p = [[0,0]], m = [];
-      (r.walls || []).forEach(function(w){ var L = parseFloat(w.len) || 0, dx = w.sx && w.sy ? w.sx * (parseFloat(w.a) || 0) : w.sx * L, dy = w.sx && w.sy ? w.sy * (parseFloat(w.b) || 0) : w.sy * L, l = p[p.length - 1]; p.push([l[0] + dx, l[1] + dy]); m.push(w.mode === "keep" ? "keep" : "auto"); });
-      var l = p[p.length - 1]; r.closed = p.length > 3 && Math.hypot(l[0], l[1]) < 0.5; if (r.closed) p.pop(); r.pts = p; r.modes = m; r.orient = r.orient === 0 || r.orient === 1 ? r.orient : "auto"; delete r.walls;
-    });
-    sv.rooms.forEach(function(r){ if (r.ask && !r.ask.L) delete r.ask; });
-    if (!(sv.ver >= 6)) { sv.view = "cut"; if (sv.full === 120) sv.full = 300; } if (!(sv.ver >= 7) && sv.thr === 20) sv.thr = 0; if (!(sv.ver >= 8)) { sv.stCut = true; (sv.ords || []).forEach(function(o){ o.cut = true; }); } sv.ver = 8; if (sv.view !== "cut") sv.view = "real"; S = Object.assign(S, sv);
-  }
-  BG = JSON.parse(localStorage.getItem(KEY + "-bg"));
-} catch (e) {}
+var KEY = "sela-simple-v1", KEEP = 50, ROLLS = [150,180,200,220,240,260,270,300,320,340,360,400,450,500,550,580,600];
+var D = {r:[1,0], l:[-1,0], u:[0,-1], d:[0,1], ur:[1,-1], dr:[1,1], dl:[-1,1], ul:[-1,-1]};
+var ARW = {r:"→", l:"←", u:"↑", d:"↓", ur:"↗", dr:"↘", dl:"↙", ul:"↖"};
+var S = load(), kb = "", sel = -1, pend = null, lastCut = null;
+
+/* ---------- saved data ---------- */
+function load(){
+  var s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!s) { s = {rooms:[newRoom(1)], cur:0, stock:[], rules:[[150,6,7,9],[300,7,8,11],[0,7,10,12]]};
+    try { var old = JSON.parse(localStorage.getItem("sela-ceiling-calc-v2")); if (old && old.stock) s.stock = old.stock.map(function(q){ return {g:q.g || "", w:+q.w, h:+q.h}; }); } catch (e) {} }
+  return s;
+}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-function saveBg(){ try { if (BG) localStorage.setItem(KEY + "-bg", JSON.stringify(BG)); else localStorage.removeItem(KEY + "-bg"); } catch (e) {} }
-function t(k, v){ var s = T[S.lang][k] || T.en[k] || k; if (v) for (var x in v) s = s.replace("{"+x+"}", v[x]); return s; }
-function num(v){ var n = parseFloat(String(v == null ? "" : v).replace(",", ".").replace(/[^\d.\-]/g, "")); return isFinite(n) ? n : NaN; }
-function pos(v){ var n = num(v); return n > 0 ? n : 0; }
-function pct(v){ var n = num(v); return n >= 0 && n < 60 ? n : 0; }
-function fmt(n, d){ var s = (+n).toFixed(d == null ? 1 : d); return s.indexOf(".") >= 0 ? s.replace(/0+$/, "").replace(/\.$/, "") : s; }
-function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
-function rd(v){ var st = S.step || 1; return +(Math.round(v / st) * st).toFixed(2); }
-function r1(p){ return [+p[0].toFixed(1), +p[1].toFixed(1)]; }
-function letter(i){ return String.fromCharCode(65 + i % 26) + (i >= 26 ? Math.floor(i / 26) : ""); }
-function area(p){ var a = 0, n = p.length; for (var i = 0; i < n; i++) { var q = p[(i + 1) % n]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return Math.abs(a) / 2; }
-function bbox(p){ var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; p.forEach(function(q){ x0 = Math.min(x0,q[0]); y0 = Math.min(y0,q[1]); x1 = Math.max(x1,q[0]); y1 = Math.max(y1,q[1]); }); return {x:x0, y:y0, w:x1 - x0, h:y1 - y0}; }
-function chain(vs){ var p = [[0,0]]; for (var i = 0; i < vs.length - 1; i++) p.push([p[i][0] + vs[i][0], p[i][1] + vs[i][1]]); return p; }
-function inside(p, x, y){ var c = false, n = p.length; for (var i = 0, j = n - 1; i < n; j = i++) { if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; } return c; }
-function dist(a, b){ return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+function newRoom(n){ return {name:"Room " + n, walls:[], closed:false}; }
+function room(){ return S.rooms[S.cur]; }
 
-/* ---------- calculation (pure, cm) ---------- */
-/* How much of the shrink a wall takes: none under S.thr, all of it from S.full, rising in between.
-   Small pieces have no room to stretch; long ones do. */
-function weight(len, mode){ if (mode === "keep" || (S.thr > 0 && len <= S.thr)) return 0; return 0.25 + 0.75 * Math.min(1, len / Math.max(S.full, 1)); }
-/* On each axis the walls going one way must add up to the walls going back.
-   Each side is brought to the target total by shrinking every wall in proportion to its weight. */
-function balance(vs, lens, modes, P){
-  var cut = vs.map(function(){ return [0,0]; }), W = vs.map(function(v, i){ return weight(lens[i], modes[i]); }), unbal = false;
-  for (var k = 0; k < 2; k++) {
-    var side = {"1":{orig:0, free:0, items:[]}, "-1":{orig:0, free:0, items:[]}};
-    vs.forEach(function(v, i){ var c = Math.abs(v[k]); if (c < 1e-6) return; var s = side[v[k] > 0 ? 1 : -1], keep = modes[i] === "keep"; s.orig += c; if (!keep) s.free += c; s.items.push({i:i, base:c, w:W[i], keep:keep, shr:0}); });
-    var A = side["1"], B = side["-1"], Tg = rd(A.orig * (1 - P[k] / 100));
-    if (A.free < 1e-6 || B.free < 1e-6) Tg = A.orig;                   // a side made only of kept walls fixes the size
-    [[A, 1], [B, -1]].forEach(function(q){
-      var s = q[0], need = s.orig - Tg, cap = Math.min(0.6, Math.max((S.hard || 15) / 100, need / (s.orig || 1))), free = s.items.filter(function(it){ return it.w > 0; }), rem = need, guard = 0;
-      /* long walls take the shrink by weight; no wall gives more than the cap, what is left moves on to the others */
-      while (rem > 1e-6 && free.length && guard++ < 50) { var ws = 0; free.forEach(function(it){ ws += it.base * it.w; }); var f = rem / ws, over = free.filter(function(it){ return it.w * f > cap + 1e-9; });
-        if (!over.length) { free.forEach(function(it){ it.shr = it.base * it.w * f; }); rem = 0; break; }
-        over.forEach(function(it){ it.shr = it.base * cap; rem -= it.shr; }); free = free.filter(function(it){ return over.indexOf(it) < 0; }); }
-      /* still short: every wall that is not kept shares the rest evenly, short ones included, so the sides always match */
-      if (rem > 1e-6) { var rest = 0; s.items.forEach(function(it){ if (!it.keep) rest += it.base - it.shr; }); if (rest > 1e-6) { var e = Math.min(0.9, rem / rest); s.items.forEach(function(it){ if (!it.keep) it.shr += (it.base - it.shr) * e; }); rem -= rest * e; } }
-      if (Math.abs(rem) > 0.05) unbal = true;
-      var sum = 0, big = null; s.items.forEach(function(it){ it.val = it.shr > 0 ? rd(it.base - it.shr) : it.base; sum += it.val; if (it.shr > 0 && (!big || it.val > big.val)) big = it; });
-      if (big && Math.abs(rem) <= 0.05) big.val = +(big.val + (Tg - sum)).toFixed(2);
-      s.items.forEach(function(it){ cut[it.i][k] = q[1] * it.val; });
-    });
-  }
-  return {cut:cut, tag:W.map(function(w, i){ return w === 0 ? (modes[i] === "keep" ? "kept" : "short") : w < 1 ? "less" : ""; }), unbal:unbal};
+/* ---------- walls ---------- */
+function dirOf(w){ return (w.y < 0 ? "u" : w.y > 0 ? "d" : "") + (w.x > 0 ? "r" : w.x < 0 ? "l" : ""); }
+function wlen(w){ return Math.hypot(w.x, w.y); }
+function wText(w, c){ var s = w.x && w.y ? Math.round(wlen(w)) + " (" + Math.abs(w.x) + "/" + Math.abs(w.y) + ")" : String(Math.abs(w.x || w.y)); return c ? s + " → " + (c.x && c.y ? Math.round(wlen(c)) : Math.abs(c.x || c.y)) : s; }
+function endOf(ws){ var x = 0, y = 0; ws.forEach(function(w){ x += w.x; y += w.y; }); return [x, y]; }
+function typed(r){ return r.walls.filter(function(w){ return !w.auto; }); }
+/* Closing walls are worked out again after every change, so editing a typed wall only moves them. */
+function reclose(r){
+  r.walls = typed(r); var e = endOf(r.walls), dx = -e[0], dy = -e[1];
+  if (!r.closed || (!dx && !dy) || r.walls.length < 2) { if (r.walls.length >= 3 && !dx && !dy) r.closed = true; return; }
+  var last = r.walls[r.walls.length - 1], hx = {x:dx, y:0, auto:true}, vy = {x:0, y:dy, auto:true};
+  if (!dx) r.walls.push(vy); else if (!dy) r.walls.push(hx);
+  else if (last.x && !last.y) r.walls.push(vy, hx); else r.walls.push(hx, vy);
 }
-/* One way to lay the piece on the roll: axis a goes across the roll, the other runs along it.
-   The across size snaps down to a standard roll width when the stretch stays in the allowed range;
-   otherwise the next wider roll is used and a strip is cut off. The along size is rounded to the order step. */
-function option(p, D, a){
-  var b = 1 - a, target = D[a] * (1 - p / 100), rolls = S.rolls.slice().sort(function(x, y){ return x - y; }), k = {a:a, R:0, strips:1, strip:0}, snap = null, i;
-  if (!rolls.length) return k;
-  rolls.forEach(function(R){ var e = (1 - R / D[a]) * 100; if (e >= S.min - 1e-9 && e <= S.max + 1e-9 && (!snap || Math.abs(e - p) < Math.abs(snap.e - p))) snap = {R:R, e:e}; });
-  if (snap) { k.R = snap.R; k.across = snap.R; }
-  else {
-    k.across = rd(target);
-    for (i = 0; i < rolls.length; i++) if (rolls[i] >= k.across - 1e-6) { k.R = rolls[i]; break; }
-    if (!k.R) { var best = null; rolls.forEach(function(R){ var n = Math.ceil(k.across / R - 1e-9), tot = n * R; if (!best || n < best.n || (n === best.n && tot < best.tot - 1e-9)) best = {r:R, n:n, tot:tot}; }); k.R = best.r; k.strips = best.n; }
-    k.strip = +(k.strips * k.R - k.across).toFixed(2);
-  }
-  var st = S.lenStep || 1; k.along = +(Math.round(D[b] * (1 - p / 100) / st) * st).toFixed(2);
-  k.film = k.strips * k.R * k.along / 1e4; k.eA = (1 - k.across / D[a]) * 100; k.eL = (1 - k.along / D[b]) * 100;
-  return k;
-}
-function calcRoom(r){
-  var n = r.pts.length, o = {n:n, closed:false, lens:[], tag:[], cutLens:[]}, i;
-  for (i = 0; i < (r.closed ? n : n - 1); i++) o.lens.push(dist(r.pts[i], r.pts[(i + 1) % n]));
-  if (!r.closed || n < 3 || area(r.pts) < 100) return o;
-  /* work in a frame turned so the longest wall is horizontal: skewed rooms still sit square on the roll */
-  var bins = {}, bb = null, Q = Math.PI / 2; o.lens.forEach(function(L, j){ var p0 = r.pts[j], p1 = r.pts[(j + 1) % n], m = ((Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) % Q) + Q) % Q, key = Math.round(m * 180 / Math.PI) % 90;
-    var bn = bins[key] || (bins[key] = {s:0, a:key === 0 && m > 1 ? m - Q : m}); bn.s += L; if (!bb || bn.s > bb.s + 1e-6) bb = bn; });
-  var th = -bb.a, c = Math.cos(th), s = Math.sin(th);
-  var vs = r.pts.map(function(pt, j){ var w = r.pts[(j + 1) % n], dx = w[0] - pt[0], dy = w[1] - pt[1], x = dx * c - dy * s, y = dx * s + dy * c; return [Math.abs(x) < 0.06 ? 0 : +x.toFixed(3), Math.abs(y) < 0.06 ? 0 : +y.toFixed(3)]; });
-  var modes = vs.map(function(v, j){ return r.modes[j] || "auto"; }), rb = bbox(chain(vs)), D = [rb.w, rb.h], p = pct(r.p);
-  o.closed = true; o.D = D; o.area = area(r.pts) / 1e4; o.perim = o.lens.reduce(function(x, y){ return x + y; }, 0) / 100;
-  var opts = [option(p, D, 0), option(p, D, 1)]; if (!opts[0].R) return o;
-  var best = (opts[1].strips < opts[0].strips || (opts[1].strips === opts[0].strips && opts[1].film < opts[0].film - 1e-9)) ? 1 : 0;
-  var pick = (r.orient === 0 || r.orient === 1) ? r.orient : best, k = opts[pick], P = []; P[k.a] = k.eA; P[1 - k.a] = k.eL;
-  var bl = balance(vs, o.lens, modes, P);
-  o.P = P; o.opts = opts; o.best = best; o.pick = pick; o.k = k; o.tag = bl.tag; o.unbal = bl.unbal;
-  o.cutLens = bl.cut.map(function(v){ return Math.hypot(v[0], v[1]); }); o.cutArea = area(chain(bl.cut)) / 1e4;
-  o.over = []; o.lens.forEach(function(L, j){ if (L > 0 && (1 - o.cutLens[j] / L) * 100 > (S.hard || 15) + 0.5) o.over.push(j); });
-  o.filmLen = k.strips * k.along / 100; o.filmArea = k.film; o.waste = Math.max(0, k.film - o.cutArea);
-  return o;
-}
+function closed(r){ var e = endOf(r.walls); return r.walls.length >= 3 && !e[0] && !e[1]; }
 
-/* ---------- canvas ---------- */
-var cv = document.getElementById("cv"), V = {x:-80, y:-80, w:760}, ASP = 1.1, PX = 2, sel = null, armed = {}, PREV = null, kb = "", mode = "edit", CUT = null;
-function cur(){ return S.rooms[S.cur]; }
-function wallName(r, i){ return letter(i) + "–" + letter((i + 1) % r.pts.length); }
-function fit(){
-  var all = [], one = S.rooms[S.cur] && S.rooms[S.cur].ask ? S.rooms[S.cur] : null; S.rooms.forEach(function(r){ if (!one || r === one) all = all.concat(r.pts); });
-  if (BG && !one) all.push([BG.x, BG.y], [BG.x + BG.w, BG.y + BG.h]);
-  if (all.length < 2) { V = {x:(all[0] ? all[0][0] : 300) - 380, y:(all[0] ? all[0][1] : 330) - 420, w:760}; return; }
-  var b = bbox(all); V.w = Math.max(b.w, b.h / ASP, 150) * 1.55; V.x = b.x + b.w / 2 - V.w / 2; V.y = b.y + b.h / 2 - V.w * ASP / 2 - V.w * ASP * 0.05;
+/* ---------- shrink ---------- */
+function rule(L){ var R = S.rules; return L < R[0][0] ? R[0] : L <= R[1][0] ? R[1] : R[2]; }
+function side(L){ var p = rule(L), f = function(q){ return L * (100 - q) / 100; };
+  var big = Math.min(Math.floor(f(p[1]) + 1e-9), L - 1), small = Math.min(Math.ceil(f(p[3]) - 1e-9), big);
+  return [small, Math.min(Math.max(Math.round(f(p[2])), small), big), big]; }
+/* One axis (left-right or up-down): both directions must add up to the same total. */
+function axisInfo(ws, ax){
+  var pos = [], neg = [], r = {}, a = 0;
+  ws.forEach(function(w, i){ var v = w[ax]; if (!v) return; (v > 0 ? pos : neg).push(i); r[i] = side(Math.abs(v)); if (v > 0) a += v; });
+  var sum = function(g, k){ return g.reduce(function(s, i){ return s + r[i][k]; }, 0); };
+  var lo = Math.max(sum(pos, 0), sum(neg, 0)), hi = Math.min(sum(pos, 2), sum(neg, 2)), want = Math.round((sum(pos, 1) + sum(neg, 1)) / 2), def, forced = lo > hi;
+  if (!forced) def = Math.min(Math.max(want, lo), hi); else def = Math.min(Math.min(Math.max(want, hi), lo), a - Math.max(pos.length, neg.length));
+  return {ax:ax, pos:pos, neg:neg, r:r, lo:forced ? def : lo, def:def, forced:forced, ws:ws};
 }
-function zoom(f, fx, fy){ fx = fx == null ? 0.5 : fx; fy = fy == null ? 0.5 : fy; var w = Math.min(30000, Math.max(60, V.w * f)), wx = V.x + fx * V.w, wy = V.y + fy * V.w * ASP; V.w = w; V.x = wx - fx * w; V.y = wy - fy * w * ASP; }
-function toWorld(e){ var b = cv.getBoundingClientRect(); return [V.x + (e.clientX - b.left) / b.width * V.w, V.y + (e.clientY - b.top) / b.height * V.w * ASP]; }
-function f1(n){ return (+n).toFixed(1); }
-/* Direction every wall of the drawing is measured against: the first wall of this room, else of another room. */
-function baseAngle(r){
-  var q = r.pts.length >= 2 ? r : S.rooms.filter(function(x){ return x.pts.length >= 2; })[0];
-  return q ? Math.atan2(q.pts[1][1] - q.pts[0][1], q.pts[1][0] - q.pts[0][0]) : 0;
-}
-/* Every corner on the drawing except the ones listed: the points other points snap to. */
-function cornersBut(skip){ var a = []; S.rooms.forEach(function(q){ q.pts.forEach(function(c){ if (skip.indexOf(c) < 0) a.push(c); }); }); return a; }
-/* Where a new room starts: on an existing corner if one is near, else on a nearby wall, else on the 5 cm grid. */
-function snapStart(w){
-  var m = null, md = 18 * PX; cornersBut([]).forEach(function(c){ var d = dist(w, c); if (d < md) { md = d; m = c; } });
-  if (m) return m.slice();
-  var bw = null; S.rooms.forEach(function(q){ if (q.pts.length < 2) return; var e = nearestOn(q, w); if (e && e.d < 12 * PX && (!bw || e.d < bw.d)) bw = e; });
-  return bw ? r1(bw.p) : [Math.round(w[0] / 5) * 5, Math.round(w[1] / 5) * 5];
-}
-/* Where a new wall from `last` towards `cand` should end.
-   Direction: locked to right angles of the first wall (90° on) or eased to 45° steps.
-   Length: lands on the spot that lines up with another corner or meets another wall; otherwise on a 5 cm step.
-   Near the first corner the room closes exactly, nudging the previous wall if it was a little off. */
-function snapWall(r, last, cand){
-  var vx = cand[0] - last[0], vy = cand[1] - last[1], len = Math.hypot(vx, vy); if (len < 4 * PX) return null;
-  var np = r.pts.length, first0 = r.pts[0], m = null, md = 16 * PX;
-  if (!S.ang) {       // free angles: the end jumps onto any corner it comes near
-    cornersBut([last]).forEach(function(c){ var d = dist(cand, c); if (d < md) { md = d; m = c; } });
-    if (m) return {p:m.slice(), len:dist(last, m), guide:null, ring:m, close:np >= 3 && m === first0};
-  }
-  var ang = Math.atan2(vy, vx), base = baseAngle(r), st = S.ang ? Math.PI / 2 : Math.PI / 4;
-  var sn = base + Math.round((ang - base) / st) * st, off = Math.abs(Math.atan2(Math.sin(ang - sn), Math.cos(ang - sn)));
-  if (np < 2 && !S.ang) { sn = Math.round(ang / st) * st; off = Math.abs(Math.atan2(Math.sin(ang - sn), Math.cos(ang - sn))); }
-  if (S.ang || off < 0.14) ang = sn;
-  if (!S.ang) {       // free angles: stay parallel (or square) to the walls already drawn unless dragged clearly away
-    var bd = 1e9, ba = null, raw = Math.atan2(vy, vx);
-    S.rooms.forEach(function(q){ var m2 = q.pts.length, e2 = q.closed ? m2 : m2 - 1; for (var i2 = 0; i2 < e2; i2++) { var A = q.pts[i2], B = q.pts[(i2 + 1) % m2], wa = Math.atan2(B[1] - A[1], B[0] - A[0]);
-      for (var k2 = 0; k2 < 4; k2++) { var ca = wa + k2 * Math.PI / 2, df = Math.abs(Math.atan2(Math.sin(raw - ca), Math.cos(raw - ca))), tl = (k2 % 2 ? 0.2 : 0.3) * (q === r ? 1 : 0.6); if (df < tl && df < bd) { bd = df; ba = ca; } } } });
-    if (ba !== null) ang = ba;
-  }
-  var dx = Math.cos(ang), dy = Math.sin(ang), L = Math.max(5, vx * dx + vy * dy), guide = null, bestD = 16 * PX;
-  if (np >= 2) { var pr = r.pts[np - 2], pl = dist(pr, last) || 1, back = ((last[0] - pr[0]) * dx + (last[1] - pr[1]) * dy) / pl; if (back < -0.98) return null;   // never straight back over the previous wall
-    if (S.ang && np >= 3 && Math.abs(back) < 0.02) {      // closing: the first corner is near the end of this wall but not exactly in line
-      var ft = (first0[0] - last[0]) * dx + (first0[1] - last[1]) * dy, fe = -(first0[0] - last[0]) * dy + (first0[1] - last[1]) * dx;
-      if (ft > 5 && Math.abs(ft - L) < 18 * PX && Math.abs(fe) < 18 * PX) { var fx = [-dy * fe, dx * fe]; return {p:first0, len:ft, guide:null, ring:first0, close:true, fix:fx, from:[last[0] + fx[0], last[1] + fx[1]]}; }
-    } }
-  cornersBut([last]).forEach(function(c){ var tt = (c[0] - last[0]) * dx + (c[1] - last[1]) * dy, d = Math.abs(tt - L) * (c === first0 ? 0.4 : 0.8); if (tt > 5 && d < bestD) { bestD = d; guide = {t:tt, c:c, on:Math.abs(-(c[0] - last[0]) * dy + (c[1] - last[1]) * dx) < 0.6}; } });
-  S.rooms.forEach(function(q){ if (q === r || q.pts.length < 2) return; var h = rayHit(q, last, dx, dy); if (h) { var tt = dist(last, h.p), d = Math.abs(tt - L); if (d < bestD) { bestD = d; guide = {t:tt, c:null, on:false}; } } });
-  if (guide) L = guide.t; else L = Math.max(5, Math.round(L / 5) * 5);
-  var p = [last[0] + dx * L, last[1] + dy * L], close = np >= 3 && dist(p, first0) < 0.8;
-  return {p:close ? first0 : r1(p), len:L, guide:guide && guide.c && !guide.on ? guide.c : null, ring:guide && guide.c && guide.on ? guide.c : null, close:close};
-}
-function snapCorner(r, i, p, base){
-  var n = r.pts.length, c = Math.cos(-base), s = Math.sin(-base), tol = 12 * PX, m = null, md = 16 * PX;
-  cornersBut([r.pts[i]]).forEach(function(q){ var d = dist(p, q); if (d < md) { md = d; m = q; } });
-  if (m) return m.slice();
-  var F = function(q){ return [q[0] * c - q[1] * s, q[0] * s + q[1] * c]; }, f = F(p);
-  f[0] = Math.round(f[0]); f[1] = Math.round(f[1]);
-  cornersBut([r.pts[i]]).forEach(function(q){ var g = F(q); if (Math.abs(f[0] - g[0]) < tol) f[0] = g[0]; if (Math.abs(f[1] - g[1]) < tol) f[1] = g[1]; });
-  return r1([f[0] * c + f[1] * s, -f[0] * s + f[1] * c]);
-}
-function segDist(p, a, b){ var dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1, tt = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)); return Math.hypot(p[0] - a[0] - tt * dx, p[1] - a[1] - tt * dy); }
-function hitTest(r, w){
-  var n = r.pts.length, h = {c:-1, w:-1}, bd = 24 * PX, i;
-  for (i = 0; i < n; i++) { var d = dist(w, r.pts[i]); if (d < bd) { bd = d; h.c = i; } }
-  if (h.c >= 0) return h; bd = 18 * PX;
-  for (i = 0; i < (r.closed ? n : n - 1); i++) { var d2 = segDist(w, r.pts[i], r.pts[(i + 1) % n]); if (d2 < bd) { bd = d2; h.w = i; } }
-  return h;
-}
-/* Nearest point on the room outline: corners pull the point in, otherwise it lands on a 5 cm step along the wall. t = 0 means "at corner i". */
-function nearestOn(r, w){
-  var n = r.pts.length, b = null;
-  for (var i = 0; i < n; i++) { var A = r.pts[i], B = r.pts[(i + 1) % n], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy || 1, tt = Math.max(0, Math.min(1, ((w[0] - A[0]) * dx + (w[1] - A[1]) * dy) / l2)), q = [A[0] + dx * tt, A[1] + dy * tt], d = dist(w, q);
-    if (!b || d < b.d) b = {d:d, i:i, len:Math.sqrt(l2), t:tt * Math.sqrt(l2)}; }
-  if (!b) return null; return onWall(r, b.i, b.t, 12 * PX, b.d);
-}
-function onWall(r, i, tt, mag, d){
-  var n = r.pts.length, A = r.pts[i], B = r.pts[(i + 1) % n], len = dist(A, B) || 1;
-  if (tt < mag) return {i:i, t:0, p:A.slice(), d:d};
-  if (len - tt < mag) return {i:(i + 1) % n, t:0, p:B.slice(), d:d};
-  tt = Math.round(tt / 5) * 5; return {i:i, t:tt, p:[A[0] + (B[0] - A[0]) / len * tt, A[1] + (B[1] - A[1]) / len * tt], d:d};
-}
-/* First wall a ray from p along (dx,dy) runs into. */
-function rayHit(r, p, dx, dy){
-  var n = r.pts.length, b = null;
-  for (var i = 0; i < n; i++) { var A = r.pts[i], B = r.pts[(i + 1) % n], ex = B[0] - A[0], ey = B[1] - A[1], den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue;
-    var ax = A[0] - p[0], ay = A[1] - p[1], tt = (ax * ey - ay * ex) / den, u = (ax * dy - ay * dx) / den;
-    if (tt > 1 && u > -1e-6 && u < 1 + 1e-6 && (!b || tt < b.tt)) b = {tt:tt, i:i, u:Math.max(0, Math.min(1, u))}; }
-  if (!b) return null; var len = dist(r.pts[b.i], r.pts[(b.i + 1) % n]), e = onWall(r, b.i, b.u * len, 3, 0);
-  if (e.t > 0) { e.t = b.u * len; e.p = [p[0] + dx * b.tt, p[1] + dy * b.tt]; }
-  return e;
-}
-/* Notch: a step or corridor cut into one wall (or pushed out of it). The room stays one piece. */
-var NOTCH = null;
-function wallAt(r, w){
-  var n = r.pts.length, b = null;
-  for (var i = 0; i < n; i++) { var A = r.pts[i], B = r.pts[(i + 1) % n], len = dist(A, B) || 1, ux = (B[0] - A[0]) / len, uy = (B[1] - A[1]) / len, tt = Math.max(0, Math.min(len, (w[0] - A[0]) * ux + (w[1] - A[1]) * uy)), d = Math.hypot(w[0] - A[0] - ux * tt, w[1] - A[1] - uy * tt);
-    if (!b || d < b.d) b = {d:d, i:i, len:len, t:tt, u:[ux, uy], A:A}; }
-  if (!b) return null; b.t = b.t < 14 * PX ? 0 : b.len - b.t < 14 * PX ? b.len : Math.round(b.t / 5) * 5; b.p = [b.A[0] + b.u[0] * b.t, b.A[1] + b.u[1] * b.t]; return b;
-}
-function computeNotch(r, st, w){
-  var u = st.u, nr = [-u[1], u[0]], vx = w[0] - st.p[0], vy = w[1] - st.p[1], a = vx * u[0] + vy * u[1], dp = vx * nr[0] + vy * nr[1];
-  var e = Math.max(0, Math.min(st.len, st.t + a)); e = e < 14 * PX ? 0 : st.len - e < 14 * PX ? st.len : Math.round(e / 5) * 5; a = e - st.t; dp = Math.round(dp / 5) * 5;
-  if (Math.abs(a) < 5 || Math.abs(dp) < 5) return null;
-  var at = function(tt, d){ return [st.A[0] + u[0] * tt + nr[0] * d, st.A[1] + u[1] * tt + nr[1] * d]; }, lo = Math.min(st.t, e), hi = Math.max(st.t, e);
-  var q = [at(lo, 0), at(lo, dp), at(hi, dp), at(hi, 0)], mid = at((lo + hi) / 2, dp), inn = inside(r.pts, at((lo + hi) / 2, dp / 2)[0], at((lo + hi) / 2, dp / 2)[1]);
-  var add = q.slice(lo < 0.5 ? 1 : 0, st.len - hi < 0.5 ? 3 : 4), np = r.pts.slice(0, st.i + 1).concat(add.map(r1), r.pts.slice(st.i + 1)), ok = !inn || inside(r.pts, mid[0], mid[1]);
-  if (lo < 0.5) np.splice(st.i, 1); if (st.len - hi < 0.5) np.splice((st.i + (lo < 0.5 ? 0 : 1) + add.length) % np.length, 1);
-  return {q:q, i:st.i, np:np, ok:ok && np.length >= 4 && area(np) > 100, a:Math.abs(a), dp:Math.abs(dp), inn:inn};
-}
-/* The cut the finger is asking for: from s on one wall to a point on another. */
-function computeCut(r, s, w){
-  var vx = w[0] - s.p[0], vy = w[1] - s.p[1], e = null; if (Math.hypot(vx, vy) < 10 * PX) return null;
-  if (S.ang) { var base = baseAngle(r), bd = null, k; for (k = 0; k < 4; k++) { var a = base + k * Math.PI / 2, d = vx * Math.cos(a) + vy * Math.sin(a); if (!bd || d > bd.d) bd = {d:d, a:a}; } e = rayHit(r, s.p, Math.cos(bd.a), Math.sin(bd.a)); }
-  else e = nearestOn(r, w);
-  if (!e) return null;
-  var ok = dist(s.p, e.p) > 5 && inside(r.pts, (s.p[0] + e.p[0]) / 2, (s.p[1] + e.p[1]) / 2);
-  return {s:s, e:e, ok:ok, len:dist(s.p, e.p)};
-}
-function splitRoom(r, s, e){
-  var n = r.pts.length, aug = [], am = [], si = -1, ei = -1;
-  for (var i = 0; i < n; i++) {
-    aug.push(r.pts[i]); am.push(r.modes[i] || "auto"); if (s.i === i && s.t === 0) si = aug.length - 1; if (e.i === i && e.t === 0) ei = aug.length - 1;
-    var ins = []; if (s.i === i && s.t > 0) ins.push([s.t, "s", s.p]); if (e.i === i && e.t > 0) ins.push([e.t, "e", e.p]);
-    ins.sort(function(x, y){ return x[0] - y[0]; }).forEach(function(z){ aug.push(r1(z[2])); am.push(r.modes[i] || "auto"); if (z[1] === "s") si = aug.length - 1; else ei = aug.length - 1; });
-  }
-  if (si < 0 || ei < 0 || si === ei) return false;
-  var part = function(a, b){ var p = [], m = [], k = a; for (;;) { p.push(aug[k]); if (k === b) break; m.push(am[k]); k = (k + 1) % aug.length; } m.push("auto"); return {p:p, m:m}; };
-  var A = part(si, ei), B = part(ei, si); if (A.p.length < 3 || B.p.length < 3 || area(A.p) < 100 || area(B.p) < 100) return false;
-  r.pts = A.p; r.modes = A.m; var nr = newRoom(B.p); nr.modes = B.m; nr.p = r.p; S.rooms.splice(S.cur + 1, 0, nr); return true;
-}
-/* ---------- sketch: one rough finger stroke becomes a clean outline ---------- */
-var STROKE = null;
-function rdp(p, eps){ if (p.length < 3) return p.slice(); var a = p[0], b = p[p.length - 1], md = 0, mi = 0; for (var i = 1; i < p.length - 1; i++) { var d = segDist(p[i], a, b); if (d > md) { md = d; mi = i; } }
-  return md > eps ? rdp(p.slice(0, mi + 1), eps).slice(0, -1).concat(rdp(p.slice(mi), eps)) : [a, b]; }
-var PART = [];
-function sketchAll(){ var a = []; PART.forEach(function(x){ a = a.concat(x); }); return STROKE ? a.concat(STROKE) : a; }
-function sketchBase(r){ var others = S.rooms.filter(function(x){ return x !== r && x.pts.length >= 2; }); return others.length ? baseAngle(others[0]) : 0; }
-/* The clean walls the finger has drawn so far (open line). */
-function openPrev(st, base){
-  if (st.length < 2) return st; var bb = bbox(st), diag = Math.hypot(bb.w, bb.h), p = rdp(st, Math.max(diag * 0.045, 9 * PX)), g = [], i, q5 = Math.PI / 2, q15 = Math.PI / 12;
-  for (i = 0; i < p.length - 1; i++) { var a = p[i], b = p[i + 1], an = Math.atan2(b[1] - a[1], b[0] - a[0]), sn = S.ang ? base + Math.round((an - base) / q5) * q5 : base + Math.round((an - base) / q15) * q15;
-    var l = Math.abs((b[0] - a[0]) * Math.cos(sn) + (b[1] - a[1]) * Math.sin(sn)); if (g.length && adiff(g[g.length - 1].d, sn) < 0.02) g[g.length - 1].l += l; else g.push({d:sn, l:l}); }
-  var out = [p[0]]; g.forEach(function(x){ var la = out[out.length - 1]; out.push([la[0] + x.l * Math.cos(x.d), la[1] + x.l * Math.sin(x.d)]); }); return out;
-}
-/* One finger stroke as clean walls. Tolerances are screen pixels, so zooming in lets small steps be drawn. */
-function strokeSegs(st, base){
-  if (!st || st.length < 2) return []; var p = rdp(st, 9 * PX), g = [], q5 = Math.PI / 2, q15 = Math.PI / 12;
-  for (var i = 0; i < p.length - 1; i++) { var a = p[i], b = p[i + 1], an = Math.atan2(b[1] - a[1], b[0] - a[0]), sn = S.ang ? base + Math.round((an - base) / q5) * q5 : base + Math.round((an - base) / q15) * q15;
-    if (S.ang && adiff(an, sn) > 0.44) sn = base + Math.round((an - base) / (Math.PI / 36)) * (Math.PI / 36);
-    var l = Math.abs((b[0] - a[0]) * Math.cos(sn) + (b[1] - a[1]) * Math.sin(sn)), pv = g[g.length - 1]; if (l < 11 * PX) continue;
-    if (pv && adiff(pv.d, sn) < 0.02) pv.l += l; else if (pv && adiff(pv.d, sn) > Math.PI - 0.02) { pv.l -= l; if (pv.l < 14 * PX) g.pop(); } else g.push({d:sn, l:l}); }
-  g.forEach(function(x){ x.l = Math.max(5, Math.round(x.l / 5) * 5); }); return g;
-}
-function drawBase(r){ return r.base != null ? r.base : r.pts.length >= 2 ? baseAngle(r) : sketchBase(r); }
-/* Where the outline would run if this stroke were added after the last corner. */
-function strokeChain(r, st){
-  var g = strokeSegs(st, drawBase(r)), out = [r.pts.length ? r.pts[r.pts.length - 1] : snapStart(st[0])];
-  g.forEach(function(x){ var la = out[out.length - 1]; out.push([la[0] + x.l * Math.cos(x.d), la[1] + x.l * Math.sin(x.d)]); }); return out;
-}
-function addStroke(r, st){
-  var g = strokeSegs(st, drawBase(r)); if (!g.length) return; var near0 = r.pts.length >= 3 && dist(st[st.length - 1], r.pts[0]) < 26 * PX;
-  if (!r.pts.length) { r.base = sketchBase(r); r.pts.push(snapStart(st[0])); }
-  g.forEach(function(x){ var m = r.pts.length, la = r.pts[m - 1], c = Math.cos(x.d), sn = Math.sin(x.d);
-    if (m >= 2) { var pv = r.pts[m - 2], pd = Math.atan2(la[1] - pv[1], la[0] - pv[0]);
-      if (adiff(pd, x.d) < 0.02) { r.pts[m - 1] = r1([la[0] + x.l * c, la[1] + x.l * sn]); return; }
-      if (adiff(pd, x.d) > Math.PI - 0.02) { if (x.l < dist(pv, la) - 4) r.pts[m - 1] = r1([la[0] + x.l * c, la[1] + x.l * sn]); else r.pts.pop(); return; } }
-    r.pts.push(r1([la[0] + x.l * c, la[1] + x.l * sn])); });
-  var m2 = r.pts.length; if (m2 >= 4 && (near0 || dist(r.pts[m2 - 1], r.pts[0]) < 22 * PX)) finishSketch(r);
-}
-/* A tap puts the next corner right there. It lines up with the last corner and with the other corners when it is close to them; otherwise the wall is slanted. */
-function addTap(r, w){
-  var n = r.pts.length; if (!n) { r.base = sketchBase(r); r.pts.push(snapStart(w)); return; }
-  if (n >= 3 && dist(w, r.pts[0]) < 24 * PX) { finishSketch(r, true); return; }
-  var base = drawBase(r), c = Math.cos(base), sn = Math.sin(base), F = function(q){ return [q[0] * c + q[1] * sn, -q[0] * sn + q[1] * c]; }, la = r.pts[n - 1], f = F(w), fl = F(la), tol = 14 * PX;
-  var lk = [Math.abs(f[0] - fl[0]) < tol, Math.abs(f[1] - fl[1]) < tol], raw = f.slice(), bd = [10 * PX, 10 * PX];
-  if (lk[0] && lk[1]) lk[Math.abs(f[0] - fl[0]) > Math.abs(f[1] - fl[1]) ? 0 : 1] = false;
-  [0, 1].forEach(function(k){ if (lk[k]) f[k] = fl[k]; else r.pts.forEach(function(q){ var g = F(q), d = Math.abs(raw[k] - g[k]); if (d < bd[k]) { bd[k] = d; f[k] = g[k]; } }); });
-  var du = f[0] - fl[0], dv = f[1] - fl[1]; if (Math.hypot(du, dv) < 5) return;
-  var np = r1([f[0] * c - f[1] * sn, f[0] * sn + f[1] * c]);
-  if (n >= 2) { var pv = r.pts[n - 2], d0 = Math.atan2(la[1] - pv[1], la[0] - pv[0]), d1 = Math.atan2(np[1] - la[1], np[0] - la[0]);
-    if (adiff(d0, d1) < 0.02) { r.pts[n - 1] = np; return; }
-    if (adiff(d0, d1) > Math.PI - 0.02) { if (dist(la, np) < dist(pv, la) - 4) r.pts[n - 1] = np; else r.pts.pop(); return; } }
-  r.pts.push(np);
-}
-/* Close the drawn outline (adding the missing wall or corner) and go on to the sizes. */
-function finishSketch(r, direct){
-  var p = r.pts, m = p.length; if (m < 3) return false; var base = drawBase(r), dirs = [], lens = [], i, o = p[0].slice();
-  for (i = 0; i < m - 1; i++) { dirs.push(Math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0])); lens.push(dist(p[i], p[i + 1])); }
-  var dx = p[0][0] - p[m - 1][0], dy = p[0][1] - p[m - 1][1], tol = 22 * PX, add = function(d, l){ dirs.push(d); lens.push(Math.max(10, Math.abs(l))); };
-  var sq = dirs.every(function(d){ var q = (d - base) / (Math.PI / 2); return Math.abs(q - Math.round(q)) < 1e-3; });
-  if (sq || S.ang) { var du = dx * Math.cos(base) + dy * Math.sin(base), dv = -dx * Math.sin(base) + dy * Math.cos(base), dU = du > 0 ? base : base + Math.PI, dV = base + (dv > 0 ? 1 : -1) * Math.PI / 2;
-    var lastU = Math.abs(Math.cos(dirs[dirs.length - 1] - base)) > 0.5, nU = Math.abs(du) > tol, nV = Math.abs(dv) > tol;
-    if (nU && nV && direct) add(Math.atan2(dy, dx), Math.hypot(dx, dy));
-    else if (nU && nV) { if (lastU) { add(dV, dv); add(dU, du); } else { add(dU, du); add(dV, dv); } } else if (nU) add(dU, du); else if (nV) add(dV, dv);
-  } else if (Math.hypot(dx, dy) > tol) add(Math.atan2(dy, dx), Math.hypot(dx, dy));
-  for (var guard = 0; guard < 400; guard++) { var n = dirs.length, ch = false; if (n < 3) break;
-    for (i = 0; i < n; i++) { var j = (i + 1) % n, df = adiff(dirs[i], dirs[j]); if (df > 0.02 && df < Math.PI - 0.02) continue;
-      if (df <= 0.02) { if (j === 0) { o = [o[0] - lens[i] * Math.cos(dirs[i]), o[1] - lens[i] * Math.sin(dirs[i])]; lens[0] += lens[i]; dirs.splice(i, 1); lens.splice(i, 1); } else { lens[i] += lens[j]; dirs.splice(j, 1); lens.splice(j, 1); } }
-      else if (lens[i] >= lens[j]) { if (j === 0) o = [o[0] + lens[j] * Math.cos(dirs[j]), o[1] + lens[j] * Math.sin(dirs[j])]; lens[i] = Math.max(5, lens[i] - lens[j]); dirs.splice(j, 1); lens.splice(j, 1); }
-      else { lens[j] -= lens[i]; dirs.splice(i, 1); lens.splice(i, 1); }
-      ch = true; break; }
-    if (!ch) break; }
-  if (dirs.length < 3) return false;
-  r.ask = {o:r1(o), dirs:dirs, sk:lens, base:base}; delete r.base; askInit(r); return true;
-}
-function sketchClosed(st){ if (st.length < 8) return false; var bb = bbox(st), diag = Math.hypot(bb.w, bb.h); return diag > 60 * PX && dist(st[0], st[st.length - 1]) < Math.max(diag * 0.16, 24 * PX); }
-function adiff(a, b){ return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); }
-function recognize(st, base){
-  if (!st || st.length < 4) return null; var bb = bbox(st), diag = Math.hypot(bb.w, bb.h); if (diag < 50 * PX) return null;
-  var p = rdp(st, Math.max(diag * 0.045, 9 * PX)); if (dist(p[0], p[p.length - 1]) < diag * 0.3 && p.length > 3) p.pop();
-  if (p.length < 3) return null;
-  var m = p.length, g = [], i, q5 = Math.PI / 2, q15 = Math.PI / 12, q45 = Math.PI / 4;
-  for (i = 0; i < m; i++) { var a = p[i], b = p[(i + 1) % m], an = Math.atan2(b[1] - a[1], b[0] - a[0]), sn;
-    if (S.ang) sn = base + Math.round((an - base) / q5) * q5; else { sn = base + Math.round((an - base) / q45) * q45; if (adiff(an, sn) > 0.2) sn = base + Math.round((an - base) / q15) * q15; }
-    g.push({d:sn, l:Math.abs((b[0] - a[0]) * Math.cos(sn) + (b[1] - a[1]) * Math.sin(sn)), a:a}); }
-  for (var guard = 0; guard < 200; guard++) { var ch = false, n = g.length; if (n < 3) break;
-    for (i = 0; i < n; i++) { var j = (i + 1) % n, x = g[i], y = g[j];
-      if (x.l < diag * 0.07) { g.splice(i, 1); ch = true; break; }
-      if (adiff(x.d, y.d) < 0.02) { x.l += y.l; g.splice(j, 1); ch = true; break; }
-      if (adiff(x.d, y.d) > Math.PI - 0.02) { if (x.l >= y.l) { x.l -= y.l; g.splice(j, 1); } else { y.l -= x.l; y.a = x.a; g.splice(i, 1); } ch = true; break; } }
-    if (!ch) break; }
-  if (g.length < (S.ang ? 4 : 3)) { if (!S.ang) return null;      // too rough to read: take it as a rectangle
-    var c = Math.cos(base), sn2 = Math.sin(base), u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; st.forEach(function(q){ var u = q[0] * c + q[1] * sn2, v = -q[0] * sn2 + q[1] * c; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); });
-    return {start:[u0 * c - v0 * sn2, u0 * sn2 + v0 * c], dirs:[base, base + q5, base + 2 * q5, base + 3 * q5], lens:[u1 - u0, v1 - v0, u1 - u0, v1 - v0]}; }
-  return {start:g[0].a, dirs:g.map(function(x){ return x.d; }), lens:g.map(function(x){ return Math.max(10, Math.round(x.l / 10) * 10); })};
-}
-/* Sizes can be typed in any order. On each axis the walls going one way must equal the walls coming back,
-   so when one wall of an axis is left it is worked out, and when all are typed they are checked. */
-function askApply(r){
-  var a = r.ask, n = a.dirs.length, L = [], der = [], i, se = 0, ss = 0, err = "", done = true, b = a.base != null ? a.base : a.dirs[0], D = a.dirs.slice(), K = [];
-  if (a.dg) for (i = 0; i < n; i++) if (a.dg[i]) K.push(i);
-  for (i = 0; i < n; i++) if (a.vals[i] > 0) { se += a.vals[i]; ss += a.sk[i]; }
-  var k = ss ? se / ss : 1;
-  if (a.rect && K.length) {
-    var R = [0, 0], allAl = true, allK = true, len0 = function(j){ if (a.vals[j] > 0) return a.vals[j]; return Math.max(5, a.sk[j] * k); };
-    for (i = 0; i < n; i++) { if (a.dg[i]) continue; if (!(a.vals[i] > 0)) allAl = false; L[i] = len0(i); R[0] -= L[i] * Math.cos(D[i]); R[1] -= L[i] * Math.sin(D[i]); }
-    if (K.length === 1) { var j1 = K[0], ln = Math.hypot(R[0], R[1]);      // one diagonal: it simply joins the two ends
-      if (ln > 2) { D[j1] = Math.atan2(R[1], R[0]); L[j1] = ln; der[j1] = allAl; } else { L[j1] = len0(j1); if (allAl) err = t("askErr"); }
-      done = allAl;
-    } else {                                                                // several: the last two are turned until the outline closes
-      K.slice(0, -2).forEach(function(j){ if (!(a.vals[j] > 0)) allK = false; L[j] = len0(j); R[0] -= L[j] * Math.cos(D[j]); R[1] -= L[j] * Math.sin(D[j]); });
-      var pI = K[K.length - 2], qI = K[K.length - 1]; if (!(a.vals[pI] > 0) || !(a.vals[qI] > 0)) allK = false;
-      var d1 = len0(pI), d2 = len0(qI), DD = Math.hypot(R[0], R[1]); L[pI] = d1; L[qI] = d2;
-      if (DD > 1 && DD <= d1 + d2 + 0.5 && DD >= Math.abs(d1 - d2) - 0.5) { var aa = (d1 * d1 - d2 * d2 + DD * DD) / (2 * DD), hh = Math.sqrt(Math.max(0, d1 * d1 - aa * aa)), ux = R[0] / DD, uy = R[1] / DD, best = null;
-        [1, -1].forEach(function(sg){ var v1 = [aa * ux - sg * hh * uy, aa * uy + sg * hh * ux], v2 = [R[0] - v1[0], R[1] - v1[1]], a1 = Math.atan2(v1[1], v1[0]), a2 = Math.atan2(v2[1], v2[0]), sc = adiff(a1, a.dirs[pI]) + adiff(a2, a.dirs[qI]); if (!best || sc < best.sc) best = {sc:sc, a1:a1, a2:a2}; });
-        D[pI] = best.a1; D[qI] = best.a2;
-      } else if (DD <= 1 && Math.abs(d1 - d2) <= 1.5) { D[pI] = a.dirs[pI]; D[qI] = a.dirs[pI] + Math.PI;      // equal and opposite: keep the drawn slant
-      } else if (allAl && allK) err = t("askDiag");
-      done = allAl && allK;
-    }
-  } else if (a.rect) {
-    [0, 1].forEach(function(g){
-      var idx = [], sg = [], unk = [], sum = 0, pS = 0, nS = 0;
-      for (var j = 0; j < n; j++) { var q = Math.round((a.dirs[j] - b) / (Math.PI / 2)); if (((q % 2) + 2) % 2 !== g) continue;
-        var s2 = Math.round(g ? Math.sin(a.dirs[j] - b) : Math.cos(a.dirs[j] - b)); idx.push(j); sg[j] = s2;
-        if (a.vals[j] > 0) { L[j] = a.vals[j]; sum += s2 * a.vals[j]; if (s2 > 0) pS += a.vals[j]; else nS += a.vals[j]; } else unk.push(j); }
-      var nT = idx.length - unk.length, kA = nT ? k : 1, Su = 0;
-      unk.forEach(function(j){ Su += sg[j] * a.sk[j]; });
-      var fb = function(){ unk.forEach(function(j){ L[j] = a.sk[j] * kA; }); };      // typed walls are never touched
-      if (!unk.length) { if (Math.abs(sum) > 0.5) { err = t("askSides", {a:fmt(pS), b:fmt(nS)}); } return; }
-      if (nT && unk.length > 1) {      // several walls still open: they share the rest in the same proportion
-        var c = -sum / Su; done = false;
-        if (Su && c > 0.15 && c < 6) unk.forEach(function(j){ L[j] = a.sk[j] * c; }); else fb();
-        return; }
-      var last = unk[unk.length - 1]; unk.slice(0, -1).forEach(function(j){ L[j] = a.sk[j] * kA; sum += sg[j] * L[j]; });
-      L[last] = -sg[last] * sum;
-      if (unk.length === 1) { der[last] = true; if (!(L[last] > 1)) { err = t("askSides", {a:fmt(pS), b:fmt(nS)}); der[last] = false; fb(); } }
-      else { done = false; if (!(L[last] > 5)) fb(); }
+/* Spread a total over the walls of each direction; long walls take more, short walls less. */
+function spread(I, total){
+  var out = {}, out_ok = true;
+  [I.pos, I.neg].forEach(function(g){
+    var c = {}; g.forEach(function(i){ c[i] = I.r[i][1]; });
+    var diff = total - g.reduce(function(s, i){ return s + c[i]; }, 0), step = diff > 0 ? 1 : -1;
+    [true, false].forEach(function(strict){
+      while (diff) {
+        var best = -1, bk = null;
+        g.forEach(function(i){ var v = c[i] + step, L = Math.abs(I.ws[i][I.ax]);
+          if (strict ? (v < I.r[i][0] || v > I.r[i][2]) : (v < 1 || v > L - 1)) return;
+          var k = [Math.abs(v - I.r[i][1]) / L, -L]; if (!bk || k[0] < bk[0] - 1e-12 || (Math.abs(k[0] - bk[0]) <= 1e-12 && k[1] < bk[1])) { bk = k; best = i; } });
+        if (best < 0) break; c[best] += step; diff -= step; }
     });
-  } else {      // slanted walls: sizes go in order, the last two walls close the outline
-    var m = 0, sx = 0, sy = 0; while (m < n && a.vals[m] > 0) m++;
-    for (i = 0; i < n - 2; i++) { L[i] = i < m ? a.vals[i] : Math.max(10, a.sk[i] * k); sx += L[i] * Math.cos(a.dirs[i]); sy += L[i] * Math.sin(a.dirs[i]); }
-    var ax = Math.cos(a.dirs[n - 2]), ay = Math.sin(a.dirs[n - 2]), bx = Math.cos(a.dirs[n - 1]), by = Math.sin(a.dirs[n - 1]), det = ax * by - ay * bx || 1e-9;
-    L[n - 2] = (-sx * by + sy * bx) / det; L[n - 1] = (-ax * sy + ay * sx) / det; done = m >= n - 2; der[n - 2] = der[n - 1] = done;
-    if (!(L[n - 2] > 1 && L[n - 1] > 1)) { if (done) err = t("askErr"); der = []; for (i = 0; i < n; i++) L[i] = a.sk[i] * k; }
-  }
-  var pt = [a.o.slice()]; for (i = 0; i < n - 1; i++) pt.push([pt[i][0] + L[i] * Math.cos(D[i]), pt[i][1] + L[i] * Math.sin(D[i])]);
-  r.pts = pt.map(r1); a.L = L; a.der = der; a.done = done; a.err = err;
-}
-function askInit(r){
-  var a = r.ask, b = a.base != null ? a.base : a.dirs[0], n = a.dirs.length, al = 0; a.dg = a.dirs.map(function(d){ var q = (d - b) / (Math.PI / 2), g = Math.abs(q - Math.round(q)) > 1e-3; if (!g) al++; return g; });
-  a.rect = al === n || al >= 2; if (!a.rect || al === n) a.dg = null; a.auto = a.dg && n - al === 1 ? a.dg.indexOf(true) : -1;
-  a.vals = []; a.i = a.auto === 0 ? 1 : 0; askApply(r); a.sk = r.pts.map(function(pt, i){ return Math.max(5, dist(pt, r.pts[(i + 1) % n])); });
-  r.closed = true; r.modes = []; sel = null; kb = ""; mode = "edit"; fit();
-}
-function startAsk(r, st){
-  var others = S.rooms.filter(function(x){ return x !== r && x.pts.length >= 2; }), rec = recognize(st, others.length ? baseAngle(others[0]) : 0); if (!rec) return false;
-  r.ask = {o:snapStart(rec.start), dirs:rec.dirs, sk:rec.lens}; askInit(r); return true;
-}
-var TPL = {rect:[[0,90,180,270],[400,300,400,300]], l:[[0,90,180,90,180,270],[400,200,200,200,200,400]],
-  u:[[0,90,180,270,180,90,180,270],[500,400,150,250,200,250,150,400]], t:[[0,90,180,90,180,270,180,270],[500,150,175,250,150,250,175,150]]};
-var TPLICON = {rect:"M3 4h26v20H3z", l:"M3 3h26v12H16v12H3z", u:"M3 3h26v24h-8V13h-10v14H3z", t:"M3 3h26v9h-9v15h-8V12H3z"};
-function startTpl(r, v){
-  var d = TPL[v]; if (!d) return; var ox = 0, others = []; S.rooms.forEach(function(q){ if (q !== r) others = others.concat(q.pts); }); if (others.length) { var ob = bbox(others); ox = Math.round(ob.x + ob.w + 60); }
-  r.ask = {o:[ox, 0], dirs:d[0].map(function(x){ return x * Math.PI / 180; }), sk:d[1].slice()}; askInit(r);
-}
-function askNext(){
-  var r = cur(), a = r.ask; if (!a) return; var v = pos(kb), n = a.dirs.length;
-  if (v) { a.vals[a.i] = v; if (!a.rect) a.vals.length = a.i + 1; } else if (!(a.vals[a.i] > 0) && !a.der[a.i]) return;
-  kb = ""; askApply(r);
-  if (a.err) { fit(); return; }
-  if (a.done) { delete r.ask; fit(); return; }
-  if (!a.rect) a.i = Math.min(a.i + 1, n - 3);
-  else for (var st = 1; st <= n; st++) { var j = (a.i + st) % n; if (!(a.vals[j] > 0) && !a.der[j] && j !== a.auto) { a.i = j; break; } }
-  fit();
-}
-function askBack(){ var r = cur(); if (!r.ask) return; kb = ""; delete r.ask; r.pts = []; r.closed = false; }
-function askLabel(a, i){ return i === a.i ? (kb || (a.vals[i] > 0 ? fmt(a.vals[i]) : "?")) : a.vals[i] > 0 ? fmt(a.vals[i]) : a.der && a.der[i] ? "= " + fmt(a.L[i], 0) : ""; }
-function path(p, closed){ return p.map(function(v, m){ return (m ? "L" : "M") + f1(v[0]) + " " + f1(v[1]); }).join(" ") + (closed ? " Z" : ""); }
-function draw(){
-  var b = cv.getBoundingClientRect(); if (b.width > 0) { ASP = b.height / b.width; PX = V.w / b.width; }
-  var H = V.w * ASP, s = "", r = cur(), o = calcRoom(r), n = r.pts.length, i;
-  cv.setAttribute("viewBox", f1(V.x)+" "+f1(V.y)+" "+f1(V.w)+" "+f1(H));
-  var g = [10, 50, 100, 500, 1000, 5000].filter(function(x){ return x / PX >= 26; })[0] || 5000;
-  for (i = Math.ceil(V.x / g) * g; i < V.x + V.w; i += g) s += '<line x1="'+i+'" x2="'+i+'" y1="'+f1(V.y)+'" y2="'+f1(V.y + H)+'" stroke="var(--line)" stroke-width="'+f1(PX * 0.7)+'"/>';
-  for (i = Math.ceil(V.y / g) * g; i < V.y + H; i += g) s += '<line y1="'+i+'" y2="'+i+'" x1="'+f1(V.x)+'" x2="'+f1(V.x + V.w)+'" stroke="var(--line)" stroke-width="'+f1(PX * 0.7)+'"/>';
-  document.getElementById("scale").textContent = t("grid", {g:g});
-  if (BG) s += '<image href="'+BG.src+'" x="'+f1(BG.x)+'" y="'+f1(BG.y)+'" width="'+f1(BG.w)+'" height="'+f1(BG.h)+'" opacity="0.55" preserveAspectRatio="none"/>';
-  S.rooms.forEach(function(q, j){
-    if (j === S.cur || q.pts.length < 2) return; var cx = 0, cy = 0; q.pts.forEach(function(v){ cx += v[0] / q.pts.length; cy += v[1] / q.pts.length; });
-    s += '<path d="'+path(q.pts, q.closed)+'" fill="'+(q.closed ? "var(--card)" : "none")+'" fill-opacity=".7" stroke="var(--muted)" stroke-width="'+f1(1.5 * PX)+'" stroke-linejoin="round"/>'
-       + '<text x="'+f1(cx)+'" y="'+f1(cy)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+f1(12 * PX)+'" font-weight="700" fill="var(--muted)">'+esc(q.name || t("room") + " " + (j + 1))+'</text>';
+    if (diff) out_ok = false;
+    g.forEach(function(i){ out[i] = c[i]; });
   });
-  if (n) {
-    s += '<path d="'+path(r.pts, r.closed)+'" fill="'+(r.closed ? "var(--accent-soft)" : "none")+'" fill-opacity=".75" stroke="var(--accent)" stroke-width="'+f1(2.4 * PX)+'" stroke-linejoin="round" stroke-linecap="round"/>';
-    var cut = !!o.k && !r.ask, L = cut ? o.cutLens : o.lens;
-    for (i = 0; i < o.lens.length; i++) {
-      var a = r.pts[i], c = r.pts[(i + 1) % n], mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, ex = c[0] - a[0], ey = c[1] - a[1], el = Math.hypot(ex, ey) || 1, nx = ey / el, ny = -ex / el;
-      var isSel = r.ask ? i === r.ask.i : (sel && sel.t === "w" && sel.i === i) || (!r.closed && !PREV && i === o.lens.length - 1);
-      if (r.ask && !askLabel(r.ask, i)) { continue; }
-      if (!r.closed) { continue; }
-      if (r.closed && inside(r.pts, mx + nx * PX * 3, my + ny * PX * 3)) { nx = -nx; ny = -ny; }
-      if (isSel) s += '<line x1="'+f1(a[0])+'" y1="'+f1(a[1])+'" x2="'+f1(c[0])+'" y2="'+f1(c[1])+'" stroke="var(--text)" stroke-width="'+f1(4.5 * PX)+'" stroke-linecap="round"/>';
-      if (el / PX > 26 || isSel) s += '<text x="'+f1(mx + nx * 15 * PX)+'" y="'+f1(my + ny * 13 * PX)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+f1((isSel ? 15 : 12.5) * PX)+'" font-weight="'+(isSel ? 800 : 700)+'" fill="'+(isSel ? "var(--text)" : cut && o.tag[i] ? "var(--accent)" : "var(--muted)")+'" stroke="var(--field)" stroke-width="'+f1(3 * PX)+'" paint-order="stroke">'+(r.ask ? askLabel(r.ask, i) : cut && Math.abs(o.lens[i] - L[i]) > 0.5 ? fmt(o.lens[i], 0) + " → " + fmt(L[i], 0) : fmt(o.lens[i], 0))+'</text>';
-    }
-    if (PREV) {
-      var la = PREV.from || r.pts[n - 1];
-      if (PREV.ring) s += '<circle cx="'+f1(PREV.ring[0])+'" cy="'+f1(PREV.ring[1])+'" r="'+f1(13 * PX)+'" fill="none" stroke="var(--ok)" stroke-width="'+f1(3 * PX)+'"/>';
-      if (PREV.guide && !PREV.close) s += '<line x1="'+f1(PREV.p[0])+'" y1="'+f1(PREV.p[1])+'" x2="'+f1(PREV.guide[0])+'" y2="'+f1(PREV.guide[1])+'" stroke="var(--ok)" stroke-width="'+f1(1.3 * PX)+'" stroke-dasharray="'+f1(5 * PX)+'"/>';
-      s += '<line x1="'+f1(la[0])+'" y1="'+f1(la[1])+'" x2="'+f1(PREV.p[0])+'" y2="'+f1(PREV.p[1])+'" stroke="'+(PREV.close ? "var(--ok)" : "var(--text)")+'" stroke-width="'+f1(3 * PX)+'" stroke-linecap="round"/>'
-         + '<circle cx="'+f1(PREV.p[0])+'" cy="'+f1(PREV.p[1])+'" r="'+f1(6 * PX)+'" fill="var(--text)"/>'
-         + '<text x="'+f1(V.x + 12 * PX)+'" y="'+f1(V.y + 26 * PX)+'" font-size="'+f1(22 * PX)+'" font-weight="800" fill="var(--text)" stroke="var(--field)" stroke-width="'+f1(4 * PX)+'" paint-order="stroke">'+fmt(PREV.len, 0)+' '+t("cm")+'</text>';
-    }
-    if (NOTCH) { var nc = NOTCH.ok ? "var(--text)" : "var(--warn)";
-      s += '<path d="'+path(NOTCH.q, false)+'" fill="none" stroke="'+nc+'" stroke-width="'+f1(3 * PX)+'" stroke-dasharray="'+f1(7 * PX)+' '+f1(5 * PX)+'" stroke-linejoin="round"/>'
-         + '<text x="'+f1(V.x + 12 * PX)+'" y="'+f1(V.y + H - 44 * PX)+'" font-size="'+f1(19 * PX)+'" font-weight="800" fill="'+nc+'" stroke="var(--field)" stroke-width="'+f1(4 * PX)+'" paint-order="stroke">'+fmt(NOTCH.a, 0)+' × '+fmt(NOTCH.dp, 0)+' '+t("cm")+'</text>'; }
-    if (CUT) {
-      var cc = CUT.ok ? "var(--text)" : "var(--warn)", sA = r.pts[CUT.s.i];
-      s += '<line x1="'+f1(CUT.s.p[0])+'" y1="'+f1(CUT.s.p[1])+'" x2="'+f1(CUT.e.p[0])+'" y2="'+f1(CUT.e.p[1])+'" stroke="'+cc+'" stroke-width="'+f1(3 * PX)+'" stroke-dasharray="'+f1(7 * PX)+' '+f1(5 * PX)+'" stroke-linecap="round"/>'
-         + '<circle cx="'+f1(CUT.s.p[0])+'" cy="'+f1(CUT.s.p[1])+'" r="'+f1(6 * PX)+'" fill="'+cc+'"/><circle cx="'+f1(CUT.e.p[0])+'" cy="'+f1(CUT.e.p[1])+'" r="'+f1(6 * PX)+'" fill="'+cc+'"/>'
-         + '<text x="'+f1(V.x + 12 * PX)+'" y="'+f1(V.y + 24 * PX)+'" font-size="'+f1(17 * PX)+'" font-weight="800" fill="'+cc+'" stroke="var(--field)" stroke-width="'+f1(4 * PX)+'" paint-order="stroke">'+t("cutLbl", {l:fmt(CUT.len, 0), a:fmt(dist(sA, CUT.s.p), 0), c:letter(CUT.s.i)})+'</text>';
-    }
-    r.pts.forEach(function(v, j){
-      var cs = sel && sel.t === "c" && sel.i === j, first = !r.closed && j === 0 && n >= 3;
-      if (first) s += '<circle cx="'+f1(v[0])+'" cy="'+f1(v[1])+'" r="'+f1(13 * PX)+'" fill="none" stroke="var(--ok)" stroke-width="'+f1(2 * PX)+'" stroke-dasharray="'+f1(4 * PX)+'"/>';
-      s += '<circle cx="'+f1(v[0])+'" cy="'+f1(v[1])+'" r="'+f1((cs ? 8 : 5.5) * PX)+'" fill="'+(cs ? "var(--text)" : "var(--card)")+'" stroke="'+(cs ? "var(--text)" : "var(--accent)")+'" stroke-width="'+f1(2.2 * PX)+'"/>';
-      if (mode === "cut" && r.closed) { var gx = 0, gy = 0; r.pts.forEach(function(q){ gx += q[0] / n; gy += q[1] / n; }); var ox = v[0] - gx, oy = v[1] - gy, ol = Math.hypot(ox, oy) || 1;
-        s += '<text x="'+f1(v[0] + ox / ol * 15 * PX)+'" y="'+f1(v[1] + oy / ol * 15 * PX)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+f1(12 * PX)+'" font-weight="800" fill="var(--text)">'+letter(j)+'</text>'; }
-    });
-  }
-  if (STROKE && STROKE.length > 1 && !r.closed && !r.ask) { var cl = strokeChain(r, STROKE), f0 = n >= 3 && (dist(STROKE[STROKE.length - 1], r.pts[0]) < 26 * PX || dist(cl[cl.length - 1], r.pts[0]) < 22 * PX);
-    s += '<path d="'+path(STROKE, false)+'" fill="none" stroke="var(--muted)" stroke-opacity=".45" stroke-width="'+f1(2 * PX)+'" stroke-linejoin="round" stroke-linecap="round"/>'
-       + '<path d="'+path(cl, false)+'" fill="none" stroke="var(--text)" stroke-width="'+f1(3.5 * PX)+'" stroke-linejoin="round" stroke-linecap="round"/>';
-    if (f0) s += '<circle cx="'+f1(r.pts[0][0])+'" cy="'+f1(r.pts[0][1])+'" r="'+f1(17 * PX)+'" fill="var(--ok)" fill-opacity=".35" stroke="var(--ok)" stroke-width="'+f1(2.5 * PX)+'"/>'; }
-  cv.innerHTML = s;
+  return out_ok ? out : null;
 }
-var ptrs = {}, drag = null, pinch = null;
-function pcount(){ return Object.keys(ptrs).length; }
-function pinchInfo(){ var k = Object.keys(ptrs), a = ptrs[k[0]], c = ptrs[k[1]], b = cv.getBoundingClientRect(); return {d:Math.hypot(a.x - c.x, a.y - c.y) || 1, fx:((a.x + c.x) / 2 - b.left) / b.width, fy:((a.y + c.y) / 2 - b.top) / b.height}; }
-function commitWall(r, pv){ if (!pv) return; if (pv.close) { if (pv.fix) { var q = r.pts[r.pts.length - 1]; r.pts[r.pts.length - 1] = r1([q[0] + pv.fix[0], q[1] + pv.fix[1]]); } r.closed = true; sel = null; } else r.pts.push(pv.p.slice()); kb = ""; }
-cv.addEventListener("pointerdown", function(e){
-  e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  ptrs[e.pointerId] = {x:e.clientX, y:e.clientY}; try { cv.setPointerCapture(e.pointerId); } catch (err) {}
-  if (pcount() === 1) {
-    var r = cur(), w = toWorld(e), n = r.pts.length; drag = {id:e.pointerId, sx:e.clientX, sy:e.clientY, w0:w, moved:false, vx:V.x, vy:V.y, kind:"pan"};
-    if (r.ask) { }
-    else if (!r.closed) { drag.kind = "sketch"; drag.had = n; STROKE = [w]; }
-    else if (mode === "notch") { var ws = wallAt(r, w); drag.kind = "notch"; drag.s = ws && ws.d < 45 * PX ? ws : null; }
-    else if (mode === "cut") { var st = nearestOn(r, w); drag.kind = "cut"; drag.s = st && st.d < 45 * PX ? st : null; }
-    else { var h = hitTest(r, w); if (h.c >= 0) { drag.kind = "corner"; drag.i = h.c; drag.o = r.pts[h.c].slice(); drag.base = baseAngle(r); drag.op = r.pts[(h.c - 1 + n) % n].slice(); drag.on = r.pts[(h.c + 1) % n].slice(); } else if (h.w >= 0) { drag.kind = "wall"; drag.i = h.w; drag.oa = r.pts[h.w].slice(); drag.ob = r.pts[(h.w + 1) % n].slice(); } }
-  } else if (pcount() === 2) {
-    if (drag && drag.kind === "draw") { var rr = cur(); PREV = null; if (!drag.had && rr.pts.length === 1) rr.pts = []; }
-    STROKE = null; drag = null; var pi = pinchInfo(); pinch = {d:pi.d, w:V.w, wx:V.x + pi.fx * V.w, wy:V.y + pi.fy * V.w * ASP};
-  }
-});
-cv.addEventListener("pointermove", function(e){
-  if (!ptrs[e.pointerId]) return; ptrs[e.pointerId] = {x:e.clientX, y:e.clientY};
-  if (pinch && pcount() >= 2) { var pi = pinchInfo(), w = Math.min(30000, Math.max(60, pinch.w * pinch.d / pi.d)); V.w = w; V.x = pinch.wx - pi.fx * w; V.y = pinch.wy - pi.fy * w * ASP; draw(); return; }
-  if (!drag || drag.id !== e.pointerId) return;
-  var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy, r = cur(), n = r.pts.length;
-  if (!drag.moved && Math.hypot(dx, dy) < 8) return; drag.moved = true;
-  if (drag.kind === "sketch") { STROKE.push(toWorld(e)); }
-  else if (drag.kind === "notch") { NOTCH = drag.s ? computeNotch(r, drag.s, toWorld(e)) : null; }
-  else if (drag.kind === "cut") { CUT = drag.s ? computeCut(r, drag.s, toWorld(e)) : null; }
-  else if (drag.kind === "draw") { if (!n) { r.pts.push(snapStart(drag.w0)); n = 1; } var la = r.pts[n - 1]; PREV = snapWall(r, la, [la[0] + dx * PX, la[1] + dy * PX]); }
-  else if (drag.kind === "corner") {
-    if (S.ang && n >= 4) {      // right angles on: the two walls at this corner move with it, so every angle stays square
-      var bc = Math.cos(drag.base), bs = Math.sin(drag.base), du = Math.round((dx * PX * bc + dy * PX * bs) / 5) * 5, dv = Math.round((-dx * PX * bs + dy * PX * bc) / 5) * 5;
-      var du0 = dx * PX * bc + dy * PX * bs, dv0 = -dx * PX * bs + dy * PX * bc, bu = 12 * PX, bv = 12 * PX;
-      cornersBut([r.pts[drag.i], r.pts[(drag.i - 1 + n) % n], r.pts[(drag.i + 1) % n]]).forEach(function(q){ var cu = (q[0] - drag.o[0]) * bc + (q[1] - drag.o[1]) * bs, cw = -(q[0] - drag.o[0]) * bs + (q[1] - drag.o[1]) * bc;
-        if (Math.abs(cu - du0) < bu) { bu = Math.abs(cu - du0); du = cu; } if (Math.abs(cw - dv0) < bv) { bv = Math.abs(cw - dv0); dv = cw; } });
-      var mv = function(q, a, b2){ return r1([q[0] + bc * a - bs * b2, q[1] + bs * a + bc * b2]); };
-      r.pts[drag.i] = mv(drag.o, du, dv);
-      [[drag.op, (drag.i - 1 + n) % n], [drag.on, (drag.i + 1) % n]].forEach(function(z){ var wx = z[0][0] - drag.o[0], wy = z[0][1] - drag.o[1], wu = wx * bc + wy * bs, wv = -wx * bs + wy * bc;
-        r.pts[z[1]] = Math.abs(wu) > Math.abs(wv) ? mv(z[0], 0, dv) : mv(z[0], du, 0); });
-    } else r.pts[drag.i] = snapCorner(r, drag.i, [drag.o[0] + dx * PX, drag.o[1] + dy * PX], drag.base);
-    sel = {t:"c", i:drag.i};
-  }
-  else if (drag.kind === "wall") { var ex = drag.ob[0] - drag.oa[0], ey = drag.ob[1] - drag.oa[1], el = Math.hypot(ex, ey) || 1, nx = -ey / el, ny = ex / el, off0 = dx * PX * nx + dy * PX * ny, off = Math.round(off0 / 5) * 5, bo = 12 * PX;
-    cornersBut([r.pts[drag.i], r.pts[(drag.i + 1) % n]]).forEach(function(q){ var need = (q[0] - drag.oa[0]) * nx + (q[1] - drag.oa[1]) * ny; if (Math.abs(need) > 0.5 && Math.abs(need - off0) < bo) { bo = Math.abs(need - off0); off = need; } });
-    r.pts[drag.i] = r1([drag.oa[0] + nx * off, drag.oa[1] + ny * off]); r.pts[(drag.i + 1) % n] = r1([drag.ob[0] + nx * off, drag.ob[1] + ny * off]); sel = {t:"w", i:drag.i}; }
-  else { V.x = drag.vx - dx * PX; V.y = drag.vy - dy * PX; }
-  draw();
-});
-function pend(e){
-  if (!ptrs[e.pointerId]) return; delete ptrs[e.pointerId];
-  if (pinch) { if (pcount() < 2) pinch = null; drag = null; return; }
-  if (!drag || drag.id !== e.pointerId) return; var d = drag, r = cur(), n = r.pts.length; drag = null;
-  if (e.type === "pointercancel") { PREV = null; CUT = null; STROKE = null; NOTCH = null; draw(); return; }
-  if (d.kind === "notch") { if (NOTCH && NOTCH.ok) { r.pts = NOTCH.np; r.modes = []; mode = "edit"; sel = null; fit(); } NOTCH = null; return all(); }
-  if (d.kind === "sketch") { var st = STROKE; STROKE = null;
-    if (d.moved && st && st.length > 1) addStroke(r, st); else if (!d.moved) addTap(r, d.w0);
-    return all(); }
-  if (d.kind === "cut") { if (CUT && CUT.ok && splitRoom(r, CUT.s, CUT.e)) { mode = "edit"; sel = null; } CUT = null; return all(); }
-  if (d.kind === "draw") {
-    if (d.moved) commitWall(r, PREV);
-    else if (!n) r.pts.push(snapStart(d.w0));
-    else commitWall(r, snapWall(r, r.pts[n - 1], d.w0));
-    PREV = null; return all();
-  }
-  if (r.ask && !d.moved) { var wj = wallAt(r, d.w0); if (r.ask.rect && wj && wj.d < 40 * PX && wj.i !== r.ask.auto) { r.ask.i = wj.i; kb = ""; } return all(); }
-  if (!d.moved && d.kind === "pan") { for (var j = 0; j < S.rooms.length; j++) { var q = S.rooms[j]; if (j !== S.cur && q.closed && inside(q.pts, d.w0[0], d.w0[1])) { S.cur = j; break; } } }
-  if (!d.moved) { sel = d.kind === "corner" ? {t:"c", i:d.i} : d.kind === "wall" ? {t:"w", i:d.i} : null; kb = ""; }
-  if (d.moved && d.kind === "pan") return;
-  all();
+function span(ws, ax, comps){ var p = 0, mn = 0, mx = 0; ws.forEach(function(w, i){ if (w[ax]) p += (w[ax] > 0 ? 1 : -1) * comps[i]; mn = Math.min(mn, p); mx = Math.max(mx, p); }); return mx - mn; }
+/* Every way one axis can be cut: from the normal shrink down to the most allowed. */
+function axisOpts(ws, ax){
+  var I = axisInfo(ws, ax), list = [];
+  if (!I.pos.length) return {I:I, list:[{t:0, len:0, dev:0, c:{}}]};
+  for (var t = I.def; t >= I.lo; t--) { var c = spread(I, t); if (c) list.push({t:t, len:span(ws, ax, c), dev:I.def - t, c:c}); }
+  if (!list.length) return null;
+  return {I:I, list:list};
 }
-cv.addEventListener("pointerup", pend); cv.addEventListener("pointercancel", pend);
-cv.addEventListener("wheel", function(e){ e.preventDefault(); var b = cv.getBoundingClientRect(); zoom(e.deltaY > 0 ? 1.15 : 0.87, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); draw(); }, {passive:false});
-document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
-window.addEventListener("resize", draw);
+function cutWalls(ws, xo, yo){ return ws.map(function(w, i){ return {x:w.x ? Math.sign(w.x) * xo.c[i] : 0, y:w.y ? Math.sign(w.y) * yo.c[i] : 0}; }); }
+function pts(ws){ var p = [[0, 0]]; for (var i = 0; i < ws.length - 1; i++) p.push([p[i][0] + ws[i].x, p[i][1] + ws[i].y]); return p; }
+function area(p){ var a = 0; for (var i = 0; i < p.length; i++) { var q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return Math.abs(a) / 2; }
+/* Everything about one closed room. */
+function calc(r){
+  if (!closed(r)) return null; var ws = r.walls, X = axisOpts(ws, "x"), Y = axisOpts(ws, "y"); if (!X || !Y) return {bad:true};
+  var cache = {};
+  return {ws:ws, X:X.list, Y:Y.list, forced:X.I.forced || Y.I.forced, cut:cutWalls(ws, X.list[0], Y.list[0]), W:X.list[0].len, H:Y.list[0].len,
+    area:function(xo, yo){ var k = xo.t + "," + yo.t; if (!(k in cache)) cache[k] = area(pts(cutWalls(ws, xo, yo))); return cache[k]; }};
+}
 
-/* ---------- stock: which piece an order can be cut from ---------- */
-var ST = {edit:false, undo:null, plan:null}, KEEP = 50;      // an offcut narrower than 50 cm is not put back in stock
-function parseStock(txt){
-  var g = "", m = "", out = [];
-  String(txt).split(/\r?\n/).forEach(function(line){
-    line = line.trim(); if (!line) return; var re = /(\d+(?:[.,]\d+)?)\s*[xхXХ×*]\s*(\d+(?:[.,]\d+)?)/g, f, any = false;
-    while ((f = re.exec(line))) { any = true; var a = num(f[1]), b = num(f[2]); if (a > 0 && b > 0) out.push({g:g, m:m, w:a, h:b}); }
-    if (any) return; var gr = line.match(/^(?:group|խումբ|группа)\s*(.+)$/i); if (gr) g = gr[1].trim(); else { m = line; g = ""; } });
-  return out;
+/* ---------- which piece: straight cuts, least trash; offcuts 50 cm or more go back to stock ---------- */
+function solve(rs, stock){
+  var N = rs.length, memo = new Map();
+  function cands(L, avail){
+    var f = L.filter(function(o){ return o.len <= avail; }); if (!f.length) return [];
+    var out = [f[0]], sm = f[f.length - 1]; if (sm !== f[0]) out.push(sm);
+    var k = f.find(function(o){ return o.len <= avail - KEEP; }); if (k && out.indexOf(k) < 0) out.push(k); return out; }
+  function sh(p, dx, dy){ return {trash:p.trash, dev:p.dev, placed:p.placed.map(function(q){ return Object.assign({}, q, {x:q.x + dx, y:q.y + dy}); }), offs:p.offs.map(function(q){ return {x:q.x + dx, y:q.y + dy, w:q.w, h:q.h}; })}; }
+  function pack(W, H, mask){
+    var key = W + "," + H + "," + mask; if (memo.has(key)) return memo.get(key);
+    var best = null;
+    if (!mask) best = W >= KEEP && H >= KEEP ? {trash:0, dev:0, placed:[], offs:[{x:0, y:0, w:W, h:H}]} : {trash:W * H, dev:0, placed:[], offs:[]};
+    else for (var i = 0; i < N; i++) { if (!(mask >> i & 1)) continue; var rest = mask ^ (1 << i), R = rs[i];
+      for (var rot = 0; rot < 2; rot++) { var A = rot ? R.Y : R.X, B = rot ? R.X : R.Y, ca = cands(A, W); if (!ca.length) continue; var cb = cands(B, H);
+        ca.forEach(function(oa){ cb.forEach(function(ob){
+          var a = oa.len, b = ob.len, xo = rot ? ob : oa, yo = rot ? oa : ob, dev = oa.dev + ob.dev, waste = a * b - R.area(xo, yo);
+          [[[W - a, b, a, 0], [W, H - b, 0, b]], [[W - a, H, a, 0], [a, H - b, 0, b]]].forEach(function(sp){
+            var s = rest;
+            while (true) { var p = pack(sp[0][0], sp[0][1], s), q = p && pack(sp[1][0], sp[1][1], rest ^ s);
+              if (p && q) { var tr = p.trash + q.trash + waste, dv = p.dev + q.dev + dev;
+                if (!best || tr < best.trash || (tr === best.trash && dv < best.dev)) { var P = sh(p, sp[0][2], sp[0][3]), Q = sh(q, sp[1][2], sp[1][3]);
+                  best = {trash:tr, dev:dv, placed:[{i:i, x:0, y:0, w:a, h:b, rot:rot, xo:xo, yo:yo}].concat(P.placed, Q.placed), offs:P.offs.concat(Q.offs)}; } }
+              if (!s) break; s = (s - 1) & rest; } });
+        }); }); } }
+    memo.set(key, best); return best;
+  }
+  var full = (1 << N) - 1, opts = {};
+  for (var m = 1; m <= full; m++) { var lst = []; stock.forEach(function(pc, k){ var r = pack(pc.w, pc.h, m); if (r) lst.push({trash:r.trash, ar:pc.w * pc.h, dev:r.dev, k:k, r:r}); });
+    lst.sort(function(a, b){ return a.trash - b.trash || a.ar - b.ar || a.dev - b.dev; }); opts[m] = lst; }
+  var plans = [], lim = N <= 1 ? 8 : N <= 3 ? 6 : 3, count = 0;
+  (function go(left, used, acc){
+    if (count > 4000) return;
+    if (!left) { count++; plans.push({trash:acc.reduce(function(s, o){ return s + o.trash; }, 0), ar:acc.reduce(function(s, o){ return s + o.ar; }, 0), n:acc.length, list:acc}); return; }
+    var low = left & -left, sub = left;
+    while (sub) { if (sub & low) { var n = 0; for (var j = 0; j < opts[sub].length && n < lim; j++) { var o = opts[sub][j]; if (used.indexOf(o.k) >= 0) continue; go(left ^ sub, used.concat(o.k), acc.concat(o)); n++; } }
+      sub = (sub - 1) & left; }
+  })(full, [], []);
+  plans.sort(function(a, b){ return a.trash - b.trash || a.ar - b.ar || a.n - b.n; });
+  return plans;
 }
-function stockText(){ var m = null, g = null, L = []; S.stock.forEach(function(q){ if (q.m !== m) { if (L.length) L.push(""); if (q.m) L.push(q.m); m = q.m; g = null; } if (q.g !== g) { if (L.length) L.push(""); if (q.g) L.push("Group " + q.g); g = q.g; } L.push(fmt(q.w) + "x" + fmt(q.h)); }); return L.join("\n"); }
-function pieceName(q){ return fmt(q.w) + " × " + fmt(q.h) + (q.g ? " · " + t("stGroup") + " " + esc(q.g) : "") + (materials().length > 1 && q.m ? " · " + esc(q.m) : ""); }
-function materials(){ var a = []; S.stock.forEach(function(q){ if (a.indexOf(q.m) < 0) a.push(q.m); }); return a; }
-function stockList(){ var a = materials(); if (a.length > 1) { if (a.indexOf(S.stM) < 0) S.stM = a[0]; return S.stock.filter(function(q){ return q.m === S.stM; }); } return S.stock; }
-/* n = the normal cut size, m = the smallest cut size that still stretches to the room */
-function needOf(o, p){ p = p == null ? S.stP : p; var mx = Math.max(S.max, p); if (o.cut) { var k = 1 / (1 - p / 100); return {n:[o.w, o.l], r:[o.w * k, o.l * k], m:[o.w * k * (1 - mx / 100), o.l * k * (1 - mx / 100)]}; }
-  return {n:[Math.round(o.w * (1 - p / 100)), Math.round(o.l * (1 - p / 100))], r:[o.w, o.l], m:[o.w * (1 - mx / 100), o.l * (1 - mx / 100)]}; }
-/* Best way to lay one order on a w × h piece: what is cut, how far it stretches, how much is missing. */
-function tryFit(nd, w, h){
-  var best = null; [0, 1].forEach(function(f){ var i = f, j = 1 - f, a = Math.min(w, nd.n[i]), b = Math.min(h, nd.n[j]), sw = Math.max(0, nd.m[i] - w), sh = Math.max(0, nd.m[j] - h);
-    var q = {f:f, a:a, b:b, miss:sw + sh, sw:sw, sh:sh, tight:a < nd.n[i] - 0.01 || b < nd.n[j] - 0.01, st:Math.max(1 - a / nd.r[i], 1 - b / nd.r[j]) * 100}; if (q.miss < 0.05) q.miss = 0;
-    if (!best || q.miss < best.miss - 0.01 || (Math.abs(q.miss - best.miss) <= 0.01 && q.st < best.st - 0.01)) best = q; });
-  return best;
+
+/* ---------- drawing ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"}[c]; }); }
+function drawRoom(){
+  var r = room(), svg = document.getElementById("pic"), ws = r.walls, C = calc(r), cut = C && !C.bad ? C.cut : null;
+  if (!ws.length && !pend) { svg.setAttribute("viewBox", "0 0 340 300");
+    svg.innerHTML = '<text x="170" y="130" text-anchor="middle" fill="#8e939d" font-size="15" style="stroke:none;font-weight:500">Type a wall size, then tap its arrow.</text><text x="170" y="156" text-anchor="middle" fill="#8e939d" font-size="15" style="stroke:none;font-weight:500">Example: 400 →  300 ↓  Close</text>'; return; }
+  var p = [[0, 0]]; ws.forEach(function(w){ var l = p[p.length - 1]; p.push([l[0] + w.x, l[1] + w.y]); });
+  var xs = p.map(function(q){ return q[0]; }), ys = p.map(function(q){ return q[1]; });
+  var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
+  var bw = Math.max(x1 - x0, 60), bh = Math.max(y1 - y0, 60), box = svg.getBoundingClientRect(), vw = box.width || 340, vh = box.height || 300;
+  var u = Math.max(bw / (vw - 110), bh / (vh - 80)), fs = 14 * u, mx = (vw * u - bw) / 2, my = (vh * u - bh) / 2;
+  var vx = x0 - mx - (bw - (x1 - x0)) / 2, vy = y0 - my - (bh - (y1 - y0)) / 2;
+  svg.setAttribute("viewBox", [vx, vy, vw * u, vh * u].join(" "));
+  var h = "", isC = closed(r), poly = p.slice(0, isC ? -1 : p.length);
+  if (isC) h += '<path d="M' + poly.map(function(q){ return q.join(" "); }).join("L") + 'Z" fill="#ffd60a" fill-opacity=".07"/>';
+  var sgn = 0; if (isC) { for (var i = 0; i < poly.length; i++) { var q = poly[(i + 1) % poly.length]; sgn += poly[i][0] * q[1] - q[0] * poly[i][1]; } } sgn = sgn < 0 ? -1 : 1;
+  ws.forEach(function(w, i){ var a = p[i], b = p[i + 1], on = i === sel;
+    h += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + (on ? "#ffd60a" : "#f3f4f6") + '" stroke-width="' + (on ? 4.5 : 3) * u + '" stroke-linecap="round"' + (w.auto ? ' stroke-dasharray="' + 7 * u + " " + 6 * u + '"' : "") + '/>'; });
+  h += '<circle cx="0" cy="0" r="' + 4.5 * u + '" fill="#ffd60a"/>';
+  // labels: longest walls first, each at the nearest free spot outside the room
+  var dots = [], boxes = [], order = ws.map(function(w, i){ return i; }).sort(function(a, b){ return wlen(ws[b]) - wlen(ws[a]); });
+  ws.forEach(function(w, i){ var a = p[i], b = p[i + 1], n = Math.max(2, Math.ceil(wlen(w) / (6 * u))); for (var k = 0; k <= n; k++) dots.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); });
+  function free(cx, cy, tw, th){ var pd = 3 * u, X0 = cx - tw / 2 - pd, X1 = cx + tw / 2 + pd, Y0 = cy - th / 2 - pd, Y1 = cy + th / 2 + pd;
+    if (X0 < vx || X1 > vx + vw * u || Y0 < vy || Y1 > vy + vh * u) return false;
+    for (var k = 0; k < dots.length; k++) if (dots[k][0] > X0 && dots[k][0] < X1 && dots[k][1] > Y0 && dots[k][1] < Y1) return false;
+    return !boxes.some(function(b){ return X0 < b[2] && b[0] < X1 && Y0 < b[3] && b[1] < Y1; }); }
+  var lab = "";
+  order.forEach(function(i){ var w = ws[i], a = p[i], b = p[i + 1], L = wlen(w) || 1, dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, nx = -dy * sgn, ny = dx * sgn;
+    if (!isC) { nx = dy; ny = -dx; }
+    var t1 = wText(w), t2 = cut ? (cut[i].x && cut[i].y ? Math.round(wlen(cut[i])) : Math.abs(cut[i].x || cut[i].y)) : "", txt = t2 !== "" ? t1.split(" (")[0] + " → " + t2 : t1;
+    var tw = txt.length * fs * 0.56, th = fs * 1.1, mxp = (a[0] + b[0]) / 2, myp = (a[1] + b[1]) / 2, got = null;
+    for (var d = 0; d < 400 && !got; d += 4) for (var al = 0; al < 5 && !got; al++) { var sh = [0, 1, -1, 2, -2][al] * d * 0.7;
+      for (var sg = 1; sg >= -1 && !got; sg -= 2) { if (sg < 0 && d === 0) continue; var off = 8 * u + d * u + Math.abs(nx) * tw / 2 + Math.abs(ny) * th / 2;
+        var cx = mxp + nx * sg * off + dx * sh * u, cy = myp + ny * sg * off + dy * sh * u; if (free(cx, cy, tw, th)) got = [cx, cy, d > 8 || L < 40 * u]; } }
+    if (!got) got = [mxp + nx * 14 * u, myp + ny * 14 * u, false];
+    boxes.push([got[0] - tw / 2 - 3 * u, got[1] - th / 2 - 3 * u, got[0] + tw / 2 + 3 * u, got[1] + th / 2 + 3 * u]);
+    if (got[2]) lab += '<line x1="' + mxp + '" y1="' + myp + '" x2="' + got[0] + '" y2="' + got[1] + '" stroke="#8e939d" stroke-width="' + u + '"/>';
+    var col = i === sel ? "#ffd60a" : w.auto ? "#8e939d" : "#f3f4f6";
+    lab += '<text x="' + got[0] + '" y="' + (got[1] + fs * 0.36) + '" text-anchor="middle" font-size="' + fs + '" stroke-width="' + 4 * u + '" fill="' + col + '">' +
+      (t2 !== "" ? esc(t1.split(" (")[0]) + ' <tspan fill="#ffd60a">→ ' + t2 + '</tspan>' : esc(t1)) + '</text>'; });
+  ws.forEach(function(w, i){ var a = p[i], b = p[i + 1]; h += '<line data-w="' + i + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="transparent" stroke-width="' + 26 * u + '"/>'; });
+  svg.innerHTML = h + lab;
 }
-function rectVal(w, h){ return Math.min(w, h) < KEEP ? 0 : Math.pow(w * h, 1.5); }
-/* Plan all orders together. Offcuts that stay large are worth more, so small pieces are used first and big ones are kept or shared. */
-function makePlan(ords, list, p){
-  var idx = ords.map(function(o, i){ return {i:i, nd:needOf(o, p)}; }).sort(function(a, b){ return b.nd.n[0] * b.nd.n[1] - a.nd.n[0] * a.nd.n[1]; });
-  var beam = [{free:[], used:{}, put:[], s:0}];
-  idx.forEach(function(it){
-    var next = [], nd = it.nd, ar = Math.pow(nd.n[0] * nd.n[1], 1.5);
-    beam.forEach(function(b){
-      next.push({b:b, s:b.s - 1e12});
-      var place = function(pi, x, y, w, h, fi){ [0, 1].forEach(function(f){ var i = f, j = 1 - f; if (w < nd.m[i] - 0.05 || h < nd.m[j] - 0.05) return;
-        var a = Math.min(w, nd.n[i]), c = Math.min(h, nd.n[j]), tight = a < nd.n[i] - 0.01 || c < nd.n[j] - 0.01; if (tight && ords[it.i].cut) return;
-        [0, 1].forEach(function(v){ var r1s = v ? [x + a, y, w - a, c] : [x + a, y, w - a, h], r2s = v ? [x, y + c, w, h - c] : [x, y + c, a, h - c];
-          next.push({b:b, s:b.s - rectVal(w, h) + rectVal(r1s[2], r1s[3]) + rectVal(r2s[2], r2s[3]) - (tight ? ar * 0.1 : 0), pi:pi, fi:fi, add:[r1s, r2s], put:{o:it.i, pi:pi, x:x, y:y, w:a, h:c, st:Math.max(1 - a / nd.r[i], 1 - c / nd.r[j]) * 100, tight:tight}}); }); }); };
-      b.free.forEach(function(r, fi){ place(r.pi, r.x, r.y, r.w, r.h, fi); });
-      var seen = {}; list.forEach(function(q, pi){ if (b.used[pi]) return; var k = q.w + "x" + q.h; if (seen[k]) return; seen[k] = 1; place(pi, 0, 0, q.w, q.h, -1); });
-    });
-    next.sort(function(a, b){ return b.s - a.s; });
-    beam = next.slice(0, 120).map(function(c){ if (!c.put) return {free:c.b.free, used:c.b.used, put:c.b.put, s:c.s};
-      var fr = c.b.free.filter(function(r, i){ return i !== c.fi; }); c.add.forEach(function(r){ if (r[2] > 0.5 && r[3] > 0.5) fr.push({pi:c.pi, x:r[0], y:r[1], w:r[2], h:r[3]}); });
-      var us = Object.assign({}, c.b.used); us[c.pi] = 1; return {free:fr, used:us, put:c.b.put.concat([c.put]), s:c.s}; });
-  });
-  var b = beam[0], by = {}; b.put.forEach(function(q){ (by[q.pi] = by[q.pi] || {pc:list[q.pi], put:[], left:[]}).put.push(q); }); b.free.forEach(function(r){ by[r.pi].left.push(r); });
-  return {pieces:Object.keys(by).map(function(k){ return by[k]; }), missing:ords.map(function(o, i){ return i; }).filter(function(i){ return !b.put.some(function(q){ return q.o === i; }); })};
+function pieceSvg(pc, pl, rs){
+  var W = pc.w, H = pc.h, s = 92 / Math.max(W, H), w = W * s, hh = H * s, ox = (92 - w) / 2, oy = (92 - hh) / 2, o = "";
+  o += '<rect x="' + ox + '" y="' + oy + '" width="' + w + '" height="' + hh + '" fill="#2a2e35" rx="2"/>';
+  pl.offs.forEach(function(f){ o += '<rect x="' + (ox + f.x * s) + '" y="' + (oy + f.y * s) + '" width="' + f.w * s + '" height="' + f.h * s + '" fill="#4ade80" fill-opacity=".18" stroke="#4ade80" stroke-width="1" stroke-dasharray="3 2"/>'; });
+  pl.placed.forEach(function(q){ var R = rs[q.i], P = pts(cutWalls(R.ws, q.xo, q.yo)), mnx = Math.min.apply(0, P.map(function(v){ return v[0]; })), mny = Math.min.apply(0, P.map(function(v){ return v[1]; }));
+    P = P.map(function(v){ var x = v[0] - mnx, y = v[1] - mny; return q.rot ? [y, q.xo.len - x] : [x, y]; });
+    o += '<path d="M' + P.map(function(v){ return (ox + (q.x + v[0]) * s).toFixed(1) + " " + (oy + (q.y + v[1]) * s).toFixed(1); }).join("L") + 'Z" fill="#ffd60a" fill-opacity=".85"/>'; });
+  return '<svg viewBox="0 0 92 92">' + o + '</svg>';
 }
-/* For every two orders: the smallest single piece both can be cut from. */
-function pairPlans(ords, list, plan){
-  var out = [], srt = list.slice().sort(function(a, b){ return a.w * a.h - b.w * b.h; });
-  for (var i = 0; i < ords.length; i++) for (var j = i + 1; j < ords.length; j++) {
-    if (plan.pieces.some(function(g){ var o = g.put.map(function(u){ return u.o; }); return o.indexOf(i) >= 0 && o.indexOf(j) >= 0; })) continue;
-    for (var k = 0; k < srt.length; k++) { var q = makePlan([ords[i], ords[j]], [srt[k]]); if (q.missing.length) continue;
-      var g = q.pieces[0]; g.put.forEach(function(u){ u.o = u.o ? j : i; }); g.waste = g.pc.w * g.pc.h - g.put.reduce(function(a, u){ return a + u.w * u.h; }, 0) - g.left.reduce(function(a, r){ return a + (Math.min(r.w, r.h) >= KEEP ? r.w * r.h : 0); }, 0); out.push(g); break; } }
-  return out.sort(function(a, b){ return a.waste - b.waste; }).slice(0, 3);
+
+/* ---------- screen ---------- */
+function renderTop(){
+  document.getElementById("tabs").innerHTML = S.rooms.map(function(r, i){ return '<button data-a="tab" data-i="' + i + '" aria-pressed="' + (i === S.cur) + '">' + esc(r.name) + '</button>'; }).join("") + '<button class="plus" data-a="add">+ Room</button>';
+  document.getElementById("stockbtn").textContent = "Stock " + S.stock.length;
 }
-function stockBest(D, p){ var pl = makePlan([{w:D[0], l:D[1]}], stockList(), p); return pl.pieces[0] || null; }
-function ordName(o){ return fmt(o.w) + " × " + fmt(o.l); }
-function pieceSvg(g){
-  var q = g.pc, k = 96 / Math.max(q.w, q.h), ox = (104 - q.w * k) / 2, oy = (104 - q.h * k) / 2;
-  return '<svg viewBox="0 0 104 104" aria-hidden="true"><rect x="'+f1(ox)+'" y="'+f1(oy)+'" width="'+f1(q.w * k)+'" height="'+f1(q.h * k)+'" fill="var(--key)" stroke="var(--muted)"/>' + g.put.map(function(u, i){ var w = u.w * k, h = u.h * k;
-    return '<rect x="'+f1(ox + u.x * k)+'" y="'+f1(oy + u.y * k)+'" width="'+f1(w)+'" height="'+f1(h)+'" fill="var(--accent)" fill-opacity="'+(i % 2 ? 0.55 : 0.85)+'" stroke="var(--bg)"/><text x="'+f1(ox + u.x * k + w / 2)+'" y="'+f1(oy + u.y * k + h / 2 + 5)+'" text-anchor="middle" font-size="14" font-weight="700" fill="var(--bg)">'+(u.o + 1)+'</text>'; }).join("") + '</svg>';
+function renderStatus(){
+  var r = room(), el = document.getElementById("status"), h = "", warn = false, ty = typed(r), e = endOf(ty);
+  if (pend) h = '<span><b>' + ARW[pend.d] + ' ' + pend.x + '</b> across. Now type the ' + (D[pend.d][1] < 0 ? "up" : "down") + ' size and tap ' + ARW[pend.d] + ' again.</span><span class="act"><button class="sbtn" data-a="cancelpend">Cancel</button></span>';
+  else if (sel >= 0) h = '<span>Wall <b>' + wText(r.walls[sel]) + '</b>: type a new size and tap its arrow.</span><span class="act"><button class="sbtn" data-a="del">Delete</button><button class="sbtn y" data-a="done">Done</button></span>';
+  else if (!ty.length) h = "";
+  else if (closed(r)) { var au = r.walls.filter(function(w){ return w.auto; });
+    if (au.length) { var small = au.some(function(w){ return wlen(w) < 25; }) && ty.length >= 4; warn = small;
+      h = small ? 'Your sizes miss by ' + au.map(function(w){ return Math.round(wlen(w)) + " cm " + (w.x ? "across" : "up-down"); }).join(" and ") + '. Check a number.' : '<b>Closed.</b> Added ' + au.map(function(w){ return ARW[dirOf(w)] + Math.round(wlen(w)); }).join(" "); }
+    else h = '<b>Closed.</b>'; var CC = calc(r); if (CC && !CC.bad && !warn) h += ' <span>Cut <b>' + CC.W + ' × ' + CC.H + '</b></span>'; }
+  else h = 'Next wall, or <b>Close</b> to finish. ' + (e[0] || e[1] ? '<span>Open by ' + [e[0] ? Math.abs(e[0]) + " across" : "", e[1] ? Math.abs(e[1]) + " up-down" : ""].filter(Boolean).join(", ") + '.</span>' : "");
+  el.className = "status" + (warn ? " warn" : ""); el.innerHTML = h;
+  document.getElementById("chips").innerHTML = r.walls.map(function(w, i){ return '<button class="chip' + (w.auto ? " auto" : "") + '" data-a="sel" data-i="' + i + '" aria-pressed="' + (i === sel) + '">' + ARW[dirOf(w)] + " " + wText(w) + '</button>'; }).join("");
+  var n = document.getElementById("num"); n.textContent = kb || "0"; n.className = "n" + (kb ? "" : " ph");
+  document.querySelectorAll(".pad .ar").forEach(function(b){ b.classList.toggle("on", !!pend && b.getAttribute("data-d") === pend.d); });
 }
-function leftText(g){ return g.left.filter(function(r){ return Math.min(r.w, r.h) >= KEEP; }).map(function(r){ return fmt(r.w, 0) + " × " + fmt(r.h, 0); }).join(", "); }
-function renderStock(){
-  var el = document.getElementById("stock"); if (S.page !== "stock") { el.innerHTML = ""; return; } var h = "", list = stockList(), cm = t("cm");
-  if (ST.edit || !S.stock.length) { el.innerHTML = '<div class="card top" style="padding-top:16px"><p class="note">'+t("stPaste")+'</p><textarea id="st-text" autocomplete="off" spellcheck="false" aria-label="'+t("stock")+'" placeholder="M303&#10;&#10;Group 1&#10;230x320&#10;100x450">'+esc(stockText())+'</textarea><button type="button" class="btn" data-st="save">'+t("stSave")+'</button>'+(S.stock.length ? '<button type="button" class="btn quiet" data-st="cancel">'+t("back")+'</button>' : '')+'</div>'; return; }
-  var ms = materials(); h += '<div class="card top" style="padding-top:16px">';
-  if (ms.length > 1) h += '<div class="seg">'+ms.map(function(m, i){ return '<button type="button" data-st="mat" data-i="'+i+'" aria-pressed="'+(m === S.stM)+'">'+esc(m || "—")+'</button>'; }).join("")+'</div>';
-  h += '<div class="seg"><button type="button" data-st="room" aria-pressed="'+!S.stCut+'">'+t("stRoom")+'</button><button type="button" data-st="cut" aria-pressed="'+!!S.stCut+'">'+t("stCutS")+'</button></div>'
-    + '<div class="row"><input type="text" id="st-w" inputmode="decimal" autocomplete="off" aria-label="'+t("stRoom")+' 1" placeholder="222"><span>×</span><input type="text" id="st-l" inputmode="decimal" autocomplete="off" aria-label="'+t("stRoom")+' 2" placeholder="300"><button type="button" class="btn" data-st="add">'+t("stAdd")+'</button></div>'
-    + '<div class="chips">'+[7, 8, 9, 10, 12].map(function(x){ return '<button type="button" data-st="p" data-v="'+x+'" aria-pressed="'+(S.stP === x)+'">'+x+'%</button>'; }).join("")+'</div>'
-    + '<p class="note">'+t(S.stCut ? "stHintC" : "stHintR", {p:fmt(S.stP), m:fmt(Math.max(S.max, S.stP))})+'</p>';
-  if (S.ords.length) h += '<div class="ords">'+S.ords.map(function(o, i){ return '<button type="button" data-st="del" data-i="'+i+'">'+(i + 1)+'. '+ordName(o)+(o.cut ? " " + t("stCutTag") : "")+'<i>✕</i></button>'; }).join("")+'</div>';
-  if (ST.undo) h += '<button type="button" class="btn quiet" data-st="undo">'+t("stUndo")+'</button>';
+function m2(v){ return (v / 1e4).toFixed(2) + " m²"; }
+function renderOut(){
+  var r = room(), C = calc(r), out = document.getElementById("out"), h = "";
+  if (!C) { out.innerHTML = ""; return; }
+  if (C.bad) { out.innerHTML = '<div class="card warnt">These sizes cannot be shrunk with every wall smaller. Check the numbers.</div>'; return; }
+  h += '<div class="card"><h2>Cut size</h2><div class="big">' + C.W + ' × ' + C.H + '</div><div class="sub">Room ' + Math.round(area(pts(r.walls)) / 1e4 * 100) / 100 + ' m² · film ' + m2(C.area(C.X[0], C.Y[0])) + (C.forced ? ' · <span class="warnt">shrunk outside the usual limits</span>' : "") + '</div></div>';
+  var plansOk = false, all = S.rooms.map(function(q){ return {r:q, C:calc(q)}; }).filter(function(o){ return o.C && !o.C.bad; });
+  h += '<div class="card"><h2>Cut from</h2>';
+  if (!S.stock.length) h += '<p class="note">No leftover pieces yet.</p><button class="sbtn y" data-a="stock">Add my pieces</button>';
+  else { var plans = solve([C], S.stock), seen = {}, shown = 0; plansOk = plans.length > 0;
+    plans.forEach(function(p){ var o = p.list[0], pc = S.stock[o.k], key = pc.w + "x" + pc.h + "|" + pc.g; if (seen[key] || shown >= 3) return; seen[key] = 1; shown++; h += optHtml(o, [C], shown === 1, "1:" + o.k); });
+    if (!shown) h += '<p class="note">No leftover piece is big enough.</p>';
+    var miss = closeMiss(C); if (miss.length) h += '<p class="note" style="margin:10px 0 2px">Almost fits:</p>' + miss.map(function(m){ return '<div class="miss">' + m + '</div>'; }).join("");
+    if (!shown) h += newRoll(C);
+  }
   h += '</div>';
-  if (S.ords.length) {
-    var pl = ST.plan = makePlan(S.ords, list);
-    var main = pl.pieces.length; pl.pieces = pl.pieces.concat(pairPlans(S.ords, list, pl));
-    pl.pieces.forEach(function(g, gi){ var lf = leftText(g);
-      h += '<div class="card"><h2>'+t(gi >= main ? "stOr" : g.put.length > 1 ? "stShare" : "stUse", {n:g.put.length})+'</h2><div class="pc">'+pieceSvg(g)+'<div><b>'+fmt(g.pc.w)+' × '+fmt(g.pc.h)+'</b>'+(g.pc.g ? '<p>'+t("stGroup")+' '+esc(g.pc.g)+'</p>' : '')
-        + g.put.map(function(u){ return '<p class="'+(u.tight ? "w" : "y")+'">'+(u.o + 1)+'. '+ordName(S.ords[u.o])+': '+t("stCutTo", {s:fmt(u.w, 0) + " × " + fmt(u.h, 0)})+(u.tight ? ', '+t("stTight", {p:fmt(u.st)}) : '')+'</p>'; }).join("")
-        + '<p>'+(lf ? t("stLeft", {s:lf}) : t("stNoLeft"))+'</p></div></div><button type="button" class="btn quiet" data-st="done" data-i="'+gi+'">'+t("stDone")+'</button></div>'; });
-    S.ords.forEach(function(o, i){
-      var nd = needOf(o), miss = pl.missing.indexOf(i) >= 0, all2 = list.map(function(q){ return {q:q, f:tryFit(nd, q.w, q.h)}; }), inPlan = null; pl.pieces.slice(0, main).forEach(function(g){ if (g.put.some(function(u){ return u.o === i; })) inPlan = g.pc; });
-      var fit2 = all2.filter(function(x){ return !x.f.miss && x.q !== inPlan; }).sort(function(a, b){ return a.q.w * a.q.h - b.q.w * b.q.h; }), near = all2.filter(function(x){ return x.f.miss > 0 && x.f.miss <= 30; }).sort(function(a, b){ return a.f.miss - b.f.miss; }).slice(0, 4);
-      var anyFit = all2.some(function(x){ return !x.f.miss && !(o.cut && x.f.tight); });
-      h += '<div class="card"><h2>'+(i + 1)+'. '+ordName(o)+'</h2>'+(miss ? '<div class="warnline">'+t(anyFit ? "stTaken" : "stNone")+'</div>' : '')+'<div>'
-        + fit2.slice(0, 5).map(function(x){ return '<div class="mt"><b>'+pieceName(x.q)+'</b><span class="'+(x.f.tight ? "w" : "ok")+'">'+(x.f.tight ? t("stTight", {p:fmt(x.f.st)}) : t("stFits"))+(pl.pieces.slice(0, main).some(function(g){ return g.pc === x.q; }) ? ", " + t("stBusy") : "")+'</span></div>'; }).join("")
-        + (fit2.length > 5 ? '<div class="mt"><span>'+t("stMore", {n:fit2.length - 5})+'</span></div>' : '')
-        + near.map(function(x){ return '<div class="mt"><b>'+pieceName(x.q)+'</b><span class="bad">'+t("stShort", {n:[x.f.sw, x.f.sh].filter(function(z){ return z > 0.05; }).map(function(z){ return fmt(Math.ceil(z), 0); }).join(" + ")})+'</span></div>'; }).join("")
-        + (!fit2.length && !near.length ? '<p class="note">'+t(miss ? "stNoNear" : "stOnly")+'</p>' : '')+'</div></div>'; });
+  var skip = all.length - (all = all.filter(function(o){ return o.r === r ? plansOk : solve([o.C], S.stock).length; })).length;
+  if (all.length > 1 && S.stock.length && all.length <= 6) {
+    var P = solve(all.map(function(o){ return o.C; }), S.stock)[0];
+    h += '<div class="card"><h2>' + all.map(function(o){ return esc(o.r.name); }).join(" + ") + ' together</h2>' + (skip ? '<p class="note">Rooms no piece can hold are left out.</p>' : "");
+    if (!P) h += '<p class="note">The leftover pieces cannot hold all rooms.</p>';
+    else { h += '<p class="note">' + P.list.length + ' piece' + (P.list.length > 1 ? "s" : "") + ', trash ' + m2(P.trash) + '</p>';
+      P.list.forEach(function(o, j){ h += optHtml(o, all.map(function(x){ return x.C; }), false, "all:" + j, all.map(function(x){ return x.r.name; })); }); }
+    h += '</div>';
   }
-  h += '<div class="card"><h2>'+t("stHave", {n:list.length})+'</h2><button type="button" class="btn quiet" data-st="edit">'+t("stEdit")+'</button></div>';
-  el.innerHTML = h;
+  out.innerHTML = h; LAST = {all:all};
 }
-document.addEventListener("click", function(e){
-  var b = e.target.closest("[data-st]"); if (!b) return; var a = b.getAttribute("data-st"), i = +b.getAttribute("data-i"), foc = false;
-  if (a === "page") { S.page = "stock"; scrollTo(0, 0); }
-  if (a === "fromroom") { var o = calcRoom(cur()); if (!o.D) return; S.ords.push({w:+o.D[0].toFixed(1), l:+o.D[1].toFixed(1), cut:false}); S.page = "stock"; scrollTo(0, 0); }
-  if (a === "edit") { ST.edit = true; scrollTo(0, 0); }
-  if (a === "cancel") ST.edit = false;
-  if (a === "save") { var ps = parseStock(document.getElementById("st-text").value); if (!ps.length) return; S.stock = ps; ST.edit = false; ST.undo = null; }
-  if (a === "room" || a === "cut") S.stCut = a === "cut";
-  if (a === "mat") S.stM = materials()[i];
-  if (a === "p") S.stP = num(b.getAttribute("data-v"));
-  if (a === "add") { var wi = document.getElementById("st-w"), li = document.getElementById("st-l"), w = pos(wi.value), l = pos(li.value); if (!w || !l) { (w ? li : wi).focus(); return; } S.ords.push({w:w, l:l, cut:!!S.stCut}); document.activeElement.blur(); }
-  if (a === "del") S.ords.splice(i, 1);
-  if (a === "done") { var g = ST.plan && ST.plan.pieces[i]; if (!g) return; ST.undo = JSON.stringify({s:S.stock, o:S.ords}); var at = S.stock.indexOf(g.pc), os = g.put.map(function(u){ return u.o; });
-    var nw = g.left.filter(function(r){ return Math.min(r.w, r.h) >= KEEP; }).map(function(r){ return {g:g.pc.g, m:g.pc.m, w:Math.floor(r.w), h:Math.floor(r.h)}; });
-    S.stock = S.stock.slice(0, at).concat(nw, S.stock.slice(at + 1)); S.ords = S.ords.filter(function(x, k){ return os.indexOf(k) < 0; }); scrollTo(0, 0); }
-  if (a === "undo" && ST.undo) { var u = JSON.parse(ST.undo); S.stock = u.s; S.ords = u.o; ST.undo = null; }
-  all();
-});
-document.addEventListener("keydown", function(e){ if (e.key === "Enter" && (e.target.id === "st-w" || e.target.id === "st-l")) { var w = document.getElementById("st-l"); if (e.target.id === "st-w" && !pos(w.value)) w.focus(); else document.querySelector('[data-st="add"]').click(); } });
+var LAST = null, PLANS = {};
+function optHtml(o, rs, best, id, names){
+  var pc = S.stock[o.k], pl = o.r; PLANS[id] = {k:o.k, offs:pl.offs};
+  var cuts = pl.placed.map(function(q){ var a = q.xo.len, b = q.yo.len; return "Cut " + a + "×" + b + (names ? " for " + esc(names[q.i]) : "") + (q.xo.dev || q.yo.dev ? " (shrunk a bit more)" : ""); }).join("<br>");
+  var back = pl.offs.length ? pl.offs.map(function(f){ return f.w + "×" + f.h; }).join(", ") : "nothing";
+  return '<div class="opt">' + pieceSvg(pc, pl, rs) + '<div class="tx"><b>' + pc.w + ' × ' + pc.h + (pc.g ? ' · Group ' + esc(pc.g) : "") + '</b>' + (best ? '<span class="best">Least trash</span><br>' : "") + cuts +
+    '<br>Back to stock: ' + back + '<br>Trash ' + m2(pl.trash) + '</div><button class="sbtn" data-a="cut" data-id="' + id + '">I cut it</button></div>';
+}
+function closeMiss(C){
+  var lx = C.X[C.X.length - 1].len, ly = C.Y[C.Y.length - 1].len, out = [];
+  S.stock.forEach(function(pc){ var best = null;
+    [[pc.w, pc.h], [pc.h, pc.w]].forEach(function(d){ var m = [Math.max(0, lx - d[0]), Math.max(0, ly - d[1])]; if (!best || m[0] + m[1] < best[0] + best[1]) best = m; });
+    if (best[0] + best[1] > 0 && Math.max(best[0], best[1]) <= 12) out.push([best[0] + best[1], pc.w + " × " + pc.h + (pc.g ? " (Group " + esc(pc.g) + ")" : "") + ": " + Math.max(best[0], best[1]) + " cm short"]); });
+  return out.sort(function(a, b){ return a[0] - b[0]; }).slice(0, 3).map(function(x){ return x[1]; });
+}
+function newRoll(C){
+  var a = Math.min(C.W, C.H), b = Math.max(C.W, C.H), w = ROLLS.find(function(x){ return x >= a; });
+  if (!w) return '<p class="note">Wider than 600 cm: it needs a seam.</p>';
+  return '<p class="note" style="margin-top:10px">From a new roll: width <b style="color:var(--text)">' + w + '</b>, length <b style="color:var(--text)">' + Math.ceil(b / 10) * 10 + '</b> cm.</p>';
+}
+function all(){ renderTop(); drawRoom(); renderStatus(); renderOut(); save(); }
 
-/* ---------- panels ---------- */
-function renderTabs(){
-  document.body.classList.toggle("stockpage", S.page === "stock"); renderStock();
-  document.getElementById("tabs").innerHTML = '<button type="button" data-st="page" aria-pressed="'+(S.page === "stock")+'">'+t("stock")+'</button>' + S.rooms.map(function(r, i){ return '<button type="button" data-act="tab" data-i="'+i+'" aria-pressed="'+(S.page !== "stock" && i === S.cur)+'">'+esc(r.name || t("room") + " " + (i + 1))+'</button>'; }).join("") + '<button type="button" class="plus" data-act="addroom">'+t("newRoom")+'</button>';
+/* ---------- input ---------- */
+function digit(k){ if (k === "c") kb = ""; else if (k === "b") kb = kb.slice(0, -1); else if (kb.length < 4) kb = (kb + k).replace(/^0+/, ""); renderStatus(); }
+function arrow(d){
+  var r = room(), v = +kb, dg = D[d][0] && D[d][1];
+  if (dg) { if (!pend || pend.d !== d) { if (!(v > 1)) return; pend = {d:d, x:v}; kb = ""; return all(); }
+    if (!(v > 1)) return; var w = {x:D[d][0] * pend.x, y:D[d][1] * v}; pend = null; kb = ""; return put(w); }
+  pend = null; if (!(v > 1)) { if (sel >= 0) { var o = r.walls[sel], L = Math.round(wlen(o)); if (!o.x || !o.y) return put({x:D[d][0] * L, y:D[d][1] * L}); } return; }
+  kb = ""; put({x:D[d][0] * v, y:D[d][1] * v});
 }
-function renderTools(){
-  document.getElementById("tools").innerHTML = '<button type="button" class="tool" data-act="ang" aria-pressed="'+!!S.ang+'">'+t("angles")+'</button>'
-    + (cur().closed && !cur().ask ? '<button type="button" class="tool" data-act="cutmode" aria-pressed="'+(mode === "cut")+'">'+t("split")+'</button><button type="button" class="tool" data-act="notchmode" aria-pressed="'+(mode === "notch")+'">'+t("notch")+'</button>' : '');
+function put(w){
+  var r = room();
+  if (sel >= 0) { var ty = typed(r), at = ty.indexOf(r.walls[sel]); if (at < 0) { r.closed = false; r.walls = ty.concat(w); } else { ty[at] = w; r.walls = ty; } sel = -1; }
+  else { if (r.closed) { r.walls = typed(r); r.closed = false; } r.walls.push(w); }
+  reclose(r); all();
 }
-function padHtml(name, len){
-  return '<div class="read"><span>'+name+'</span><b class="'+(kb ? "typing" : "")+'">'+(kb || (typeof len === "string" ? len : fmt(len)))+'</b><small>'+t("cm")+'</small></div>'
-    + '<div class="pad">' + ["1","2","3","4","5","6","7","8","9",".","0","⌫"].map(function(k){ return '<button type="button" data-act="key" data-v="'+k+'">'+k+'</button>'; }).join("") + '</div>';
+function hit(e){
+  var b = e.target.closest("[data-k],[data-d],[data-a],[data-w]"); if (!b) return;
+  var r = room(), a = b.getAttribute("data-a");
+  if (b.hasAttribute("data-k")) return digit(b.getAttribute("data-k"));
+  if (b.hasAttribute("data-d")) return arrow(b.getAttribute("data-d"));
+  if (b.hasAttribute("data-w")) { var wi = +b.getAttribute("data-w"); sel = sel === wi ? -1 : wi; kb = ""; return all(); }
+  if (a === "close") { if (pend) return; if (kb) return; if (typed(r).length >= 2) { r.closed = true; reclose(r); } return all(); }
+  if (a === "undo") { pend = null; sel = -1; var ty = typed(r); if (ty.length) { ty.pop(); r.walls = ty; r.closed = false; reclose(r); } return all(); }
+  if (a === "new") { if (!r.walls.length) return; S.rooms.push(newRoom(S.rooms.length + 1)); S.cur = S.rooms.length - 1; sel = -1; kb = ""; pend = null; return all(); }
+  if (a === "add") { S.rooms.push(newRoom(S.rooms.length + 1)); S.cur = S.rooms.length - 1; sel = -1; kb = ""; pend = null; return all(); }
+  if (a === "tab") { var i = +b.getAttribute("data-i");
+    if (i === S.cur && confirm("Delete " + r.name + "?")) { S.rooms.splice(i, 1); if (!S.rooms.length) S.rooms.push(newRoom(1)); S.rooms.forEach(function(q, j){ q.name = "Room " + (j + 1); }); S.cur = Math.min(i, S.rooms.length - 1); }
+    else S.cur = i; sel = -1; kb = ""; pend = null; return all(); }
+  if (a === "sel") { var si = +b.getAttribute("data-i"); sel = sel === si ? -1 : si; kb = ""; pend = null; return all(); }
+  if (a === "done") { sel = -1; kb = ""; return all(); }
+  if (a === "del") { var ty2 = typed(r), at = ty2.indexOf(r.walls[sel]); if (at >= 0) { ty2.splice(at, 1); r.walls = ty2; reclose(r); } sel = -1; return all(); }
+  if (a === "cancelpend") { pend = null; return all(); }
+  if (a === "stock") return openSheet();
+  if (a === "closesheet") return document.getElementById("sheet").classList.remove("on");
+  if (a === "savestock") return saveSheet();
+  if (a === "cut") { var P = PLANS[b.getAttribute("data-id")]; if (!P) return; var pc = S.stock[P.k];
+    lastCut = JSON.stringify(S.stock);
+    S.stock.splice.apply(S.stock, [P.k, 1].concat(P.offs.map(function(f){ return {g:pc.g, w:f.w, h:f.h}; })));
+    toast("Removed " + pc.w + "×" + pc.h + (P.offs.length ? ", added " + P.offs.map(function(f){ return f.w + "×" + f.h; }).join(", ") : "")); return all(); }
+  if (a === "undocut") { if (lastCut) { S.stock = JSON.parse(lastCut); lastCut = null; } document.getElementById("toast").classList.remove("on"); return all(); }
 }
-function renderCtx(){
-  var r = cur(), n = r.pts.length, h = "", o = calcRoom(r);
-  if (r.ask) { var ak = r.ask;
-    h += padHtml(t("lastWall", {w:wallName(r, ak.i)}), ak.vals[ak.i] > 0 ? fmt(ak.vals[ak.i]) : "?")
-      + '<div class="row"><button type="button" class="btn quiet" data-act="askback">'+t("redraw")+'</button><button type="button" class="btn grow" data-act="asknext">OK ›</button></div>'
-      + (ak.err ? '<div class="warnline">'+esc(ak.err)+'</div>' : '<p class="note">'+t(ak.rect ? "askNote2" : "askNote")+'</p>');
-  } else if (!r.closed) {
-    h += '<p class="note">'+t(n ? "moreHint" : "startHint")+'</p>';
-    if (n) h += '<div class="row"><button type="button" class="btn quiet grow" data-act="undo">'+t("undo")+'</button>'+(n >= 3 ? '<button type="button" class="btn grow" data-act="skclose">'+t("closeShape")+'</button>' : '')+'</div>';
-    else if (!PART.length) h += '<div class="tpls">' + ["rect","l","u","t"].map(function(k){ return '<button type="button" data-act="tpl" data-v="'+k+'" aria-label="'+k+'"><svg viewBox="0 0 32 30" width="44" height="41" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="'+TPLICON[k]+'"/></svg></button>'; }).join("") + '</div>';
-  } else if (mode === "notch") { h += '<p class="note">'+t("notchHint")+'</p>';
-  } else if (mode === "cut") { h += '<p class="note">'+t("cutHint")+'</p>';
-  } else if (sel && sel.t === "w" && sel.i < n) {
-    var m = r.modes[sel.i] || "auto";
-    h += padHtml(t("lastWall", {w:wallName(r, sel.i)}), o.lens[sel.i])
-      + (n > 3 ? '<p class="note">'+t("pairHint", {w:wallName(r, (sel.i + 2) % n)})+'</p>' : '')
-      + '<div class="row"><button type="button" class="btn grow" data-act="setlen">'+t("setLen")+'</button><button type="button" class="btn quiet grow" data-act="scaleall">'+t("scaleAll")+'</button></div>'
-      + '<div class="row"><div class="seg full grow"><button type="button" data-act="mode" data-v="auto" aria-pressed="'+(m === "auto")+'">'+t("auto")+'</button><button type="button" data-act="mode" data-v="keep" aria-pressed="'+(m === "keep")+'">'+t("keep")+'</button></div><button type="button" class="btn quiet" data-act="addcorner">'+t("addCorner")+'</button></div>'
-      + '<p class="note">'+t("scaleNote")+'</p>';
-  } else if (sel && sel.t === "c" && sel.i < n) {
-    h += padHtml(t("cutCorner", {c:letter(sel.i)}), "?")
-      + '<div class="row"><button type="button" class="btn grow" data-act="chamfer">'+t("cutCornerBtn")+'</button>'+(n > 3 ? '<button type="button" class="btn danger" data-act="delcorner">'+t("delCorner")+'</button>' : '')+'</div>';
-  } else h += '<p class="note">'+t("editHint")+'</p>';
-  document.getElementById("ctx").innerHTML = h; document.body.classList.toggle("asking", !!r.ask); var wasD = document.body.classList.contains("drawing"), isD = !r.closed && !r.ask; document.body.classList.toggle("drawing", isD); if (wasD !== isD) REFIT = true;
-}
-function renderShrink(){
-  var r = cur(), v = pct(r.p), h = '<h2>'+t("shrink")+'</h2><div class="chips">';
-  [7, 8, 9, 10, 12].forEach(function(x){ h += '<button type="button" data-act="p" data-v="'+x+'" aria-pressed="'+(Math.abs(v - x) < 1e-9)+'">'+x+'</button>'; });
-  document.getElementById("shrink").innerHTML = h + '<input type="text" id="p-in" inputmode="decimal" autocomplete="off" aria-label="%" value="'+esc(r.p)+'"><span>%</span></div>';
-}
-function resHtml(r, o){
-  if (!o.closed) return "";
-  if (!o.k) return '<div class="card"><div class="warnline">'+t("noRolls")+'</div></div>';
-  var cm = t("cm"), m = t("m"), k = o.k, bad = function(e){ return e < S.min - 0.05 || e > S.max + 0.05; };
-  var sz = function(q){ return (q.strips > 1 ? q.strips + ' × ' : '') + q.R + ' × ' + fmt(q.along); };
-  var h = '<div class="card"><h2>'+t("orderT")+' · '+esc(S.material)+'</h2><div class="big">'+sz(k)+'<small>'+cm+'</small></div>';
-  h += '<div class="opts">' + o.opts.map(function(q){ return '<button type="button" data-act="orient" data-v="'+q.a+'" aria-pressed="'+(q.a === o.pick)+'"><b>'+sz(q)+'</b><span>'+t("rollAcross", {d:fmt(o.D[q.a], 0)})+' · '+fmt(q.film, 2)+' '+m+'²'+(q.a === o.best ? ' · '+t("cheapest") : '')+'</span></button>'; }).join("") + '</div>';
-  h += '<div class="stats"><div><span>'+t("blueprint")+'</span><b>'+fmt(o.D[0])+' × '+fmt(o.D[1])+' '+cm+'</b></div><div><span>'+t("area")+'</span><b>'+fmt(o.area, 2)+' '+m+'²</b></div>'
-    + '<div class="'+(bad(o.P[0]) ? "bad" : "")+'"><span>'+t("stretch")+' · '+fmt(o.D[0], 0)+' '+cm+'</span><b>'+fmt(o.P[0])+'%</b></div><div class="'+(bad(o.P[1]) ? "bad" : "")+'"><span>'+t("stretch")+' · '+fmt(o.D[1], 0)+' '+cm+'</span><b>'+fmt(o.P[1])+'%</b></div>'
-    + '<div><span>'+t("film")+'</span><b>'+fmt(o.filmArea, 2)+' '+m+'²</b></div>'+(k.strip > 0.05 ? '<div><span>'+t("offcut")+'</span><b>'+fmt(k.strip)+' '+cm+'</b></div>' : '')
-    + '<div><span>'+t("perim")+'</span><b>'+fmt(o.perim, 2)+' '+m+'</b></div></div>';
-  if (k.strips > 1) h += '<div class="warnline">'+t("seam", {n:k.strips, r:k.R})+'</div>';
-  if (bad(o.P[0]) || bad(o.P[1])) h += '<div class="warnline">'+t("outRange", {a:fmt(S.min), b:fmt(S.max)})+'</div>';
-  if (S.stock.length) { var sb = stockBest(o.D, pct(r.p)); h += '<div class="mt"><b>'+t("stock")+'</b><span class="'+(sb ? "ok" : "bad")+'">'+(sb ? pieceName(sb.pc) : t("stNone"))+'</span></div><button type="button" class="btn quiet" data-st="fromroom">'+t("stCheck")+'</button>'; }
-  if (o.unbal) h += '<div class="warnline">'+t("unbal")+'</div>';
-  if (o.over && o.over.length) h += '<div class="warnline">'+t("overHard", {w:o.over.map(function(j){ return wallName(r, j); }).join(", "), h:fmt(S.hard || 15)})+'</div>';
-  return h + '</div>';
-}
-function renderBelow(){
-  var r = cur(), o = calcRoom(r), h = r.ask ? "" : resHtml(r, o);
-  if (o.lens.length && !r.ask && r.closed) {
-    h += '<div class="card"><h2>'+t("walls")+'</h2><div class="walls">' + o.lens.map(function(L, i){
-      var tg = o.tag[i], c = o.k ? o.cutLens[i] : null, p = c != null && L ? (1 - c / L) * 100 : 0;
-      return '<button type="button" class="wall" data-act="selwall" data-i="'+i+'" aria-pressed="'+!!(sel && sel.t === "w" && sel.i === i)+'"><span class="nm">'+wallName(r, i)+'</span><span class="real">'+fmt(L)+' '+t("cm")+'</span>'
-        + '<span class="cutv">'+(c != null ? fmt(c) + '<small class="'+(tg ? "k" : "")+'"'+(o.over && o.over.indexOf(i) >= 0 ? ' style="color:var(--warn)"' : '')+'>'+((tg === "kept" || tg === "short") && Math.abs(L - c) < 0.05 ? (tg === "short" ? t("short") + " · " : "") + t("kept") : (tg ? t(tg) + " · " : "") + "−" + fmt(p) + "%")+'</small>' : "")+'</span></button>'; }).join("") + '</div></div>';
-  }
-  document.getElementById("below").innerHTML = h;
-  renderTotals();
-}
-function renderRoomCard(){
-  var r = cur();
-  document.getElementById("roomcard").innerHTML = '<input type="text" id="room-name" autocomplete="off" placeholder="'+t("name")+'" value="'+esc(r.name)+'">'
-    + '<div class="row"><button type="button" class="btn quiet grow" data-act="redraw">'+t("redraw")+'</button><button type="button" class="btn danger grow" data-act="delroom">'+t("delRoom")+'</button></div>'
-    + '<button type="button" class="btn quiet" data-act="'+(BG ? "rmphoto" : "photo")+'">'+t(BG ? "removePhoto" : "photo")+'</button>';
-}
-function totals(){ var a = {film:0, area:0, by:{}}; S.rooms.forEach(function(r){ var o = calcRoom(r); if (!o.k || r.ask) return; a.film += o.filmArea; a.area += o.area; a.by[o.k.R] = (a.by[o.k.R] || 0) + o.filmLen; }); return a; }
-function rollsText(a){ return Object.keys(a.by).sort(function(x, y){ return x - y; }).map(function(k){ return k + " " + t("cm") + " × " + fmt(a.by[k], 2) + " " + t("m"); }).join(" · "); }
-function renderTotals(){
-  var a = totals(), price = num(S.price);
-  document.getElementById("tot").innerHTML = '<b>'+(rollsText(a) || "—")+'</b>'+t("film")+' '+fmt(a.film, 2)+' '+t("m")+'²'+(price > 0 ? ' · '+Math.round(a.film * price).toLocaleString("en-US")+' ֏' : '');
-}
-function orderText(){
-  var cm = t("cm"), m = t("m"), L = ["SELA · " + S.material + (S.order ? " · " + S.order : "")], a = totals();
-  S.rooms.forEach(function(r, i){ var o = calcRoom(r); if (!o.k || r.ask) return; var k = o.k;
-    L.push(""); L.push((r.name || t("room") + " " + (i + 1)) + ": " + fmt(o.D[0]) + " × " + fmt(o.D[1]) + " " + cm + " → " + (k.strips > 1 ? k.strips + " × " : "") + k.R + " × " + fmt(k.along) + " " + cm + " (" + fmt(o.P[0]) + "% / " + fmt(o.P[1]) + "%)");
-    if (r.pts.length > 4 || o.tag.some(function(x){ return x; })) o.lens.forEach(function(len, j){ L.push("  " + wallName(r, j) + "  " + fmt(len) + " → " + fmt(o.cutLens[j])); }); });
-  L.push(""); L.push(t("total") + ": " + rollsText(a)); L.push(t("area") + " " + fmt(a.area, 2) + " " + m + "² · " + t("film") + " " + fmt(a.film, 2) + " " + m + "²");
-  var price = num(S.price); if (price > 0) L.push(t("cost") + ": " + Math.round(a.film * price).toLocaleString("en-US") + " ֏");
-  return L.join("\n");
-}
-function renderStatic(){
-  document.documentElement.lang = S.lang;
-  document.getElementById("lang-en").setAttribute("aria-pressed", S.lang === "en"); document.getElementById("lang-hy").setAttribute("aria-pressed", S.lang === "hy");
-  [["setup-title","setup"],["l-order","orderName"],["l-thr","thr"],["l-full","full"],["l-material","material"],["l-step","step"],["l-rolls","rolls"],["l-max","max"],["l-hard","hard"],["l-min","min"],["l-len","lenStep"],["l-price","price"],["copy","copy"],["copyclose","closeBox"]].forEach(function(p){ document.getElementById(p[0]).textContent = t(p[1]); });
-  document.getElementById("set-order").value = S.order; document.getElementById("set-thr").value = S.thr; document.getElementById("set-full").value = S.full;
-  document.getElementById("set-material").value = S.material; document.getElementById("set-step").value = String(S.step); document.getElementById("set-rolls").value = S.rolls.join(", ");
-  document.getElementById("set-max").value = S.max; document.getElementById("set-hard").value = S.hard || 15; document.getElementById("set-min").value = S.min; document.getElementById("set-len").value = S.lenStep; document.getElementById("set-price").value = S.price;
-}
-var REFIT = false;
-function all(){ renderTabs(); renderTools(); renderCtx(); renderShrink(); draw(); if (REFIT) { REFIT = false; fit(); draw(); } renderBelow(); renderRoomCard(); save(); }
-function live(){ draw(); renderBelow(); save(); }
-
-/* ---------- actions ---------- */
-function setLen(L, scaleAll){
-  var r = cur(), n = r.pts.length, i = sel.i, j = (i + 1) % n, A = r.pts[i], B = r.pts[j], len = dist(A, B);
-  if (!L || !len) return;
-  if (scaleAll) { var f = L / len, sc = function(p){ return [A[0] + (p[0] - A[0]) * f, A[1] + (p[1] - A[1]) * f]; };
-    S.rooms.forEach(function(q){ q.pts = q.pts.map(function(p){ return r1(sc(p)); }); });
-    if (BG) { var z = sc([BG.x, BG.y]); BG.x = z[0]; BG.y = z[1]; BG.w *= f; BG.h *= f; saveBg(); }
-    var vz = sc([V.x, V.y]); V.x = vz[0]; V.y = vz[1]; V.w *= f; return; }
-  var dx = (B[0] - A[0]) / len * (L - len), dy = (B[1] - A[1]) / len * (L - len);
-  r.pts[j] = r1([B[0] + dx, B[1] + dy]);
-  if (n > 3) { var k = (i + 2) % n, C = r.pts[k]; r.pts[k] = r1([C[0] + dx, C[1] + dy]); }
-}
-/* Typed length for the wall just drawn: slide its far end along the wall. */
-function setLastLen(L){ var r = cur(), n = r.pts.length; if (n < 2 || !(L > 0)) return; var A = r.pts[n - 2], B = r.pts[n - 1], len = dist(A, B) || 1; r.pts[n - 1] = r1([A[0] + (B[0] - A[0]) / len * L, A[1] + (B[1] - A[1]) / len * L]); }
-/* Close the outline. With right angles on, add the one missing corner so both closing walls stay square. */
-function closeRoom(){
-  var r = cur(), n = r.pts.length; if (n < 2) return;
-  var last = r.pts[n - 1], first = r.pts[0], prev = r.pts[n - 2], base = baseAngle(r), u = [Math.cos(base), Math.sin(base)], v = [-u[1], u[0]];
-  var d = [first[0] - last[0], first[1] - last[1]], du = d[0] * u[0] + d[1] * u[1], dv = d[0] * v[0] + d[1] * v[1];
-  if (S.ang && Math.abs(du) > 1 && Math.abs(dv) > 1) { var ld = [last[0] - prev[0], last[1] - prev[1]], alongU = Math.abs(ld[0] * u[0] + ld[1] * u[1]) > Math.abs(ld[0] * v[0] + ld[1] * v[1]);
-    r.pts.push(r1(alongU ? [last[0] + v[0] * dv, last[1] + v[1] * dv] : [last[0] + u[0] * du, last[1] + u[1] * du])); }
-  if (r.pts.length >= 3) { r.closed = true; sel = null; kb = ""; }
-}
-function loadPhoto(file){
-  var fr = new FileReader();
-  fr.onload = function(){ var im = new Image(); im.onload = function(){
-    var mx = 1400, k = Math.min(1, mx / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-    var w = V.w * 0.9; BG = {src:c.toDataURL("image/jpeg", 0.7), x:V.x + V.w * 0.05, y:V.y + V.w * 0.05, w:w, h:w * c.height / c.width};
-    saveBg(); all(); }; im.src = fr.result; };
-  fr.readAsDataURL(file);
-}
-document.getElementById("bgfile").addEventListener("change", function(e){ if (e.target.files && e.target.files[0]) loadPhoto(e.target.files[0]); e.target.value = ""; });
-document.addEventListener("click", function(e){
-  var b = e.target.closest("[data-act]"); if (!b) return;
-  var act = b.getAttribute("data-act"), v = b.getAttribute("data-v"), r = cur(), n = r.pts.length;
-  if (act === "tab" || act === "addroom") S.page = "";
-  if (act === "tab" || act === "addroom" || act === "redraw" || act === "delroom") { mode = "edit"; PART = []; }
-  if (act === "lang") { S.lang = v; renderStatic(); return all(); }
-  if (act === "tab") { S.cur = +b.getAttribute("data-i"); sel = null; kb = ""; return all(); }
-  if (act === "addroom") { S.rooms.push(newRoom()); S.cur = S.rooms.length - 1; sel = null; kb = ""; return all(); }
-  if (act === "delroom" || act === "redraw") { if (armed[act] && Date.now() - armed[act] < 4000) { armed = {}; sel = null; kb = "";
-      if (act === "redraw") { r.pts = []; r.modes = []; r.closed = false; delete r.ask; } else { S.rooms.splice(S.cur, 1); if (!S.rooms.length) S.rooms.push(newRoom()); S.cur = Math.max(0, S.cur - 1); }
-      return all(); } armed = {}; armed[act] = Date.now(); b.textContent = t("again"); return; }
-  if (act === "view") { S.view = v; return all(); }
-  if (act === "ang") { S.ang = !S.ang; return all(); }
-  if (act === "notchmode") { mode = mode === "notch" ? "edit" : "notch"; sel = null; kb = ""; return all(); }
-  if (act === "cutmode") { mode = mode === "cut" ? "edit" : "cut"; sel = null; kb = ""; return all(); }
-  if (act === "tab" || act === "addroom" || act === "redraw" || act === "delroom") { mode = "edit"; PART = []; }
-  if (act === "photo") { document.getElementById("bgfile").click(); return; }
-  if (act === "rmphoto") { BG = null; saveBg(); return all(); }
-  if (act === "zin") { zoom(0.75); return draw(); }
-  if (act === "zout") { zoom(1.33); return draw(); }
-  if (act === "fit") { fit(); return draw(); }
-  if (act === "skundo") { PART.pop(); return all(); }
-  if (act === "skclose") { finishSketch(r); return all(); }
-  if (act === "tpl") { startTpl(r, v); return all(); }
-  if (act === "asknext") { askNext(); return all(); }
-  if (act === "askback") { askBack(); return all(); }
-  if (act === "undo") { r.pts.pop(); if (r.pts.length < 2) r.pts = []; kb = ""; return all(); }
-  if (act === "closeroom") { closeRoom(); return all(); }
-  if (act === "key") {
-    kb = v === "⌫" ? kb.slice(0, -1) : (v === "." && kb.indexOf(".") >= 0) || kb.length >= 7 ? kb : kb + v;
-    if (!r.closed) { if (pos(kb)) setLastLen(pos(kb)); return all(); }
-    if (r.ask) draw();
-    return renderCtx();
-  }
-  if (act === "rect") { var w = pos(document.getElementById("q-w").value), l = pos(document.getElementById("q-l").value); if (!w || !l) { document.getElementById(w ? "q-l" : "q-w").focus(); return; }
-    var ox = 0, others = []; S.rooms.forEach(function(q, j){ if (j !== S.cur) others = others.concat(q.pts); }); if (others.length) { var ob = bbox(others); ox = Math.round(ob.x + ob.w + 60); }
-    r.pts = [[ox,0],[ox + w,0],[ox + w,l],[ox,l]]; r.modes = []; r.closed = true; fit(); return all(); }
-  if (act === "p") { r.p = v; return all(); }
-  if (act === "orient") { r.orient = +v === calcRoom(r).best ? "auto" : +v; return all(); }
-  if (act === "selwall") { if (!r.closed || r.ask) return; var i = +b.getAttribute("data-i"); sel = sel && sel.t === "w" && sel.i === i ? null : {t:"w", i:i}; kb = ""; all(); if (sel) document.getElementById("tools").scrollIntoView({block:"start", behavior:"smooth"}); return; }
-  if (act === "copy") { var txt = orderText(), ok = function(){ b.textContent = t("copied"); setTimeout(function(){ b.textContent = t("copy"); }, 1500); }, box = function(){ document.getElementById("copytext").value = txt; document.getElementById("copybox").classList.add("on"); document.getElementById("copytext").select(); };
-    try { navigator.clipboard.writeText(txt).then(ok, box); } catch (err) { box(); } return; }
-  if (act === "copyclose") { document.getElementById("copybox").classList.remove("on"); return; }
-  if (!sel) return;
-  if (act === "setlen" || act === "scaleall") { if (pos(kb)) setLen(pos(kb), act === "scaleall"); kb = ""; return all(); }
-  if (act === "mode") { r.modes[sel.i] = v; return all(); }
-  if (act === "addcorner") { var A = r.pts[sel.i], B = r.pts[(sel.i + 1) % n]; r.pts.splice(sel.i + 1, 0, r1([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2])); while (r.modes.length < n) r.modes.push("auto"); r.modes.splice(sel.i + 1, 0, r.modes[sel.i] || "auto"); sel = {t:"c", i:sel.i + 1}; return all(); }
-  if (act === "chamfer") { var cv2 = pos(kb), C = r.pts[sel.i], Pp = r.pts[(sel.i - 1 + n) % n], Nn = r.pts[(sel.i + 1) % n], lp = dist(C, Pp), ln2 = dist(C, Nn); if (!cv2 || cv2 > lp - 1 || cv2 > ln2 - 1) return;
-    r.pts.splice(sel.i, 1, r1([C[0] + (Pp[0] - C[0]) / lp * cv2, C[1] + (Pp[1] - C[1]) / lp * cv2]), r1([C[0] + (Nn[0] - C[0]) / ln2 * cv2, C[1] + (Nn[1] - C[1]) / ln2 * cv2])); r.modes = []; sel = null; kb = ""; return all(); }
-  if (act === "delcorner") { if (n > 3) { r.pts.splice(sel.i, 1); r.modes.splice(sel.i, 1); } sel = null; return all(); }
+function toast(t){ var el = document.getElementById("toast"); document.getElementById("toasttx").textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove("on"); }, 8000); }
+document.addEventListener("click", hit);
+document.addEventListener("keydown", function(e){
+  if (document.getElementById("sheet").classList.contains("on") || e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
+  var m = {ArrowRight:"r", ArrowLeft:"l", ArrowUp:"u", ArrowDown:"d"};
+  if (/^[0-9]$/.test(e.key)) digit(e.key); else if (e.key === "Backspace") digit("b"); else if (m[e.key]) { e.preventDefault(); arrow(m[e.key]); } else return;
 });
-document.addEventListener("input", function(e){
-  var id = e.target.id, v = e.target.value, n;
-  if (id === "p-in") { cur().p = v; document.querySelectorAll("#shrink button").forEach(function(c){ c.setAttribute("aria-pressed", Math.abs(pct(v) - +c.getAttribute("data-v")) < 1e-9); }); }
-  else if (id === "room-name") { cur().name = v; renderTabs(); }
-  else if (id === "set-order") S.order = v;
-  else if (id === "set-thr") { n = num(v); S.thr = n >= 0 ? n : 0; }
-  else if (id === "set-full") { n = num(v); if (n > 0) S.full = n; }
-  else if (id === "set-material") S.material = v.trim() || "M303";
-  else if (id === "set-step") S.step = num(v) || 1;
-  else if (id === "set-rolls") S.rolls = v.split(/[\s,;]+/).map(num).filter(function(x){ return x > 0; });
-  else if (id === "set-hard") { n = num(v); if (n > 0 && n < 60) S.hard = n; }
-  else if (id === "set-max") { n = num(v); if (n > 0 && n < 60) S.max = n; }
-  else if (id === "set-min") { n = num(v); if (n >= 0 && n < 60) S.min = n; }
-  else if (id === "set-len") { n = num(v); S.lenStep = n > 0 ? n : 1; }
-  else if (id === "set-price") S.price = v;
-  else return;
-  live();
-});
-document.addEventListener("change", function(e){ if (e.target.id === "set-step") { S.step = num(e.target.value) || 1; live(); } });
-document.addEventListener("keydown", function(e){ if (e.key !== "Enter") return; if (e.target.id === "q-w" || e.target.id === "q-l") { var b = document.querySelector('[data-act="rect"]'); if (b) b.click(); } });
 
-if (S.cur >= S.rooms.length) S.cur = 0;
-renderStatic(); all(); fit(); draw();
-try { if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function(){}); } catch (e) {}
+/* ---------- stock sheet ---------- */
+function stockText(){ var g = null, L = []; S.stock.forEach(function(q){ if (q.g !== g) { if (L.length) L.push(""); if (q.g) L.push("Group " + q.g); g = q.g; } L.push(q.w + "x" + q.h); }); return L.join("\n"); }
+function parseStock(t){ var g = "", out = []; String(t).split(/\r?\n/).forEach(function(line){ line = line.trim(); if (!line) return; var re = /(\d+)\s*[xхXХ×*]\s*(\d+)/g, f, any = false;
+  while ((f = re.exec(line))) { any = true; if (+f[1] > 0 && +f[2] > 0) out.push({g:g, w:+f[1], h:+f[2]}); }
+  if (!any) { var gr = line.match(/^(?:group|խումբ|группа)\s*(.+)$/i); g = gr ? gr[1].trim() : g; } }); return out; }
+function openSheet(){
+  document.getElementById("stocktext").value = stockText();
+  var names = ["Under " + S.rules[0][0] + " cm", S.rules[0][0] + "–" + S.rules[1][0] + " cm", "Over " + S.rules[1][0] + " cm"];
+  document.getElementById("rules").innerHTML = S.rules.map(function(r, i){ return '<span>' + names[i] + '</span>' + [1, 2, 3].map(function(j){ return '<input inputmode="decimal" data-r="' + i + "," + j + '" value="' + r[j] + '">'; }).join(""); }).join("");
+  document.getElementById("sheet").classList.add("on");
+}
+function saveSheet(){
+  S.stock = parseStock(document.getElementById("stocktext").value);
+  document.querySelectorAll("#rules input").forEach(function(el){ var ij = el.getAttribute("data-r").split(","), v = parseFloat(el.value.replace(",", ".")); if (v >= 0 && v < 50) S.rules[+ij[0]][+ij[1]] = v; });
+  S.rules.forEach(function(r){ r[1] = Math.min(r[1], r[2]); r[3] = Math.max(r[3], r[2]); });
+  document.getElementById("sheet").classList.remove("on"); all();
+}
+
+window.addEventListener("resize", drawRoom);
+all();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
 </script>
 </body>
 </html>
