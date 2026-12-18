@@ -122,7 +122,7 @@ a{color:var(--accent)}
 var KEY = "sela-simple-v1", KEEP = 50, ROLLS = [150,180,200,220,240,260,270,300,320,340,360,400,450,500,550,580,600];
 var D = {r:[1,0], l:[-1,0], u:[0,-1], d:[0,1], ur:[1,-1], dr:[1,1], dl:[-1,1], ul:[-1,-1]};
 var ARW = {r:"→", l:"←", u:"↑", d:"↓", ur:"↗", dr:"↘", dl:"↙", ul:"↖"};
-var S = load(), kb = "", sel = -1, pend = null, lastCut = null;
+var S = load(), kb = "", sel = -1, pend = null, lastCut = null, mmode = 0, mfirst = null, msel = -1, GEO = null;
 
 /* ---------- saved data ---------- */
 function load(){
@@ -256,6 +256,22 @@ function solve(rs, stock){
   return plans;
 }
 
+/* ---------- measure lines: from a point to an edge, for cutting a big ceiling part by part ---------- */
+function at(p, q){ var a = p[q.w], b = p[q.w + 1] || p[0]; return [a[0] + (b[0] - a[0]) * q.f, a[1] + (b[1] - a[1]) * q.f]; }
+function cumul(ws){ var p = [[0, 0]]; ws.forEach(function(w){ var l = p[p.length - 1]; p.push([l[0] + w.x, l[1] + w.y]); }); return p; }
+function dist2(a, b){ return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+function measVals(r, m, C){ var P = cumul(r.walls), L = dist2(at(P, m.a), at(P, m.b)); if (!C || C.bad) return {L:L};
+  var Q = cumul(C.cut), cl = dist2(at(Q, m.a), at(Q, m.b)), g = m.given || 0; return {L:g || L, c:L ? (g || L) * cl / L : 0}; }
+function locate(x, y, from){
+  if (!GEO) return null; var p = GEO.p, u = GEO.u, n = p.length - 1, best = null, k;
+  for (k = 0; k < n; k++) { var dd = dist2(p[k], [x, y]); if (dd < 18 * u && (!best || dd < best.d)) best = {w:k, f:0, d:dd}; }
+  if (best) return best;
+  for (k = 0; k < n; k++) { var a = p[k], b = p[k + 1], vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / l2));
+    if (from) { var F = at(p, from), tf = Math.max(0, Math.min(1, ((F[0] - a[0]) * vx + (F[1] - a[1]) * vy) / l2)), foot = [a[0] + vx * tf, a[1] + vy * tf]; if (dist2(foot, [a[0] + vx * t, a[1] + vy * t]) < 22 * u) t = tf; }
+    var d2 = dist2([a[0] + vx * t, a[1] + vy * t], [x, y]); if (d2 < 24 * u && (!best || d2 < best.d)) best = {w:k, f:Math.round(t * 1000) / 1000, d:d2}; }
+  return best;
+}
+
 /* ---------- drawing ---------- */
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"}[c]; }); }
 function drawRoom(){
@@ -301,6 +317,13 @@ function drawRoom(){
     lab += '<text x="' + got[0] + '" y="' + (got[1] + fs * 0.36) + '" text-anchor="middle" font-size="' + fs + '" stroke-width="' + 4 * u + '" fill="' + col + '">' +
       (t2 !== "" ? esc(t1) + ' <tspan fill="#ffd60a">→ ' + t2 + '</tspan>' : esc(t1)) + '</text>'; });
   ws.forEach(function(w, i){ var a = p[i], b = p[i + 1]; h += '<line data-w="' + i + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="transparent" stroke-width="' + 26 * u + '"/>'; });
+  var Cm = calc(r); (r.meas || []).forEach(function(m, j){ if (m.a.w >= ws.length || m.b.w >= ws.length) return; var A = at(p, m.a), B = at(p, m.b), v = measVals(r, m, Cm), on = j === msel;
+    var cx = (A[0] + B[0]) / 2, cy = (A[1] + B[1]) / 2, txt = (m.given ? m.given : Math.round(v.L)) + (v.c ? " → " + Math.round(v.c) : "");
+    h += '<line x1="' + A[0] + '" y1="' + A[1] + '" x2="' + B[0] + '" y2="' + B[1] + '" stroke="' + (on ? "#ffd60a" : "#7dd3fc") + '" stroke-width="' + 2 * u + '" stroke-dasharray="' + 5 * u + " " + 4 * u + '"/>';
+    h += '<line data-m="' + j + '" x1="' + A[0] + '" y1="' + A[1] + '" x2="' + B[0] + '" y2="' + B[1] + '" stroke="transparent" stroke-width="' + 22 * u + '"/>';
+    lab += '<text data-m="' + j + '" x="' + cx + '" y="' + (cy - 6 * u) + '" text-anchor="middle" font-size="' + fs + '" stroke-width="' + 4 * u + '" fill="' + (on ? "#ffd60a" : "#7dd3fc") + '">' + txt + '</text>'; });
+  if (mfirst) { var F = at(p, mfirst); h += '<circle cx="' + F[0] + '" cy="' + F[1] + '" r="' + 6 * u + '" fill="#7dd3fc"/>'; }
+  GEO = {p:p, u:u};
   svg.innerHTML = h + lab;
 }
 function pieceSvg(pc, pl, rs){
@@ -321,13 +344,16 @@ function renderTop(){
 function renderStatus(){
   var r = room(), el = document.getElementById("status"), h = "", warn = false, ty = typed(r), e = endOf(ty);
   if (pend) h = '<span><b>' + ARW[pend.d] + ' ' + pend.x + '</b> across. Now type the ' + (D[pend.d][1] < 0 ? "up" : "down") + ' size and tap ' + ARW[pend.d] + ' again.</span><span class="act"><button class="sbtn" data-a="cancelpend">Cancel</button></span>';
+  else if (mmode) h = '<span>' + (mfirst ? 'Now tap the edge (or corner) it goes to.' : 'Tap the point to measure from: a corner or a spot on a wall.') + '</span><span class="act"><button class="sbtn" data-a="mcancel">Cancel</button></span>';
+  else if (msel >= 0 && r.meas && r.meas[msel]) { var mv = measVals(r, r.meas[msel], calc(r));
+    h = '<span>Measure <b>' + Math.round(mv.L) + (mv.c ? ' → ' + Math.round(mv.c) : '') + '</b>. If the blueprint gives this length, type it.</span><span class="act"><button class="sbtn" data-a="mdel">Delete</button><button class="sbtn y" data-a="mdone">Done</button></span>'; }
   else if (sel >= 0) h = '<span>Wall <b>' + wText(r.walls[sel]) + '</b>: type a new size and tap its arrow.</span><span class="act"><button class="sbtn" data-a="del">Delete</button><button class="sbtn y" data-a="done">Done</button></span>';
   else if (!ty.length) h = "";
   else if (r.err) { h = r.err; warn = true; }
   else if (closed(r)) { var au = r.walls.filter(function(w){ return w.auto; });
     if (au.length) { var small = au.some(function(w){ return wlen(w) < 25; }) && ty.length >= 4; warn = small;
       h = small ? 'Your sizes miss by ' + au.map(function(w){ return Math.round(wlen(w)) + " cm " + (w.x ? "across" : "up-down"); }).join(" and ") + '. Check a number.' : '<b>Closed.</b> Added ' + au.map(function(w){ return ARW[dirOf(w)] + Math.round(wlen(w)); }).join(" "); }
-    else h = '<b>Closed.</b>'; var CC = calc(r); if (CC && !CC.bad && !warn) h += ' <span>Cut <b>' + CC.W + ' × ' + CC.H + '</b></span>'; }
+    else h = '<b>Closed.</b>'; var CC = calc(r); if (CC && !CC.bad && !warn) h += ' <span>Cut <b>' + CC.W + ' × ' + CC.H + '</b></span><span class="act"><button class="sbtn" data-a="measure">Measure</button></span>'; }
   else h = (ty.some(function(w){ return w.q; }) ? 'Walls with <b>?</b> are worked out on Close. ' : 'Next wall, or <b>Close</b> to finish. ') + (!ty.some(function(w){ return w.q; }) && (e[0] || e[1]) ? '<span>Open by ' + [e[0] ? Math.abs(e[0]) + " across" : "", e[1] ? Math.abs(e[1]) + " up-down" : ""].filter(Boolean).join(", ") + '.</span>' : "");
   el.className = "status" + (warn ? " warn" : ""); el.innerHTML = h;
   document.getElementById("chips").innerHTML = r.walls.map(function(w, i){ return '<button class="chip' + (w.auto || (w.q && !w.solved) ? " auto" : "") + '" data-a="sel" data-i="' + i + '" aria-pressed="' + (i === sel) + '">' + ARW[dirOf(w)] + " " + (w.q && w.solved ? "= " : "") + wText(w) + '</button>'; }).join("");
@@ -339,7 +365,8 @@ function renderOut(){
   var r = room(), C = calc(r), out = document.getElementById("out"), h = "";
   if (!C) { out.innerHTML = ""; return; }
   if (C.bad) { out.innerHTML = '<div class="card warnt">These sizes cannot be shrunk with every wall smaller. Check the numbers.</div>'; return; }
-  h += '<div class="card"><h2>Cut size</h2><div class="big">' + C.W + ' × ' + C.H + '</div><div class="sub">Room ' + Math.round((area(pts(r.walls)) + bulge(r.walls, r.walls)) / 1e4 * 100) / 100 + ' m² · film ' + m2(C.area(C.X[0], C.Y[0])) + (C.forced ? ' · <span class="warnt">shrunk outside the usual limits</span>' : "") + '</div></div>';
+  h += '<div class="card"><h2>Cut size</h2><div class="big">' + C.W + ' × ' + C.H + '</div><div class="sub">Room ' + Math.round((area(pts(r.walls)) + bulge(r.walls, r.walls)) / 1e4 * 100) / 100 + ' m² · film ' + m2(C.area(C.X[0], C.Y[0])) + (C.forced ? ' · <span class="warnt">shrunk outside the usual limits</span>' : "") + '</div>' +
+    (r.meas || []).map(function(m, j){ if (m.a.w >= r.walls.length || m.b.w >= r.walls.length) return ""; var v = measVals(r, m, C); return '<div class="sub" style="color:#7dd3fc">Measure ' + (j + 1) + ': ' + Math.round(v.L) + ' → <b>' + Math.round(v.c) + '</b>' + (m.given ? ' (given)' : '') + '</div>'; }).join("") + '</div>';
   var plansOk = false, all = S.rooms.map(function(q){ return {r:q, C:calc(q)}; }).filter(function(o){ return o.C && !o.C.bad; });
   h += '<div class="card"><h2>Cut from</h2>';
   if (!S.stock.length) h += '<p class="note">No leftover pieces yet.</p><button class="sbtn y" data-a="stock">Add my pieces</button>';
@@ -400,20 +427,27 @@ function put(w){
   reclose(r); all();
 }
 function hit(e){
-  var b = e.target.closest("[data-k],[data-d],[data-a],[data-w]"); if (!b) return;
+  if (mmode && e.target.closest("#pic")) { var svg = document.getElementById("pic"), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; var sp = pt.matrixTransform(svg.getScreenCTM().inverse()), q = locate(sp.x, sp.y, mfirst); if (!q) return;
+    delete q.d; if (!mfirst) { mfirst = q; return all(); } var rr = room(); rr.meas = rr.meas || []; rr.meas.push({a:mfirst, b:q}); mfirst = null; mmode = 0; msel = rr.meas.length - 1; kb = ""; return all(); }
+  var b = e.target.closest("[data-k],[data-d],[data-a],[data-w],[data-m]"); if (!b) return;
   var r = room(), a = b.getAttribute("data-a");
   if (b.hasAttribute("data-k")) return digit(b.getAttribute("data-k"));
   if (b.hasAttribute("data-d")) return arrow(b.getAttribute("data-d"));
-  if (b.hasAttribute("data-w")) { var wi = +b.getAttribute("data-w"); sel = sel === wi ? -1 : wi; kb = ""; return all(); }
+  if (b.hasAttribute("data-m")) { var mj = +b.getAttribute("data-m"); msel = msel === mj ? -1 : mj; sel = -1; kb = ""; return all(); }
+  if (a === "measure") { mmode = 1; mfirst = null; sel = -1; msel = -1; return all(); }
+  if (a === "mcancel") { mmode = 0; mfirst = null; return all(); }
+  if (a === "mdone") { if (msel >= 0 && r.meas[msel] && +kb > 0) r.meas[msel].given = +kb; kb = ""; msel = -1; return all(); }
+  if (a === "mdel") { if (msel >= 0) r.meas.splice(msel, 1); msel = -1; kb = ""; return all(); }
+  if (b.hasAttribute("data-w")) { msel = -1; var wi = +b.getAttribute("data-w"); sel = sel === wi ? -1 : wi; kb = ""; return all(); }
   if (a === "close") { if (pend) return; if (kb) return; if (typed(r).length >= 2) { r.closed = true; reclose(r); } return all(); }
   if (a === "undo") { pend = null; sel = -1; var ty = typed(r); if (ty.length) { ty.pop(); r.walls = ty; r.closed = false; reclose(r); } return all(); }
   if (a === "curve") { var tw = sel >= 0 ? r.walls[sel] : typed(r)[typed(r).length - 1];
     if (!tw || !tw.x || !tw.y || tw.q) { toast("Curve: first type a slanted wall with ↘ ↗ ↙ ↖", true); return; } tw.c = !tw.c; return all(); }
-  if (a === "new") { if (!r.walls.length) return; S.rooms.push(newRoom(S.rooms.length + 1)); S.cur = S.rooms.length - 1; sel = -1; kb = ""; pend = null; return all(); }
-  if (a === "add") { S.rooms.push(newRoom(S.rooms.length + 1)); S.cur = S.rooms.length - 1; sel = -1; kb = ""; pend = null; return all(); }
+  if (a === "new") { if (!r.walls.length) return; S.rooms.push(newRoom(S.rooms.length + 1)); S.cur = S.rooms.length - 1; sel = -1; kb = ""; pend = null; msel = -1; mmode = 0; mfirst = null; return all(); }
+  if (a === "add") { S.rooms.push(newRoom(S.rooms.length + 1)); S.cur = S.rooms.length - 1; sel = -1; kb = ""; pend = null; msel = -1; mmode = 0; mfirst = null; return all(); }
   if (a === "tab") { var i = +b.getAttribute("data-i");
     if (i === S.cur && confirm("Delete " + r.name + "?")) { S.rooms.splice(i, 1); if (!S.rooms.length) S.rooms.push(newRoom(1)); S.rooms.forEach(function(q, j){ q.name = "Room " + (j + 1); }); S.cur = Math.min(i, S.rooms.length - 1); }
-    else S.cur = i; sel = -1; kb = ""; pend = null; return all(); }
+    else S.cur = i; sel = -1; kb = ""; pend = null; msel = -1; mmode = 0; mfirst = null; return all(); }
   if (a === "sel") { var si = +b.getAttribute("data-i"); sel = sel === si ? -1 : si; kb = ""; pend = null; return all(); }
   if (a === "done") { sel = -1; kb = ""; return all(); }
   if (a === "del") { var ty2 = typed(r), at = ty2.indexOf(r.walls[sel]); if (at >= 0) { ty2.splice(at, 1); r.walls = ty2; reclose(r); } sel = -1; return all(); }
