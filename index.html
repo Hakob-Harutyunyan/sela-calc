@@ -100,7 +100,7 @@ a{color:var(--accent)}
   <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><span></span>
   <button class="ar" data-d="dl" aria-label="down left">↙</button><button class="ar" data-d="d" aria-label="down">↓</button><button class="ar" data-d="dr" aria-label="down right">↘</button>
   <button class="sm" data-k="c">Clear</button><button data-k="0">0</button><button data-k="b" aria-label="delete digit">⌫</button><span></span>
-  <button class="sm" data-a="undo">Undo</button><button class="sm" data-a="new" style="grid-column:span 2">New room</button>
+  <button class="sm" data-a="undo">Undo</button><button class="sm" data-a="curve" style="grid-column:span 2">⌒ Curve</button>
 </div>
 <div id="out"></div>
 
@@ -138,18 +138,29 @@ function room(){ return S.rooms[S.cur]; }
 /* ---------- walls ---------- */
 function dirOf(w){ return (w.y < 0 ? "u" : w.y > 0 ? "d" : "") + (w.x > 0 ? "r" : w.x < 0 ? "l" : ""); }
 function wlen(w){ return Math.hypot(w.x, w.y); }
-function wText(w, c){ var s = w.x && w.y ? Math.round(wlen(w)) + " (" + Math.abs(w.x) + "/" + Math.abs(w.y) + ")" : String(Math.abs(w.x || w.y)); return c ? s + " → " + (c.x && c.y ? Math.round(wlen(c)) : Math.abs(c.x || c.y)) : s; }
+function wNum(w){ return w.q && !w.solved ? "?" : w.c ? Math.abs(w.x) + "/" + Math.abs(w.y) : w.x && w.y ? String(Math.round(wlen(w))) : String(Math.abs(w.x || w.y)); }
+function wText(w){ return (w.c ? "⌒ " : "") + wNum(w) + (w.x && w.y && !w.c ? " (" + Math.abs(w.x) + "/" + Math.abs(w.y) + ")" : ""); }
 function endOf(ws){ var x = 0, y = 0; ws.forEach(function(w){ x += w.x; y += w.y; }); return [x, y]; }
 function typed(r){ return r.walls.filter(function(w){ return !w.auto; }); }
 /* Closing walls are worked out again after every change, so editing a typed wall only moves them. */
+/* A wall typed without a size ("?") is worked out on Close: one per direction (across, up-down). */
 function reclose(r){
-  r.walls = typed(r); var e = endOf(r.walls), dx = -e[0], dy = -e[1];
-  if (!r.closed || (!dx && !dy) || r.walls.length < 2) { if (r.walls.length >= 3 && !dx && !dy) r.closed = true; return; }
+  r.walls = typed(r); r.err = "";
+  var Q = r.walls.filter(function(w){ return w.q; }), has = {x:false, y:false};
+  Q.forEach(function(w){ w.solved = false; w.x = Math.sign(w.x) * 100; w.y = Math.sign(w.y) * 100; });
+  if (r.closed) ["x", "y"].forEach(function(ax){ var U = Q.filter(function(w){ return w[ax]; }); if (!U.length) return; has[ax] = true;
+    if (U.length > 1) { r.err = U.length + " walls going " + (ax === "x" ? "across" : "up-down") + " have no size. Type one of them."; return; }
+    var s = 0; r.walls.forEach(function(w){ if (w !== U[0]) s += w[ax]; }); var sg = Math.sign(U[0][ax]), L = -s * sg;
+    if (L >= 1) { U[0][ax] = sg * L; U[0].solved = true; } else r.err = "The ? wall going " + (ax === "x" ? "across" : "up-down") + " does not fit the other sizes. Check a number."; });
+  var e = endOf(r.walls), dx = has.x ? 0 : -e[0], dy = has.y ? 0 : -e[1];
+  if (!r.closed || (!dx && !dy) || r.walls.length < 2) { if (r.walls.length >= 3 && !dx && !dy && !Q.length) r.closed = true; return; }
   var last = r.walls[r.walls.length - 1], hx = {x:dx, y:0, auto:true}, vy = {x:0, y:dy, auto:true};
   if (!dx) r.walls.push(vy); else if (!dy) r.walls.push(hx);
   else if (last.x && !last.y) r.walls.push(vy, hx); else r.walls.push(hx, vy);
 }
-function closed(r){ var e = endOf(r.walls); return r.walls.length >= 3 && !e[0] && !e[1]; }
+function closed(r){ var e = endOf(r.walls); return r.walls.length >= 3 && !e[0] && !e[1] && !r.err && !r.walls.some(function(w){ return w.q && !w.solved; }); }
+/* A curved wall bulges outward from its straight line by a quarter ellipse. */
+function bulge(ws, cw){ var a = 0; ws.forEach(function(w, i){ if (w.c) a += Math.abs(cw[i].x * cw[i].y) * (Math.PI / 4 - 0.5); }); return a; }
 
 /* ---------- shrink ---------- */
 function rule(L){ var R = S.rules; return L < R[0][0] ? R[0] : L <= R[1][0] ? R[1] : R[2]; }
@@ -201,7 +212,7 @@ function calc(r){
   if (!closed(r)) return null; var ws = r.walls, X = axisOpts(ws, "x"), Y = axisOpts(ws, "y"); if (!X || !Y) return {bad:true};
   var cache = {};
   return {ws:ws, X:X.list, Y:Y.list, forced:X.I.forced || Y.I.forced, cut:cutWalls(ws, X.list[0], Y.list[0]), W:X.list[0].len, H:Y.list[0].len,
-    area:function(xo, yo){ var k = xo.t + "," + yo.t; if (!(k in cache)) cache[k] = area(pts(cutWalls(ws, xo, yo))); return cache[k]; }};
+    area:function(xo, yo){ var k = xo.t + "," + yo.t; if (!(k in cache)) { var cw = cutWalls(ws, xo, yo); cache[k] = area(pts(cw)) + bulge(ws, cw); } return cache[k]; }};
 }
 
 /* ---------- which piece: straight cuts, least trash; offcuts 50 cm or more go back to stock ---------- */
@@ -259,10 +270,14 @@ function drawRoom(){
   var vx = x0 - mx - (bw - (x1 - x0)) / 2, vy = y0 - my - (bh - (y1 - y0)) / 2;
   svg.setAttribute("viewBox", [vx, vy, vw * u, vh * u].join(" "));
   var h = "", isC = closed(r), poly = p.slice(0, isC ? -1 : p.length);
-  if (isC) h += '<path d="M' + poly.map(function(q){ return q.join(" "); }).join("L") + 'Z" fill="#ffd60a" fill-opacity=".07"/>';
   var sgn = 0; if (isC) { for (var i = 0; i < poly.length; i++) { var q = poly[(i + 1) % poly.length]; sgn += poly[i][0] * q[1] - q[0] * poly[i][1]; } } sgn = sgn < 0 ? -1 : 1;
-  ws.forEach(function(w, i){ var a = p[i], b = p[i + 1], on = i === sel;
-    h += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + (on ? "#ffd60a" : "#f3f4f6") + '" stroke-width="' + (on ? 4.5 : 3) * u + '" stroke-linecap="round"' + (w.auto ? ' stroke-dasharray="' + 7 * u + " " + 6 * u + '"' : "") + '/>'; });
+  var fill = "M0 0", lines = "";
+  ws.forEach(function(w, i){ var a = p[i], b = p[i + 1], on = i === sel, d = "M" + a.join(" ") + "L" + b.join(" ");
+    if (w.c) { var c1 = [b[0], a[1]], c2 = [a[0], b[1]], ox = sgn * (b[1] - a[1]), oy = -sgn * (b[0] - a[0]), mx2 = (a[0] + b[0]) / 2, my2 = (a[1] + b[1]) / 2,
+        c = (c1[0] - mx2) * ox + (c1[1] - my2) * oy > 0 ? c1 : c2, K = 0.5523;
+      d = "M" + a.join(" ") + "C" + [a[0] + K * (c[0] - a[0]), a[1] + K * (c[1] - a[1]), b[0] + K * (c[0] - b[0]), b[1] + K * (c[1] - b[1]), b[0], b[1]].join(" "); }
+    fill += d.slice(d.search(/[LC]/)); lines += '<path d="' + d + '" fill="none" stroke="' + (on ? "#ffd60a" : w.q && !w.solved ? "#8e939d" : "#f3f4f6") + '" stroke-width="' + (on ? 4.5 : 3) * u + '" stroke-linecap="round"' + (w.auto || (w.q && !w.solved) ? ' stroke-dasharray="' + 7 * u + " " + 6 * u + '"' : "") + '/>'; });
+  if (isC) h += '<path d="' + fill + 'Z" fill="#ffd60a" fill-opacity=".07"/>'; h += lines;
   h += '<circle cx="0" cy="0" r="' + 4.5 * u + '" fill="#ffd60a"/>';
   // labels: longest walls first, each at the nearest free spot outside the room
   var dots = [], boxes = [], order = ws.map(function(w, i){ return i; }).sort(function(a, b){ return wlen(ws[b]) - wlen(ws[a]); });
@@ -274,7 +289,7 @@ function drawRoom(){
   var lab = "";
   order.forEach(function(i){ var w = ws[i], a = p[i], b = p[i + 1], L = wlen(w) || 1, dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, nx = -dy * sgn, ny = dx * sgn;
     if (!isC) { nx = dy; ny = -dx; }
-    var t1 = wText(w), t2 = cut ? (cut[i].x && cut[i].y ? Math.round(wlen(cut[i])) : Math.abs(cut[i].x || cut[i].y)) : "", txt = t2 !== "" ? t1.split(" (")[0] + " → " + t2 : t1;
+    var t1 = wNum(w), t2 = cut ? (w.c ? Math.abs(cut[i].x) + "/" + Math.abs(cut[i].y) : cut[i].x && cut[i].y ? Math.round(wlen(cut[i])) : Math.abs(cut[i].x || cut[i].y)) : "", txt = t2 !== "" ? t1 + " → " + t2 : t1;
     var tw = txt.length * fs * 0.56, th = fs * 1.1, mxp = (a[0] + b[0]) / 2, myp = (a[1] + b[1]) / 2, got = null;
     for (var d = 0; d < 400 && !got; d += 4) for (var al = 0; al < 5 && !got; al++) { var sh = [0, 1, -1, 2, -2][al] * d * 0.7;
       for (var sg = 1; sg >= -1 && !got; sg -= 2) { if (sg < 0 && d === 0) continue; var off = 8 * u + d * u + Math.abs(nx) * tw / 2 + Math.abs(ny) * th / 2;
@@ -282,9 +297,9 @@ function drawRoom(){
     if (!got) got = [mxp + nx * 14 * u, myp + ny * 14 * u, false];
     boxes.push([got[0] - tw / 2 - 3 * u, got[1] - th / 2 - 3 * u, got[0] + tw / 2 + 3 * u, got[1] + th / 2 + 3 * u]);
     if (got[2]) lab += '<line x1="' + mxp + '" y1="' + myp + '" x2="' + got[0] + '" y2="' + got[1] + '" stroke="#8e939d" stroke-width="' + u + '"/>';
-    var col = i === sel ? "#ffd60a" : w.auto ? "#8e939d" : "#f3f4f6";
+    var col = i === sel ? "#ffd60a" : w.auto || w.q ? "#8e939d" : "#f3f4f6";
     lab += '<text x="' + got[0] + '" y="' + (got[1] + fs * 0.36) + '" text-anchor="middle" font-size="' + fs + '" stroke-width="' + 4 * u + '" fill="' + col + '">' +
-      (t2 !== "" ? esc(t1.split(" (")[0]) + ' <tspan fill="#ffd60a">→ ' + t2 + '</tspan>' : esc(t1)) + '</text>'; });
+      (t2 !== "" ? esc(t1) + ' <tspan fill="#ffd60a">→ ' + t2 + '</tspan>' : esc(t1)) + '</text>'; });
   ws.forEach(function(w, i){ var a = p[i], b = p[i + 1]; h += '<line data-w="' + i + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="transparent" stroke-width="' + 26 * u + '"/>'; });
   svg.innerHTML = h + lab;
 }
@@ -308,13 +323,14 @@ function renderStatus(){
   if (pend) h = '<span><b>' + ARW[pend.d] + ' ' + pend.x + '</b> across. Now type the ' + (D[pend.d][1] < 0 ? "up" : "down") + ' size and tap ' + ARW[pend.d] + ' again.</span><span class="act"><button class="sbtn" data-a="cancelpend">Cancel</button></span>';
   else if (sel >= 0) h = '<span>Wall <b>' + wText(r.walls[sel]) + '</b>: type a new size and tap its arrow.</span><span class="act"><button class="sbtn" data-a="del">Delete</button><button class="sbtn y" data-a="done">Done</button></span>';
   else if (!ty.length) h = "";
+  else if (r.err) { h = r.err; warn = true; }
   else if (closed(r)) { var au = r.walls.filter(function(w){ return w.auto; });
     if (au.length) { var small = au.some(function(w){ return wlen(w) < 25; }) && ty.length >= 4; warn = small;
       h = small ? 'Your sizes miss by ' + au.map(function(w){ return Math.round(wlen(w)) + " cm " + (w.x ? "across" : "up-down"); }).join(" and ") + '. Check a number.' : '<b>Closed.</b> Added ' + au.map(function(w){ return ARW[dirOf(w)] + Math.round(wlen(w)); }).join(" "); }
     else h = '<b>Closed.</b>'; var CC = calc(r); if (CC && !CC.bad && !warn) h += ' <span>Cut <b>' + CC.W + ' × ' + CC.H + '</b></span>'; }
-  else h = 'Next wall, or <b>Close</b> to finish. ' + (e[0] || e[1] ? '<span>Open by ' + [e[0] ? Math.abs(e[0]) + " across" : "", e[1] ? Math.abs(e[1]) + " up-down" : ""].filter(Boolean).join(", ") + '.</span>' : "");
+  else h = (ty.some(function(w){ return w.q; }) ? 'Walls with <b>?</b> are worked out on Close. ' : 'Next wall, or <b>Close</b> to finish. ') + (!ty.some(function(w){ return w.q; }) && (e[0] || e[1]) ? '<span>Open by ' + [e[0] ? Math.abs(e[0]) + " across" : "", e[1] ? Math.abs(e[1]) + " up-down" : ""].filter(Boolean).join(", ") + '.</span>' : "");
   el.className = "status" + (warn ? " warn" : ""); el.innerHTML = h;
-  document.getElementById("chips").innerHTML = r.walls.map(function(w, i){ return '<button class="chip' + (w.auto ? " auto" : "") + '" data-a="sel" data-i="' + i + '" aria-pressed="' + (i === sel) + '">' + ARW[dirOf(w)] + " " + wText(w) + '</button>'; }).join("");
+  document.getElementById("chips").innerHTML = r.walls.map(function(w, i){ return '<button class="chip' + (w.auto || (w.q && !w.solved) ? " auto" : "") + '" data-a="sel" data-i="' + i + '" aria-pressed="' + (i === sel) + '">' + ARW[dirOf(w)] + " " + (w.q && w.solved ? "= " : "") + wText(w) + '</button>'; }).join("");
   var n = document.getElementById("num"); n.textContent = kb || "0"; n.className = "n" + (kb ? "" : " ph");
   document.querySelectorAll(".pad .ar").forEach(function(b){ b.classList.toggle("on", !!pend && b.getAttribute("data-d") === pend.d); });
 }
@@ -323,7 +339,7 @@ function renderOut(){
   var r = room(), C = calc(r), out = document.getElementById("out"), h = "";
   if (!C) { out.innerHTML = ""; return; }
   if (C.bad) { out.innerHTML = '<div class="card warnt">These sizes cannot be shrunk with every wall smaller. Check the numbers.</div>'; return; }
-  h += '<div class="card"><h2>Cut size</h2><div class="big">' + C.W + ' × ' + C.H + '</div><div class="sub">Room ' + Math.round(area(pts(r.walls)) / 1e4 * 100) / 100 + ' m² · film ' + m2(C.area(C.X[0], C.Y[0])) + (C.forced ? ' · <span class="warnt">shrunk outside the usual limits</span>' : "") + '</div></div>';
+  h += '<div class="card"><h2>Cut size</h2><div class="big">' + C.W + ' × ' + C.H + '</div><div class="sub">Room ' + Math.round((area(pts(r.walls)) + bulge(r.walls, r.walls)) / 1e4 * 100) / 100 + ' m² · film ' + m2(C.area(C.X[0], C.Y[0])) + (C.forced ? ' · <span class="warnt">shrunk outside the usual limits</span>' : "") + '</div></div>';
   var plansOk = false, all = S.rooms.map(function(q){ return {r:q, C:calc(q)}; }).filter(function(o){ return o.C && !o.C.bad; });
   h += '<div class="card"><h2>Cut from</h2>';
   if (!S.stock.length) h += '<p class="note">No leftover pieces yet.</p><button class="sbtn y" data-a="stock">Add my pieces</button>';
@@ -373,7 +389,8 @@ function arrow(d){
   var r = room(), v = +kb, dg = D[d][0] && D[d][1];
   if (dg) { if (!pend || pend.d !== d) { if (!(v > 1)) return; pend = {d:d, x:v}; kb = ""; return all(); }
     if (!(v > 1)) return; var w = {x:D[d][0] * pend.x, y:D[d][1] * v}; pend = null; kb = ""; return put(w); }
-  pend = null; if (!(v > 1)) { if (sel >= 0) { var o = r.walls[sel], L = Math.round(wlen(o)); if (!o.x || !o.y) return put({x:D[d][0] * L, y:D[d][1] * L}); } return; }
+  pend = null; if (!(v > 1)) { if (sel >= 0) { var o = r.walls[sel], L = Math.round(wlen(o)); if (!o.x || !o.y) return put(o.q ? {x:D[d][0] * 100, y:D[d][1] * 100, q:true} : {x:D[d][0] * L, y:D[d][1] * L}); return; }
+    return put({x:D[d][0] * 100, y:D[d][1] * 100, q:true}); }
   kb = ""; put({x:D[d][0] * v, y:D[d][1] * v});
 }
 function put(w){
@@ -390,6 +407,8 @@ function hit(e){
   if (b.hasAttribute("data-w")) { var wi = +b.getAttribute("data-w"); sel = sel === wi ? -1 : wi; kb = ""; return all(); }
   if (a === "close") { if (pend) return; if (kb) return; if (typed(r).length >= 2) { r.closed = true; reclose(r); } return all(); }
   if (a === "undo") { pend = null; sel = -1; var ty = typed(r); if (ty.length) { ty.pop(); r.walls = ty; r.closed = false; reclose(r); } return all(); }
+  if (a === "curve") { var tw = sel >= 0 ? r.walls[sel] : typed(r)[typed(r).length - 1];
+    if (!tw || !tw.x || !tw.y || tw.q) { toast("Curve: first type a slanted wall with ↘ ↗ ↙ ↖", true); return; } tw.c = !tw.c; return all(); }
   if (a === "new") { if (!r.walls.length) return; S.rooms.push(newRoom(S.rooms.length + 1)); S.cur = S.rooms.length - 1; sel = -1; kb = ""; pend = null; return all(); }
   if (a === "add") { S.rooms.push(newRoom(S.rooms.length + 1)); S.cur = S.rooms.length - 1; sel = -1; kb = ""; pend = null; return all(); }
   if (a === "tab") { var i = +b.getAttribute("data-i");
@@ -408,7 +427,7 @@ function hit(e){
     toast("Removed " + pc.w + "×" + pc.h + (P.offs.length ? ", added " + P.offs.map(function(f){ return f.w + "×" + f.h; }).join(", ") : "")); return all(); }
   if (a === "undocut") { if (lastCut) { S.stock = JSON.parse(lastCut); lastCut = null; } document.getElementById("toast").classList.remove("on"); return all(); }
 }
-function toast(t){ var el = document.getElementById("toast"); document.getElementById("toasttx").textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove("on"); }, 8000); }
+function toast(t, plain){ var el = document.getElementById("toast"); document.getElementById("toasttx").textContent = t; el.querySelector("button").style.display = plain ? "none" : ""; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove("on"); }, 8000); }
 document.addEventListener("click", hit);
 document.addEventListener("keydown", function(e){
   if (document.getElementById("sheet").classList.contains("on") || e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
