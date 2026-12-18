@@ -219,7 +219,7 @@ var T = {
   startHint:"Pick a shape, or draw the room on the grid: drag for walls, tap for single corners.",moreHint:"Draw the next walls with your finger, or tap where the next corner is. Tapping works for any edge: short, slanted or curved in small steps. Pinch to zoom. Finish on the green ring or tap Close room.",undo:"Undo",askNote2:"Type the sizes you know, in any order. Tap a wall to jump to it. The rest is worked out.",askDiag:"The diagonal walls can't connect with these sizes. Check the numbers.",cutCorner:"Corner {c}: cut it, cm along each wall",cutCornerBtn:"Cut corner",askSides:"These sides don't match: {a} cm one way, {b} cm back. Tap the wrong wall and fix it.",askWall:"Wall {w} · {i} of {n}",next:"Next",back:"Back",askErr:"These sizes don't close the room. Check the numbers.",askNote:"The last two walls are worked out for you.",drawHint:"Drag anywhere to pull out the next wall, then type its length. Two fingers move and zoom.",
   editHint:"Each wall shows real → cut size. Tap a wall to change it.",
   split:"Split in 2",notch:"Notch",notchHint:"Start on a wall and drag into the room to cut a step or corridor out of it. Drag outward to add one. The room stays one ceiling. Then tap a new wall to type its exact size.",cutHint:"Makes two separate ceilings. Drag from one wall to the opposite wall to split this room in two. With 90° on the cut is straight. Turn 90° off to cut at any angle, for example to make a triangle.",cutLbl:"cut {l} cm · {a} cm from {c}",
-  closeShape:"Close room",rectQuick:"Or type a rectangle, cm",create:"Create",lastWall:"Wall {w}",setLen:"Set length",scaleAll:"Scale drawing",addCorner:"Add corner",
+  closeShape:"Close room",rectQuick:"Or type a rectangle, cm",create:"Create",lastWall:"Wall {w}",setLen:"Set length",pairHint:"Wall {w} changes by the same amount, so the room stays closed. Nothing else moves.",scaleAll:"Scale drawing",addCorner:"Add corner",
   scaleNote:"Scale drawing: after tracing a photo, type one wall's real length and tap it once.",corner:"Corner {c}",delCorner:"Delete corner",angles:"90°",photo:"Add blueprint photo to trace",removePhoto:"Remove photo",
   auto:"Shrink",keep:"Keep full",kept:"kept",short:"short",less:"less",unbal:"Opposite sides can't match. Set one of the kept walls back to Shrink.",
   orderT:"Order, roll × length",blueprint:"Room size",area:"Ceiling area",perim:"Perimeter",film:"Film",stretch:"Stretch",offcut:"Offcut strip",waste:"Waste",cost:"Cost",cheapest:"cheapest",rollAcross:"roll covers the {d} cm side",
@@ -232,7 +232,7 @@ var T = {
   startHint:"Ընտրեք ձևը կամ մատով նկարեք սենյակը ցանցի վրա։",moreHint:"Նկարեք հաջորդ պատերը մատով կամ սեղմեք այնտեղ, որտեղ հաջորդ անկյունն է։ Սեղմելով կարելի է դնել ցանկացած եզր՝ կարճ, թեք կամ կոր՝ փոքր քայլերով։ Երկու մատով մեծացրեք։ Ավարտեք կանաչ օղակի վրա կամ սեղմեք «Փակել սենյակը»։",askNote2:"Գրեք ձեր իմացած չափերը՝ ցանկացած հերթով։ Սեղմեք պատին՝ դրան անցնելու համար։ Մնացածը ծրագիրը կհաշվի։",askDiag:"Թեք պատերը այս չափերով չեն միանում։ Ստուգեք թվերը։",cutCorner:"Անկյուն {c}՝ կտրել, սմ ամեն պատի վրա",cutCornerBtn:"Կտրել անկյունը",askSides:"Կողմերը չեն համընկնում՝ մի կողմը {a} սմ, հակառակը՝ {b} սմ։ Սեղմեք սխալ պատին և ուղղեք։",askWall:"Պատ {w} · {i}/{n}",next:"Հաջորդը",back:"Հետ",askErr:"Այս չափերով սենյակը չի փակվում։ Ստուգեք թվերը։",askNote:"Վերջին երկու պատը ծրագիրը կհաշվի ինքը։",drawHint:"Քաշեք ցանկացած տեղից՝ հաջորդ պատը գծելու համար, հետո գրեք երկարությունը։ Երկու մատով՝ շարժել և մեծացնել։",
   editHint:"Ամեն պատի վրա՝ իրական → կտրվածք։ Սեղմեք պատին՝ չափը փոխելու համար։",
   split:"Բաժանել 2-ի",notch:"Խորշ",notchHint:"Սկսեք պատից և քաշեք դեպի ներս՝ խորշ կամ միջանցքի տեղ կտրելու համար։ Դեպի դուրս քաշելով՝ ավելացնում եք։ Առաստաղը մնում է մեկ կտոր։ Հետո սեղմեք նոր պատին՝ ճշգրիտ չափը գրելու համար։",cutHint:"Ստացվում է երկու առանձին առաստաղ։ Քաշեք մի պատից դիմացի պատը՝ սենյակը երկու մասի բաժանելու համար։ 90°-ով կտրվածքը ուղիղ է։ Անջատեք 90°-ը՝ ցանկացած անկյան տակ կտրելու համար, օրինակ՝ եռանկյուն ստանալու։",cutLbl:"կտրվածք {l} սմ · {a} սմ {c}-ից",
-  undo:"Հետ",closeShape:"Փակել սենյակը",rectQuick:"Կամ գրեք ուղղանկյուն, սմ",create:"Ստեղծել",lastWall:"Պատ {w}",setLen:"Փոխել երկարությունը",scaleAll:"Մասշտաբել գծագիրը",addCorner:"Ավելացնել անկյուն",
+  undo:"Հետ",closeShape:"Փակել սենյակը",rectQuick:"Կամ գրեք ուղղանկյուն, սմ",create:"Ստեղծել",lastWall:"Պատ {w}",setLen:"Փոխել երկարությունը",pairHint:"Պատ {w}-ը փոխվում է նույն չափով, որ սենյակը մնա փակ։ Մնացածը չի շարժվում։",scaleAll:"Մասշտաբել գծագիրը",addCorner:"Ավելացնել անկյուն",
   scaleNote:"Մասշտաբել գծագիրը. նկարից գծելուց հետո գրեք մեկ պատի իրական երկարությունը և սեղմեք մեկ անգամ։",corner:"Անկյուն {c}",delCorner:"Ջնջել անկյունը",angles:"90°",photo:"Ավելացնել գծագրի նկար",removePhoto:"Հեռացնել նկարը",
   auto:"Կրճատել",keep:"Չկրճատել",kept:"չի կրճատվում",short:"կարճ",less:"քիչ",unbal:"Հակառակ կողմերը չեն համընկնում։ Չկրճատվող պատերից մեկը դարձրեք «Կրճատել»։",
   orderT:"Պատվեր, ռուլոն × երկարություն",blueprint:"Սենյակի չափ",area:"Առաստաղի մակերես",perim:"Պարագիծ",film:"Թաղանթ",stretch:"Ձգում",offcut:"Մնացորդի շերտ",waste:"Թափոն",cost:"Արժեք",cheapest:"ամենաէժան",rollAcross:"ռուլոնը ծածկում է {d} սմ կողմը",
@@ -609,9 +609,15 @@ function askApply(r){
       for (var j = 0; j < n; j++) { var q = Math.round((a.dirs[j] - b) / (Math.PI / 2)); if (((q % 2) + 2) % 2 !== g) continue;
         var s2 = Math.round(g ? Math.sin(a.dirs[j] - b) : Math.cos(a.dirs[j] - b)); idx.push(j); sg[j] = s2;
         if (a.vals[j] > 0) { L[j] = a.vals[j]; sum += s2 * a.vals[j]; if (s2 > 0) pS += a.vals[j]; else nS += a.vals[j]; } else unk.push(j); }
-      var fb = function(){ idx.forEach(function(j){ L[j] = a.sk[j] * k; }); };
-      if (!unk.length) { if (Math.abs(sum) > 0.5) { err = t("askSides", {a:fmt(pS), b:fmt(nS)}); fb(); } return; }
-      var last = unk[unk.length - 1]; unk.slice(0, -1).forEach(function(j){ L[j] = a.sk[j] * k; sum += sg[j] * L[j]; });
+      var nT = idx.length - unk.length, kA = nT ? k : 1, Su = 0;
+      unk.forEach(function(j){ Su += sg[j] * a.sk[j]; });
+      var fb = function(){ unk.forEach(function(j){ L[j] = a.sk[j] * kA; }); };      // typed walls are never touched
+      if (!unk.length) { if (Math.abs(sum) > 0.5) { err = t("askSides", {a:fmt(pS), b:fmt(nS)}); } return; }
+      if (nT && unk.length > 1) {      // several walls still open: they share the rest in the same proportion
+        var c = -sum / Su; done = false;
+        if (Su && c > 0.15 && c < 6) unk.forEach(function(j){ L[j] = a.sk[j] * c; }); else fb();
+        return; }
+      var last = unk[unk.length - 1]; unk.slice(0, -1).forEach(function(j){ L[j] = a.sk[j] * kA; sum += sg[j] * L[j]; });
       L[last] = -sg[last] * sum;
       if (unk.length === 1) { der[last] = true; if (!(L[last] > 1)) { err = t("askSides", {a:fmt(pS), b:fmt(nS)}); der[last] = false; fb(); } }
       else { done = false; if (!(L[last] > 5)) fb(); }
@@ -933,6 +939,7 @@ function renderCtx(){
   } else if (sel && sel.t === "w" && sel.i < n) {
     var m = r.modes[sel.i] || "auto";
     h += padHtml(t("lastWall", {w:wallName(r, sel.i)}), o.lens[sel.i])
+      + (n > 3 ? '<p class="note">'+t("pairHint", {w:wallName(r, (sel.i + 2) % n)})+'</p>' : '')
       + '<div class="row"><button type="button" class="btn grow" data-act="setlen">'+t("setLen")+'</button><button type="button" class="btn quiet grow" data-act="scaleall">'+t("scaleAll")+'</button></div>'
       + '<div class="row"><div class="seg full grow"><button type="button" data-act="mode" data-v="auto" aria-pressed="'+(m === "auto")+'">'+t("auto")+'</button><button type="button" data-act="mode" data-v="keep" aria-pressed="'+(m === "keep")+'">'+t("keep")+'</button></div><button type="button" class="btn quiet" data-act="addcorner">'+t("addCorner")+'</button></div>'
       + '<p class="note">'+t("scaleNote")+'</p>';
