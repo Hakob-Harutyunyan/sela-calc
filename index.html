@@ -34,7 +34,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 .pill{flex:none;padding:8px 12px;border-radius:999px;background:var(--key);font-weight:600;font-size:14px}
 .picw{position:relative}
 .picw .zoom{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:10px;background:var(--key2);font-size:20px;color:var(--text)}
-body.big #pic{height:calc(100vh - 330px);min-height:300px}
+body.zoomed #pic{height:calc(100vh - 240px);min-height:300px}
 #pic{display:block;width:100%;height:300px;background:var(--card);touch-action:manipulation}
 #pic text{font-family:var(--font);font-weight:700;paint-order:stroke;stroke:var(--card);stroke-linejoin:round}
 .status{padding:10px 14px;min-height:44px;font-size:15px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -447,7 +447,7 @@ function hit(e){
   if (b.hasAttribute("data-w")) { msel = -1; ins = false; var wi = +b.getAttribute("data-w"); sel = sel === wi ? -1 : wi; kb = ""; return all(); }
   if (a === "close") { if (pend) return; if (kb) return; if (typed(r).length >= 2) { snap(); r.closed = true; reclose(r); } return all(); }
   if (a === "undo") { pend = null; sel = -1; ins = false; msel = -1; if (!HIST.length) return toast("Nothing to undo", true); var hs = JSON.parse(HIST.pop()); if (S.rooms[hs.cur]) { S.rooms[hs.cur] = hs.room; S.cur = hs.cur; } return all(); }
-  if (a === "zoom") { document.body.classList.toggle("big"); return drawRoom(); }
+  if (a === "zoom") { document.body.classList.toggle("zoomed"); return drawRoom(); }
   if (a === "ins") { ins = true; kb = ""; return all(); }
   if (a === "noins") { ins = false; return all(); }
   if (a === "eq45" || a === "len45") { if (!pend) return; var dd = pend.d, n45 = a === "eq45" ? pend.x : Math.round(pend.x / Math.SQRT2); pend = null; kb = ""; return put({x:D[dd][0] * n45, y:D[dd][1] * n45}); }
