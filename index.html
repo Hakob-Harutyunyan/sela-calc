@@ -32,6 +32,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 .tabs button[aria-pressed=true]{color:var(--text);border-bottom-color:var(--accent)}
 .tabs .plus{color:var(--accent)}
 .pill{flex:none;padding:8px 12px;border-radius:999px;background:var(--key);font-weight:600;font-size:14px}
+.picw{position:relative}
+.picw .zoom{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:10px;background:var(--key2);font-size:20px;color:var(--text)}
+body.big #pic{height:calc(100vh - 330px);min-height:300px}
 #pic{display:block;width:100%;height:300px;background:var(--card);touch-action:manipulation}
 #pic text{font-family:var(--font);font-weight:700;paint-order:stroke;stroke:var(--card);stroke-linejoin:round}
 .status{padding:10px 14px;min-height:44px;font-size:15px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -88,7 +91,7 @@ a{color:var(--accent)}
 </head>
 <body>
 <div class="top"><div class="tabs" id="tabs"></div><button class="pill" data-a="stock" id="stockbtn">Stock</button></div>
-<svg id="pic" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="picw"><svg id="pic" xmlns="http://www.w3.org/2000/svg"></svg><button class="zoom" data-a="zoom" aria-label="Bigger drawing">⤢</button></div>
 <div class="status" id="status"></div>
 <div class="chips" id="chips"></div>
 <div class="entry"><span class="n" id="num"></span><span class="u">cm</span></div>
@@ -122,7 +125,7 @@ a{color:var(--accent)}
 var KEY = "sela-simple-v1", KEEP = 50, ROLLS = [150,180,200,220,240,260,270,300,320,340,360,400,450,500,550,580,600];
 var D = {r:[1,0], l:[-1,0], u:[0,-1], d:[0,1], ur:[1,-1], dr:[1,1], dl:[-1,1], ul:[-1,-1]};
 var ARW = {r:"→", l:"←", u:"↑", d:"↓", ur:"↗", dr:"↘", dl:"↙", ul:"↖"};
-var S = load(), kb = "", sel = -1, pend = null, lastCut = null, mmode = 0, mfirst = null, msel = -1, GEO = null;
+var S = load(), kb = "", sel = -1, pend = null, lastCut = null, HIST = [], ins = false, mmode = 0, mfirst = null, msel = -1, GEO = null;
 
 /* ---------- saved data ---------- */
 function load(){
@@ -303,7 +306,7 @@ function drawRoom(){
     for (var k = 0; k < dots.length; k++) if (dots[k][0] > X0 && dots[k][0] < X1 && dots[k][1] > Y0 && dots[k][1] < Y1) return false;
     return !boxes.some(function(b){ return X0 < b[2] && b[0] < X1 && Y0 < b[3] && b[1] < Y1; }); }
   var lab = "";
-  order.forEach(function(i){ var w = ws[i], a = p[i], b = p[i + 1], L = wlen(w) || 1, dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, nx = -dy * sgn, ny = dx * sgn;
+  order.forEach(function(i){ var w = ws[i], a = p[i], b = p[i + 1], L = wlen(w) || 1, dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, nx = dy * sgn, ny = -dx * sgn;
     if (!isC) { nx = dy; ny = -dx; }
     var t1 = wNum(w), t2 = cut ? (w.c ? Math.abs(cut[i].x) + "/" + Math.abs(cut[i].y) : cut[i].x && cut[i].y ? Math.round(wlen(cut[i])) : Math.abs(cut[i].x || cut[i].y)) : "", txt = t2 !== "" ? t1 + " → " + t2 : t1;
     var tw = txt.length * fs * 0.56, th = fs * 1.1, mxp = (a[0] + b[0]) / 2, myp = (a[1] + b[1]) / 2, got = null;
@@ -343,11 +346,12 @@ function renderTop(){
 }
 function renderStatus(){
   var r = room(), el = document.getElementById("status"), h = "", warn = false, ty = typed(r), e = endOf(ty);
-  if (pend) h = '<span><b>' + ARW[pend.d] + ' ' + pend.x + '</b> across. Now type the ' + (D[pend.d][1] < 0 ? "up" : "down") + ' size and tap ' + ARW[pend.d] + ' again.</span><span class="act"><button class="sbtn" data-a="cancelpend">Cancel</button></span>';
+  if (pend) h = '<span><b>' + ARW[pend.d] + ' ' + pend.x + '</b> across. Now type the ' + (D[pend.d][1] < 0 ? "up" : "down") + ' size and tap ' + ARW[pend.d] + ' again.</span><span class="act"><button class="sbtn" data-a="eq45">45°: same ' + pend.x + '</button><button class="sbtn" data-a="len45">' + pend.x + ' is the slant</button><button class="sbtn" data-a="cancelpend">Cancel</button></span>';
   else if (mmode) h = '<span>' + (mfirst ? 'Now tap the edge (or corner) it goes to.' : 'Tap the point to measure from: a corner or a spot on a wall.') + '</span><span class="act"><button class="sbtn" data-a="mcancel">Cancel</button></span>';
   else if (msel >= 0 && r.meas && r.meas[msel]) { var mv = measVals(r, r.meas[msel], calc(r));
     h = '<span>Measure <b>' + Math.round(mv.L) + (mv.c ? ' → ' + Math.round(mv.c) : '') + '</b>. If the blueprint gives this length, type it.</span><span class="act"><button class="sbtn" data-a="mdel">Delete</button><button class="sbtn y" data-a="mdone">Done</button></span>'; }
-  else if (sel >= 0) h = '<span>Wall <b>' + wText(r.walls[sel]) + '</b>: type a new size and tap its arrow.</span><span class="act"><button class="sbtn" data-a="del">Delete</button><button class="sbtn y" data-a="done">Done</button></span>';
+  else if (sel >= 0 && ins) h = '<span>New wall after <b>' + ARW[dirOf(r.walls[sel])] + ' ' + wText(r.walls[sel]) + '</b>: type its size and tap its arrow.</span><span class="act"><button class="sbtn" data-a="noins">Cancel</button></span>';
+  else if (sel >= 0) h = '<span>Wall <b>' + ARW[dirOf(r.walls[sel])] + ' ' + wText(r.walls[sel]) + '</b>: type a new size and tap its arrow.</span><span class="act"><button class="sbtn" data-a="ins">Add wall after</button><button class="sbtn" data-a="del">Delete</button><button class="sbtn y" data-a="done">Done</button></span>';
   else if (!ty.length) h = "";
   else if (r.err) { h = r.err; warn = true; }
   else if (closed(r)) { var au = r.walls.filter(function(w){ return w.auto; });
@@ -411,6 +415,7 @@ function newRoll(C){
 function all(){ renderTop(); drawRoom(); renderStatus(); renderOut(); save(); }
 
 /* ---------- input ---------- */
+function snap(){ HIST.push(JSON.stringify({cur:S.cur, room:room()})); if (HIST.length > 80) HIST.shift(); }
 function digit(k){ if (k === "c") kb = ""; else if (k === "b") kb = kb.slice(0, -1); else if (kb.length < 4) kb = (kb + k).replace(/^0+/, ""); renderStatus(); }
 function arrow(d){
   var r = room(), v = +kb, dg = D[d][0] && D[d][1];
@@ -421,14 +426,15 @@ function arrow(d){
   kb = ""; put({x:D[d][0] * v, y:D[d][1] * v});
 }
 function put(w){
-  var r = room();
-  if (sel >= 0) { var ty = typed(r), at = ty.indexOf(r.walls[sel]); if (at < 0) { r.closed = false; r.walls = ty.concat(w); } else { ty[at] = w; r.walls = ty; } sel = -1; }
+  var r = room(); snap();
+  if (sel >= 0 && ins) { var t0 = typed(r), k0 = t0.indexOf(r.walls[sel]); if (k0 < 0) k0 = t0.length - 1; t0.splice(k0 + 1, 0, w); r.walls = t0; sel = -1; ins = false; }
+  else if (sel >= 0) { var ty = typed(r), at = ty.indexOf(r.walls[sel]); if (at < 0) { r.closed = false; r.walls = ty.concat(w); } else { ty[at] = w; r.walls = ty; } sel = -1; }
   else { if (r.closed) { r.walls = typed(r); r.closed = false; } r.walls.push(w); }
   reclose(r); all();
 }
 function hit(e){
   if (mmode && e.target.closest("#pic")) { var svg = document.getElementById("pic"), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; var sp = pt.matrixTransform(svg.getScreenCTM().inverse()), q = locate(sp.x, sp.y, mfirst); if (!q) return;
-    delete q.d; if (!mfirst) { mfirst = q; return all(); } var rr = room(); rr.meas = rr.meas || []; rr.meas.push({a:mfirst, b:q}); mfirst = null; mmode = 0; msel = rr.meas.length - 1; kb = ""; return all(); }
+    delete q.d; if (!mfirst) { mfirst = q; return all(); } snap(); var rr = room(); rr.meas = rr.meas || []; rr.meas.push({a:mfirst, b:q}); mfirst = null; mmode = 0; msel = rr.meas.length - 1; kb = ""; return all(); }
   var b = e.target.closest("[data-k],[data-d],[data-a],[data-w],[data-m]"); if (!b) return;
   var r = room(), a = b.getAttribute("data-a");
   if (b.hasAttribute("data-k")) return digit(b.getAttribute("data-k"));
@@ -436,21 +442,25 @@ function hit(e){
   if (b.hasAttribute("data-m")) { var mj = +b.getAttribute("data-m"); msel = msel === mj ? -1 : mj; sel = -1; kb = ""; return all(); }
   if (a === "measure") { mmode = 1; mfirst = null; sel = -1; msel = -1; return all(); }
   if (a === "mcancel") { mmode = 0; mfirst = null; return all(); }
-  if (a === "mdone") { if (msel >= 0 && r.meas[msel] && +kb > 0) r.meas[msel].given = +kb; kb = ""; msel = -1; return all(); }
-  if (a === "mdel") { if (msel >= 0) r.meas.splice(msel, 1); msel = -1; kb = ""; return all(); }
-  if (b.hasAttribute("data-w")) { msel = -1; var wi = +b.getAttribute("data-w"); sel = sel === wi ? -1 : wi; kb = ""; return all(); }
-  if (a === "close") { if (pend) return; if (kb) return; if (typed(r).length >= 2) { r.closed = true; reclose(r); } return all(); }
-  if (a === "undo") { pend = null; sel = -1; var ty = typed(r); if (ty.length) { ty.pop(); r.walls = ty; r.closed = false; reclose(r); } return all(); }
+  if (a === "mdone") { if (+kb > 0) snap(); if (msel >= 0 && r.meas[msel] && +kb > 0) r.meas[msel].given = +kb; kb = ""; msel = -1; return all(); }
+  if (a === "mdel") { snap(); r = room(); if (msel >= 0) r.meas.splice(msel, 1); msel = -1; kb = ""; return all(); }
+  if (b.hasAttribute("data-w")) { msel = -1; ins = false; var wi = +b.getAttribute("data-w"); sel = sel === wi ? -1 : wi; kb = ""; return all(); }
+  if (a === "close") { if (pend) return; if (kb) return; if (typed(r).length >= 2) { snap(); r.closed = true; reclose(r); } return all(); }
+  if (a === "undo") { pend = null; sel = -1; ins = false; msel = -1; if (!HIST.length) return toast("Nothing to undo", true); var hs = JSON.parse(HIST.pop()); if (S.rooms[hs.cur]) { S.rooms[hs.cur] = hs.room; S.cur = hs.cur; } return all(); }
+  if (a === "zoom") { document.body.classList.toggle("big"); return drawRoom(); }
+  if (a === "ins") { ins = true; kb = ""; return all(); }
+  if (a === "noins") { ins = false; return all(); }
+  if (a === "eq45" || a === "len45") { if (!pend) return; var dd = pend.d, n45 = a === "eq45" ? pend.x : Math.round(pend.x / Math.SQRT2); pend = null; kb = ""; return put({x:D[dd][0] * n45, y:D[dd][1] * n45}); }
   if (a === "curve") { var tw = sel >= 0 ? r.walls[sel] : typed(r)[typed(r).length - 1];
-    if (!tw || !tw.x || !tw.y || tw.q) { toast("Curve: first type a slanted wall with ↘ ↗ ↙ ↖", true); return; } tw.c = !tw.c; return all(); }
+    if (!tw || !tw.x || !tw.y || tw.q) { toast("Curve: first type a slanted wall with ↘ ↗ ↙ ↖", true); return; } snap(); tw = sel >= 0 ? room().walls[sel] : typed(room())[typed(room()).length - 1]; tw.c = !tw.c; return all(); }
   if (a === "new") { if (!r.walls.length) return; S.rooms.push(newRoom(S.rooms.length + 1)); S.cur = S.rooms.length - 1; sel = -1; kb = ""; pend = null; msel = -1; mmode = 0; mfirst = null; return all(); }
   if (a === "add") { S.rooms.push(newRoom(S.rooms.length + 1)); S.cur = S.rooms.length - 1; sel = -1; kb = ""; pend = null; msel = -1; mmode = 0; mfirst = null; return all(); }
   if (a === "tab") { var i = +b.getAttribute("data-i");
     if (i === S.cur && confirm("Delete " + r.name + "?")) { S.rooms.splice(i, 1); if (!S.rooms.length) S.rooms.push(newRoom(1)); S.rooms.forEach(function(q, j){ q.name = "Room " + (j + 1); }); S.cur = Math.min(i, S.rooms.length - 1); }
     else S.cur = i; sel = -1; kb = ""; pend = null; msel = -1; mmode = 0; mfirst = null; return all(); }
-  if (a === "sel") { var si = +b.getAttribute("data-i"); sel = sel === si ? -1 : si; kb = ""; pend = null; return all(); }
-  if (a === "done") { sel = -1; kb = ""; return all(); }
-  if (a === "del") { var ty2 = typed(r), at = ty2.indexOf(r.walls[sel]); if (at >= 0) { ty2.splice(at, 1); r.walls = ty2; reclose(r); } sel = -1; return all(); }
+  if (a === "sel") { var si = +b.getAttribute("data-i"); sel = sel === si ? -1 : si; ins = false; kb = ""; pend = null; return all(); }
+  if (a === "done") { ins = false; sel = -1; kb = ""; return all(); }
+  if (a === "del") { snap(); var ty2 = typed(r), at = ty2.indexOf(r.walls[sel]); if (at >= 0) { ty2.splice(at, 1); r.walls = ty2; reclose(r); } sel = -1; return all(); }
   if (a === "cancelpend") { pend = null; return all(); }
   if (a === "stock") return openSheet();
   if (a === "closesheet") return document.getElementById("sheet").classList.remove("on");
