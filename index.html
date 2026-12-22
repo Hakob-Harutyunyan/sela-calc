@@ -28,8 +28,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 .tabs{display:flex;gap:18px;overflow-x:auto;flex:1;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;padding:12px 0 10px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}
+.tabs .x{margin-left:-18px;padding:12px 12px 10px;font-size:15px}
 .tabs button[aria-pressed=true]{color:var(--text);border-bottom-color:var(--accent)}
-.plus{flex:none;color:var(--accent);font-weight:600;padding:12px 6px 10px}
+.plus{flex:none;min-width:40px;color:var(--accent);font-weight:600;padding:12px 6px 10px}
 .pill{flex:none;padding:8px 12px;border-radius:999px;background:var(--key);font-weight:600;font-size:14px}
 .status{padding:10px 14px;min-height:44px;font-size:15px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .status b{color:var(--text)}
@@ -165,7 +166,7 @@ body.typing .pad{display:grid}
     <h2 style="font-size:13px;color:var(--muted);margin:22px 0 8px">SHRINK RULES, % (LEAST / NORMAL / MOST)</h2>
     <div class="rules" id="rules"></div>
     <p class="note">The app starts at normal and shrinks up to the most when a piece needs it. Every wall loses at least 1 cm.</p>
-    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 27</p>
+    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 28</p>
   </div>
 </div></div>
 <div class="toast" id="toast"><span id="toasttx"></span><button data-a="undocut">Undo</button></div>
@@ -182,7 +183,7 @@ var V = null, VKEY = -1, CV = null, BASE = null, PT = {}, G2 = null;
 /* ---------- saved data ---------- */
 function load(){
   var s = null, i, t; for (i = 0; i < 2 && !s; i++) try { t = localStorage.getItem(i ? KEY + "-prev" : KEY); s = clean(JSON.parse(t)); if (!s && t) throw 0; } catch (e) { try { localStorage.setItem(KEY + "-bad", t); } catch (x) {} }
-  if (s && s.rooms && s.rooms.length) { s.rooms = s.rooms.map(function(r, i){ return r.pts.length ? r : newRoom(i + 1); }); if (JSON.stringify(s.rules) === OLDRULES) s.rules = RULES; return s; }
+  if (s && s.rooms && s.rooms.length) { s.rooms = s.rooms.map(function(r, i){ return r.pts.length ? r : Object.assign(newRoom(i + 1), {name:r.name || "Room " + (i + 1)}); }); if (JSON.stringify(s.rules) === OLDRULES) s.rules = RULES; return s; }
   s = {rooms:[newRoom(1)], cur:0, stock:[], rules:RULES};
   try { var o = JSON.parse(localStorage.getItem(OLDKEY));
     if (o) { s.stock = o.stock || []; if (o.rules && JSON.stringify(o.rules) !== OLDRULES) s.rules = o.rules; var rs = (o.rooms || []).filter(function(r){ return r.walls && r.walls.length; }).map(fromOld);
@@ -615,8 +616,9 @@ function pieceSvg(pc, pl, rs){
 /* ---------- screen ---------- */
 function btn(a, t, y){ return '<button class="sbtn' + (y ? " y" : "") + '" data-a="' + a + '">' + t + '</button>'; }
 function renderTop(){
-  el("tabs").innerHTML = S.rooms.map(function(r, i){ return '<button data-a="tab" data-i="' + i + '" aria-pressed="' + (i === S.cur) + '">' + esc(r.name) + '</button>'; }).join(""); var act = el("tabs").querySelector('[aria-pressed=true]'); if (act) { var T = el("tabs"), l = act.offsetLeft - T.offsetLeft; if (l < T.scrollLeft || l + act.offsetWidth > T.scrollLeft + T.clientWidth) T.scrollLeft = l - 20; }
-  el("stockbtn").textContent = S.stock.length ? "Stock " + S.stock.length : "Add stock";
+  el("stockbtn").textContent = S.stock.length ? "Stock " + S.stock.length : "Add stock"; document.querySelector(".plus").textContent = S.rooms.length > 1 ? "+" : "+ Room";
+  el("tabs").innerHTML = S.rooms.map(function(r, i){ return '<button data-a="tab" data-i="' + i + '" aria-pressed="' + (i === S.cur) + '">' + esc(r.name) + '</button>' + (i === S.cur && (S.rooms.length > 1 || r.w.some(function(w){ return w.n; }) || !r.rect && r.pts.length) ? '<button class="x" data-a="delroom" aria-label="Delete ' + esc(r.name) + '">✕</button>' : ""); }).join(""); var act = el("tabs").querySelector('[aria-pressed=true]'); if (act) { var T = el("tabs"), l = act.offsetLeft - T.offsetLeft; if (l < T.scrollLeft || l + act.offsetWidth + 44 > T.scrollLeft + T.clientWidth) T.scrollLeft = Math.max(0, l + act.offsetWidth + 48 - T.clientWidth, Math.min(T.scrollLeft, l - 20)); }
+
 }
 function renderStatus(){
   var r = room(), h = "", hint = "", warn = false, n = r.pts.length, G = geom(r), typing = r.closed && !edit && sel >= 0, work = !r.rect && (!r.closed || edit || typing), hot = false;
@@ -693,7 +695,6 @@ function renderOut(){
       P.list.forEach(function(o, j){ h += optHtml(o, all.map(function(x){ return x.C; }), "all:" + j, all.map(function(x){ return x.i; }), true, true); }); }
     h += '</div>';
   }
-  if (S.rooms.length > 1 || !r.rect || r.w[0].n) h += '<div style="padding:18px 10px"><button class="sbtn" data-a="delroom">Delete ' + esc(r.name) + '</button></div>';
   out.innerHTML = h; if (!r.rect) drawCut(C, xo, yo);
 }
 /* One piece. Tap it to choose it; the chosen one shows what is left and "I cut it". */
@@ -834,7 +835,9 @@ function onCut(e){ var t = e.target.closest && e.target.closest("#cutpic"); if (
   else { if (cd && cd.m) tapped = Date.now(); cd = null; } }
 ["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach(function(n){ el("out").addEventListener(n, onCut); });
 ["gesturestart", "gesturechange"].forEach(function(n){ document.addEventListener(n, function(e){ e.preventDefault(); }, {passive:false}); });
-function undo(){ if (!HIST.length) return toast("Nothing to undo", true); var o = JSON.parse(HIST.pop()), ed = edit, at = sel, cu = S.cur, old = room().w; /* D6: Undo while typing goes back to the wall it changed */ reset(); if (S.rooms[o.cur]) { S.rooms[o.cur] = o.room; S.cur = o.cur; } edit = ed && (room().closed || room().pts.length > 2);
+/* A deleted room comes back where it was; everything done since then stays. */
+function putRoom(o){ var b = S.rooms[0]; if (o.blank && S.rooms.length === 1 && b.rect && !b.w.some(function(w){ return w.n; })) S.rooms = []; var at = Math.min(o.del, S.rooms.length); S.rooms.splice(at, 0, o.room); S.cur = at; reset(); VKEY = -1; el("toast").classList.remove("on"); all(); }
+function undo(){ if (!HIST.length) return toast("Nothing to undo", true); var o = JSON.parse(HIST.pop()); if (o.room && o.del !== undefined) return putRoom(o); var ed = edit, at = sel, cu = S.cur, old = room().w; /* D6: Undo while typing goes back to the wall it changed */ reset(); if (S.rooms[o.cur]) { S.rooms[o.cur] = o.room; S.cur = o.cur; } edit = ed && (room().closed || room().pts.length > 2);
   if (at >= 0 && !ed && room().closed && S.cur === cu) { var k = room().w.findIndex(function(w, i){ return !old[i] || w.n !== old[i].n; }); choose(k < 0 ? Math.min(at, room().w.length - 1) : room().rect ? Math.min(k, 1) : k); } all(); }
 /* Take a corner away; if it was only just added on a wall, that wall gets its size back. */
 function cutCorner(r, i){ if (!r.closed && r.w.length < r.pts.length && (!i || i === r.pts.length - 1)) { r.pts.splice(i, 1); r.w.splice(i ? i - 1 : 0, 1); return; } var n = r.pts.length, pr = (i + n - 1) % n, a = r.w[pr], b = r.w[i], w = {n:a.was && a.was === b.was && !a.n && !b.n ? a.was : a.n && b.n && !a.c && !b.c && inLine(r.pts[pr], r.pts[i], r.pts[(i + 1) % n]) ? a.n + b.n : 0}; if (a.s && b.s) w.s = 1; r.pts.splice(i, 1); r.w[pr] = w; r.w.splice(i, 1); r.meas = []; }
@@ -885,9 +888,9 @@ function hit(e){
   if (a === "wdone") { wsel = -1; return renderOut(); }
   if (a === "auto") { snap(); r = room(); r.w.forEach(function(w){ delete w.cut; }); delete r.more; changed(); save(); return renderOut(); }
   if (a === "use") { snap(); r = room(); r.more = +b.getAttribute("data-v"); man = null; pick = +b.getAttribute("data-k"); save(); renderOut(); return window.scrollTo({top:Math.max(0, el("out").offsetTop - 8), behavior:"smooth"}); }
-  if (a === "add") { if (r.rect && !r.w[0].n) { choose(0); return all(); } S.rooms.push(newRoom(S.rooms.length + 1)); S.cur = S.rooms.length - 1; reset(); choose(0); all(); return window.scrollTo(0, 0); }
+  if (a === "add") { if (r.rect && !r.w[0].n) { choose(0); return all(); } for (var nr = 1; S.rooms.some(function(q){ return q.name === "Room " + nr; }); ) nr++; S.rooms.push(newRoom(nr)); S.cur = S.rooms.length - 1; reset(); choose(0); all(); return window.scrollTo(0, 0); }
   if (a === "tab") { S.cur = i; reset(); return all(); }
-  if (a === "delroom") { if (!confirm("Delete " + r.name + "?")) return; S.rooms.splice(S.cur, 1); if (!S.rooms.length) S.rooms.push(newRoom(1)); S.rooms.forEach(function(q, j){ q.name = "Room " + (j + 1); }); S.cur = Math.min(S.cur, S.rooms.length - 1); HIST = []; reset(); VKEY = -1; all(); return window.scrollTo(0, 0); }
+  if (a === "delroom") { var no = S.cur, g = {del:no, room:r, blank:S.rooms.length === 1}; S.rooms.splice(no, 1); if (g.blank) S.rooms.push(newRoom(1)); S.cur = Math.min(no, S.rooms.length - 1); HIST.push(JSON.stringify(g)); lastCut = null; reset(); VKEY = -1; all(); toast(r.name + " deleted"); return window.scrollTo(0, 0); }
   if (a === "stock") { openSheet(); if (!S.stock.length) { el("astext").style.display = ""; el("astextb").style.display = "none"; } return; }
   if (a === "delpc") { lastCut = JSON.stringify(S.stock); var rp = S.stock.splice(i, 1)[0]; changed(); openSheet(); toast("Removed " + rp.w + "×" + rp.h); return all(); }
   if (a === "addpc") return addPiece();
@@ -897,6 +900,7 @@ function hit(e){
     lastCut = JSON.stringify(S.stock); changed();
     S.stock.splice.apply(S.stock, [P.k, 1].concat(P.offs.map(function(f){ return {g:pc.g, w:f.w, h:f.h}; })));
     toast("Removed " + pc.w + "×" + pc.h + (P.offs.length ? ", added " + P.offs.map(function(f){ return f.w + "×" + f.h; }).join(", ") : "")); return all(); }
+  if (a === "undocut" && !lastCut) { for (var hk = HIST.length - 1; hk >= 0; hk--) { var ho = JSON.parse(HIST[hk]); if (ho.del === undefined) continue; HIST = HIST.slice(0, hk).concat(HIST.slice(hk + 1).map(function(t){ var q = JSON.parse(t); if (q.cur >= ho.del) q.cur++; if (q.del >= ho.del) q.del++; return JSON.stringify(q); })); return putRoom(ho); } }
   if (a === "undocut") { if (lastCut) { S.stock = JSON.parse(lastCut); lastCut = null; if (el("sheet").classList.contains("on")) openSheet(); } el("toast").classList.remove("on"); return all(); }
 }
 function toast(t, plain){ var o = el("toast"); el("toasttx").textContent = t; o.querySelector("button").style.display = plain ? "none" : ""; o.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function(){ o.classList.remove("on"); }, plain ? 2500 : 8000); }
