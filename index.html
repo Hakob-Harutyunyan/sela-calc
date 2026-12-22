@@ -33,6 +33,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 .pill{flex:none;padding:8px 12px;border-radius:999px;background:var(--key);font-weight:600;font-size:14px}
 .status{padding:10px 14px;min-height:44px;font-size:15px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .status b{color:var(--text)}
+.status:not(.warn){flex-wrap:nowrap}
+.status .t{flex:1;min-width:150px}
+.status .act{flex:none}
 .status.warn{color:var(--warn)}
 .status .act{margin-left:auto;display:flex;gap:8px}
 .sbtn{padding:8px 12px;border-radius:10px;background:var(--key2);font-weight:600;font-size:14px;color:var(--text)}
@@ -67,11 +70,27 @@ a{color:var(--accent)}
 main{max-width:560px;margin:0 auto}
 #pic{display:block;width:100%;aspect-ratio:15/14;background:var(--card);touch-action:none;user-select:none;-webkit-user-select:none}
 .picw{position:relative}
-.zb{display:flex;gap:6px;padding:8px 10px 0}
-.zb button{width:44px;height:40px;border-radius:10px;background:var(--key);font-size:22px;font-weight:600}
+.zb{display:flex;gap:6px}
+/* While drawing or typing, the drawing fills the screen and everything you press is at the bottom. */
+body.work main{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 4px) 0 max(8px,env(safe-area-inset-bottom))}
+body.work .picw{flex:1;min-height:0}
+body.work #pic{position:absolute;inset:0;height:100%;aspect-ratio:auto}
+body.work #out{display:none}
+body.work .status{flex:none;height:60px;padding:0 10px 0 152px;flex-wrap:nowrap}
+body.work .zb{position:absolute;left:10px;top:calc(100% + 8px);z-index:2}
+body.work .sbtn{padding:0 14px;height:44px;font-size:16px}
+body.work .pad{position:static;padding:0 10px;border-top:0;width:100%}
+body:not(.work) #zb{display:none}
+body:not(.work) #pic{height:36vh;aspect-ratio:auto;touch-action:pan-y}
+@media(max-width:389px){body.work .sbtn{padding:0 10px;font-size:15px}}
+@media(max-width:350px){#zb button:last-child{display:none}body.work .status{padding-left:104px}}
+.hint{position:absolute;top:10px;left:12px;right:12px;text-align:center;font-size:15px;color:var(--muted);pointer-events:none;text-shadow:0 0 4px var(--card),0 0 4px var(--card)}
+.hint.warn{color:var(--warn)}
+.zb button{width:42px;height:44px;border-radius:10px;background:var(--key);font-size:22px;font-weight:600}
 #cutpic{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #cutpic.zoomed{touch-action:none}
 #cutpic+.zb{padding:4px 0 8px}
+#cutpic+.zb button{height:40px}
 #cutpic{display:block;width:calc(100% + 20px);margin:6px -10px 0;height:340px}
 #pic text,#cutpic text{font-family:var(--font);font-weight:700;paint-order:stroke;stroke:var(--card);stroke-linejoin:round}
 .status .n{font-size:34px;line-height:1;font-weight:700;color:var(--text);margin-left:auto;font-variant-numeric:tabular-nums}
@@ -83,7 +102,7 @@ main{max-width:560px;margin:0 auto}
 .pad .sm{font-size:15px;color:var(--muted)}
 .pad .nx{grid-row:span 2;height:auto;background:var(--accent);color:var(--on-accent);font-size:19px}
 .pad .nx:active{background:#e6c009}
-body.typing{padding-bottom:calc(env(safe-area-inset-bottom) + 246px)}
+body.typing:not(.work){padding-bottom:calc(env(safe-area-inset-bottom) + 246px)}
 .pad{display:none;position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:var(--bg);border-top:1px solid var(--line);z-index:3}
 body.typing .pad{display:grid}
 .flds{display:flex;align-items:center;gap:8px;padding:10px 10px 0}
@@ -122,7 +141,7 @@ body.typing .pad{display:grid}
 <body>
 <main>
 <div class="top"><div class="tabs" id="tabs"></div><button class="pill" data-a="stock" id="stockbtn">Stock</button></div>
-<div class="picw" id="picw"><svg id="pic" xmlns="http://www.w3.org/2000/svg"></svg><div class="zb" id="zb"><button data-a="zoom" data-t="pic" data-v="0.7" aria-label="zoom in">+</button><button data-a="zoom" data-t="pic" data-v="1.43" aria-label="zoom out">−</button><button data-a="zoom" data-t="pic" data-v="0" aria-label="show all">⤢</button></div></div>
+<div class="picw" id="picw"><svg id="pic" xmlns="http://www.w3.org/2000/svg"></svg><div class="zb" id="zb"><button data-a="zoom" data-t="pic" data-v="0.7" aria-label="zoom in">+</button><button data-a="zoom" data-t="pic" data-v="1.43" aria-label="zoom out">−</button><button data-a="zoom" data-t="pic" data-v="0" aria-label="show all">⤢</button></div><div class="hint" id="hint"></div></div>
 <div class="status" id="status"></div>
 <div class="pad" id="pad">
   <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="b" aria-label="delete digit">⌫</button>
@@ -144,7 +163,7 @@ body.typing .pad{display:grid}
     <h2 style="font-size:13px;color:var(--muted);margin:22px 0 8px">SHRINK RULES, % (LEAST / NORMAL / MOST)</h2>
     <div class="rules" id="rules"></div>
     <p class="note">The app starts at normal and shrinks up to the most when a piece needs it. Every wall loses at least 1 cm.</p>
-    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a></p>
+    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 26</p>
   </div>
 </div></div>
 <div class="toast" id="toast"><span id="toasttx"></span><button data-a="undocut">Undo</button></div>
@@ -396,13 +415,13 @@ function labels(P, n, T, u, fs, vb, sgn, w){
 /* Zoomed in, the dots come twice as close; zoomed far out, twice as far. */
 function step(){ return V.w <= 8 ? 0.5 : V.w > 26 ? 2 : 1; }
 function home(){ return {x:-0.5, y:-0.5, w:COLS}; }
-function fit(p){ if (!p.length) return home(); var xs = p.map(function(q){ return q[0]; }), ys = p.map(function(q){ return q[1]; }), a = Math.min.apply(0, xs), b = Math.max.apply(0, xs), c = Math.min.apply(0, ys), d = Math.max.apply(0, ys), w = Math.max(b - a + 3.4, (d - c + 3) * COLS / ROWS, 8.5);
-  return {x:(a + b) / 2 - w / 2, y:(c + d) / 2 - w * ROWS / COLS / 2, w:w}; }
+function fit(p){ if (!p.length) return home(); var B = el("pic").getBoundingClientRect(), W = B.width || 360, H = B.height || 336, xs = p.map(function(q){ return q[0]; }), ys = p.map(function(q){ return q[1]; }), a = Math.min.apply(0, xs), b = Math.max.apply(0, xs), c = Math.min.apply(0, ys), d = Math.max.apply(0, ys), top = document.body.classList.contains("work") ? 62 : 32;
+  var u = Math.max((b - a) / (W - 100), (d - c) / (H - top - 32), 5 / W); return {x:(a + b) / 2 - W * u / 2, y:(c + d) / 2 - (top + (H - top - 32) / 2) * u, w:W * u}; }
 /* The sketch: what you tapped. It never moves by itself; the drawing with real proportions is under "Cut size". */
 function drawSketch(){
   var r = room(), svg = el("pic"); el("picw").style.display = r.rect ? "none" : ""; if (r.rect) { VKEY = -1; return; }
-  if (!V || VKEY !== S.cur) { VKEY = S.cur; CV = null; V = r.pts.every(function(q){ return q[0] >= 0 && q[1] >= 0 && q[0] < COLS && q[1] < ROWS; }) ? home() : fit(r.pts); }
-  var p = r.pts, n = p.length, w = svg.getBoundingClientRect().width || 360, u = V.w / w, vb = [V.x, V.y, V.w, V.w * ROWS / COLS], st = step(), h = "", i;
+  var box = svg.getBoundingClientRect(), key = S.cur + (!r.closed ? "d" : edit ? "e" : sel >= 0 ? "t" : "v"); if (!V || VKEY !== key) { if (parseInt(VKEY, 10) !== S.cur) CV = V = null; VKEY = key; if (r.closed) V = fit(r.pts); else if (!V) V = r.pts.every(function(q){ return q[0] >= 0 && q[1] >= 0 && q[0] < COLS && q[1] < ROWS; }) ? home() : fit(r.pts); }
+  var p = r.pts, n = p.length, w = box.width || 360, u = V.w / w, vb = [V.x, V.y, V.w, V.w * (box.height || w) / w], st = step(), h = "", i;
   svg.setAttribute("viewBox", vb.join(" "));
   var shaping = !r.closed || edit;
   if (shaping) h += '<pattern id="dots" patternUnits="userSpaceOnUse" x="' + -st / 2 + '" y="' + -st / 2 + '" width="' + st + '" height="' + st + '"><circle cx="' + st / 2 + '" cy="' + st / 2 + '" r="' + 1.7 * u + '" fill="#5b616b"/></pattern><rect x="' + vb[0] + '" y="' + vb[1] + '" width="' + vb[2] + '" height="' + vb[3] + '" fill="url(#dots)"/>';
@@ -422,7 +441,7 @@ function drawSketch(){
 /* The cut film with real proportions; the number on every wall is its cut size. */
 function drawCut(C, xo, yo){
   var svg = el("cutpic"); if (!svg) return; var r = C.r, g = C.get(xo, yo), P = g.P, n = P.length - 1, xs = P.map(function(q){ return q[0]; }), ys = P.map(function(q){ return q[1]; });
-  var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys), vw = svg.getBoundingClientRect().width || 330, vh = Math.max(200, Math.min(460, (y1 - y0) / (x1 - x0) * (vw - 92) + 64)); svg.style.height = vh + "px";
+  var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys), vw = svg.getBoundingClientRect().width || 330, vh = Math.max(200, Math.min(300, (y1 - y0) / (x1 - x0) * (vw - 92) + 64)); svg.style.height = vh + "px";
   var u = Math.max((x1 - x0) / (vw - 92), (y1 - y0) / (vh - 64)), vb = [(x0 + x1) / 2 - vw * u / 2, (y0 + y1) / 2 - vh * u / 2, vw * u, vh * u], fs, sgn = orient(P.slice(0, n)), f = "M0 0", h = "";
   BASE = {x:vb[0], y:vb[1], w:vb[2], h:vb[3]}; if (CV) { CV.h = CV.w * vh / vw; vb = [CV.x, CV.y, CV.w, CV.h]; u = CV.w / vw; } fs = 16 * u;
   svg.setAttribute("class", CV ? "zoomed" : ""); svg.setAttribute("viewBox", vb.join(" "));
@@ -450,21 +469,26 @@ function pieceSvg(pc, pl, rs){
 function btn(a, t, y){ return '<button class="sbtn' + (y ? " y" : "") + '" data-a="' + a + '">' + t + '</button>'; }
 function renderTop(){
   el("tabs").innerHTML = S.rooms.map(function(r, i){ return '<button data-a="tab" data-i="' + i + '" aria-pressed="' + (i === S.cur) + '">' + esc(r.name) + '</button>'; }).join("") + '<button class="plus" data-a="add">+ Room</button>';
-  el("stockbtn").textContent = "Stock " + S.stock.length;
+  el("stockbtn").textContent = S.stock.length ? "Stock " + S.stock.length : "Add stock";
 }
 function renderStatus(){
-  var r = room(), h = "", warn = false, n = r.pts.length, G = geom(r), typing = r.closed && !edit && sel >= 0;
-  if (r.rect) { el("status").innerHTML = ""; el("status").className = ""; return renderRect(typing); }
-  if (!r.closed) { if (!n) h = '<span></span><span class="act">' + btn("quick", "Just length × width") + '</span>'; else h = '<span>' + (n < 3 ? "Tap the next corner." : "Next corner, or tap the yellow dot to close.") + '</span><span class="act">' + btn("undo", "Undo") + (n > 2 ? btn("close", "Close", 1) : "") + '</span>'; }
-  else if (edit) h = '<span>' + (corner >= 0 ? "" : "Drag a corner to move it. Tap a wall to add a corner.") + '</span><span class="act">' + (corner >= 0 && n > 3 ? btn("delc", "Delete corner") : "") + btn("undo", "Undo") + btn("editdone", "Done", 1) + '</span>';
-  else if (typing) { var v = r.w[sel].n; h = '<span>' + (r.w[sel].c ? "Curve: straight distance end to end" : 'Wall ' + (sel + 1) + ' of ' + n) + '</span><span class="n' + (v ? "" : " ph") + '">' + (v || "0") + '</span><span>cm</span><span class="act">' + (G && !G.need ? btn("done", "Done", 1) : "") + '</span>'; }
-  else if (G && G.need) { warn = true; h = '<span>' + (G.need === 1 ? "One more size is needed." : G.need + " more sizes are needed.") + ' Tap a wall with ?</span><span class="act">' + btn("shape", "Edit shape") + '</span>'; }
-  else if (G) { warn = !!G.warn; h = '<span>' + (G.warn || (G.tilt > 0.002 ? "Not exactly 90° corners. Fine, your sizes are kept." : "Tap a wall to change its size.")) + '</span>' +
+  var r = room(), h = "", hint = "", warn = false, n = r.pts.length, G = geom(r), typing = r.closed && !edit && sel >= 0, work = !r.rect && (!r.closed || edit || typing), hot = false;
+  document.body.classList.toggle("work", work);
+  if (r.rect) { el("hint").textContent = ""; el("status").innerHTML = ""; el("status").className = ""; return renderRect(typing); }
+  if (!r.closed) { hot = crossed(r.pts); hint = !n ? "" : hot ? "These lines cross. Undo the last corner." : n < 3 ? "Tap the next corner" : "Tap the yellow dot to close"; h = '<span class="act">' + (n ? btn("undo", "Undo") + (n > 2 ? btn("close", "Close", 1) : "") : btn("quick", "Length × width")) + '</span>'; }
+  else if (edit) { hint = corner >= 0 ? "" : "Drag a corner. Tap a wall to add one."; h = '<span class="act">' + (corner >= 0 && n > 3 ? btn("delc", "Delete") : "") + btn("undo", "Undo") + btn("editdone", "Done", 1) + '</span>'; }
+  else if (typing) { var v = r.w[sel].n; hint = r.w[sel].c ? "Curve: straight distance end to end" : "Wall " + (sel + 1) + " of " + n; h = '<span class="n' + (v ? "" : " ph") + '">' + (v || "0") + '</span><span>cm</span><span class="act">' + (G && !G.need ? btn("done", "Done", 1) : btn("shape", "Edit")) + '</span>'; }
+  else if (G && G.need) { warn = true; h = '<span class="t">' + (G.need === 1 ? "One more size is needed." : G.need + " more sizes are needed.") + ' Tap a wall with ?</span><span class="act">' + btn("shape", "Edit shape") + '</span>'; }
+  else if (G) { warn = !!G.warn; h = '<span class="t">' + (G.warn || (G.tilt > 0.002 ? "Corners are not exactly 90°. That is fine." : "Tap a wall to change its size.")) + '</span>' +
     (G.fix || []).map(function(f){ return '<button class="sbtn" data-a="fix" data-i="' + f.i + '">' + r.w[f.i].n + '</button>'; }).join("") + '<span class="act">' + btn("undo", "Undo") + btn("shape", "Edit shape") + '</span>'; }
+  el("hint").textContent = hint; el("hint").className = "hint" + (hot ? " warn" : "");
   el("status").className = "status" + (warn ? " warn" : ""); el("status").innerHTML = h;
   padShow(typing);
   if (typing) { var d = wallDir(r.pts[sel], r.pts[(sel + 1) % n]); el("curve").style.opacity = d.ax ? 0.35 : 1; el("curve").textContent = r.w[sel].c ? (r.w[sel].c > 0 ? "Curve out" : "Curve in") : "Curve"; }
 }
+/* Does the last wall cross an earlier one? */
+function crossed(p){ var n = p.length, a = p[n - 2], b = p[n - 1]; if (n < 4) return false; function s(a, b, c){ return Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); }
+  for (var i = 0; i < n - 3; i++) if (s(a, b, p[i]) * s(a, b, p[i + 1]) < 0 && s(p[i], p[i + 1], a) * s(p[i], p[i + 1], b) < 0) return true; return false; }
 function padShow(on){ document.body.classList.toggle("typing", on); }
 /* A plain room: two numbers and nothing else. */
 function renderRect(typing){
@@ -550,7 +574,7 @@ function newRoll(C){
   if (!w) return '<p class="note">Wider than 600 cm: it needs a seam.</p>';
   return '<p class="note" style="margin-top:10px">From a new roll: width <b style="color:var(--text)">' + w + '</b>, length <b style="color:var(--text)">' + Math.ceil(b / 10) * 10 + '</b> cm.</p>';
 }
-function all(late){ renderTop(); drawSketch(); renderStatus(); save(); clearTimeout(timer); if (late) timer = setTimeout(renderOut, 500); else renderOut(); }
+function all(late){ renderTop(); renderStatus(); drawSketch(); save(); clearTimeout(timer); if (late) timer = setTimeout(renderOut, 500); else renderOut(); }
 
 /* ---------- input ---------- */
 function snap(){ HIST.push(JSON.stringify({cur:S.cur, room:room()})); if (HIST.length > 120) HIST.shift(); }
@@ -645,7 +669,7 @@ function hit(e){
   if (a === "back") { choose((sel + r.w.length - 1) % r.w.length); return all(true); }
   if (a === "done") { choose(-1); all(); return window.scrollTo({top:Math.max(0, el("out").offsetTop - 60), behavior:"smooth"}); }
   if (a === "fld") { choose(i); return all(true); }
-  if (a === "draw") { snap(); r = room(); r.rect = false; r.pts = []; r.w = []; r.closed = false; r.meas = []; reset(); VKEY = -1; return all(); }
+  if (a === "draw") { snap(); r = room(); r.rect = false; r.pts = []; r.w = []; r.closed = false; r.meas = []; reset(); V = null; VKEY = -1; return all(); }
   if (a === "quick") { snap(); S.rooms[S.cur] = Object.assign(newRoom(1), {name:r.name}); reset(); choose(0); return all(); }
   if (a === "curve") { if (r.rect) return; var d = wallDir(r.pts[sel], r.pts[(sel + 1) % r.pts.length]); if (d.ax) return toast("Only a slanted wall can be curved", true); snap(); var w = room().w[sel]; w.c = !w.c ? 1 : w.c > 0 ? -1 : 0; changed(); return all(); }
   if (a === "close") { if (r.pts.length > 2) { snap(); closeRoom(); } return; }
@@ -670,7 +694,7 @@ function hit(e){
   if (a === "add") { if (r.rect && !r.w[0].n) { choose(0); return all(); } S.rooms.push(newRoom(S.rooms.length + 1)); S.cur = S.rooms.length - 1; reset(); choose(0); all(); return window.scrollTo(0, 0); }
   if (a === "tab") { S.cur = i; reset(); return all(); }
   if (a === "delroom") { if (!confirm("Delete " + r.name + "?")) return; S.rooms.splice(S.cur, 1); if (!S.rooms.length) S.rooms.push(newRoom(1)); S.rooms.forEach(function(q, j){ q.name = "Room " + (j + 1); }); S.cur = Math.min(S.cur, S.rooms.length - 1); HIST = []; reset(); VKEY = -1; all(); return window.scrollTo(0, 0); }
-  if (a === "stock") return openSheet();
+  if (a === "stock") { openSheet(); if (!S.stock.length) { el("astext").style.display = ""; el("astextb").style.display = "none"; } return; }
   if (a === "delpc") { lastCut = JSON.stringify(S.stock); var rp = S.stock.splice(i, 1)[0]; changed(); openSheet(); toast("Removed " + rp.w + "×" + rp.h); return all(); }
   if (a === "addpc") return addPiece();
   if (a === "astext") { el("astext").style.display = ""; b.style.display = "none"; return; }
@@ -717,7 +741,11 @@ function saveSheet(){
 window.addEventListener("resize", function(){ drawSketch(); renderOut(); });
 if (room().rect && !room().w[0].n) choose(0);
 all();
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+/* A home-screen app stays open for days: look for a new version each time it comes back, and load it. */
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  var had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener("controllerchange", function(){ if (had) location.reload(); had = true; });
+  navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(function(g){ document.addEventListener("visibilitychange", function(){ if (!document.hidden) g.update().catch(function(){}); }); });
+}
 </script>
 </body>
 </html>
