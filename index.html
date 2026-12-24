@@ -15,7 +15,7 @@
 :root{
   color-scheme:dark;
   --bg:#0b0c0e; --card:#17191d; --key:#202328; --key2:#2a2e35; --line:#2b2e35;
-  --text:#f3f4f6; --muted:#8e939d; --accent:#ffd60a; --on-accent:#0b0c0e; --warn:#ff7a59; --ok:#4ade80;
+  --text:#f3f4f6; --muted:#a6abb5; --accent:#ffd60a; --on-accent:#0b0c0e; --warn:#ff7a59; --ok:#4ade80;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Noto Sans Armenian",Roboto,sans-serif;
 }
 *{box-sizing:border-box}
@@ -77,7 +77,7 @@ body:not(.work) #zb{display:none}
 body:not(.work) #pic{height:36vh;aspect-ratio:auto;touch-action:none}
 @media(max-width:389px){body.work .sbtn{padding:0 10px;font-size:15px}}
 @media(max-width:350px){.stps{gap:6px}.stp{padding:5px 3px}.stp button{width:36px}.fld{padding:8px 10px}#zb button:last-child{display:none}.status:not(.warn) .t{min-width:80px}body.work .status{padding-left:104px}}
-.hint{position:absolute;top:10px;left:12px;right:12px;text-align:center;font-size:15px;color:var(--muted);pointer-events:none;text-shadow:0 0 4px var(--card),0 0 4px var(--card)}
+.hint{position:absolute;top:10px;left:12px;right:12px;text-align:center;font-size:16px;color:var(--muted);pointer-events:none;text-shadow:0 0 4px var(--card),0 0 4px var(--card)}
 .chs2{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:8px;z-index:2;pointer-events:none}
 .chs2 button{pointer-events:auto;box-shadow:0 2px 10px rgba(0,0,0,.5)}
 .hint.warn{color:var(--warn)}
@@ -89,7 +89,7 @@ body:not(.work) #pic{height:36vh;aspect-ratio:auto;touch-action:none}
 .pad{grid-template-columns:repeat(4,1fr);gap:6px}
 .pad button{height:50px;border-radius:12px;background:var(--key);font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
 .pad button:active{background:var(--key2)}
-.pad .sm{font-size:15px;color:var(--muted)}
+.pad .sm{font-size:16px;color:var(--muted)}
 .pad .nx{grid-row:span 2;height:auto;background:var(--accent);color:var(--on-accent);font-size:19px}
 .pad .nx:active{background:#e6c009}
 body.typing:not(.work){padding-bottom:calc(env(safe-area-inset-bottom) + 246px)}
@@ -136,7 +136,7 @@ body.res .status.warn .t{min-width:200px}
 .res .tabs .plus{min-width:32px}
 .hd span i{font-style:normal;color:var(--text);font-weight:600}
 .hd span i.ok{color:var(--ok)}
-.done #cutpic{opacity:.45}
+.done #cutpic{opacity:.7}
 #cutpic{display:block;width:100%;flex:1 0 240px;height:240px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 body:not(.res) #cutpic{flex:none;height:300px}
 .open #cutpic{flex:0 0 max(230px,42vh);height:max(230px,42vh)}
@@ -158,7 +158,7 @@ body:not(.res) #cutpic{flex:none;height:300px}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 10px 0}
 .tools .b{height:50px;border-radius:12px;background:var(--key);font-weight:600;font-size:16px}
 .tools .z{display:flex;gap:8px}
-.tools .z .b{flex:1;font-size:24px}
+.tools .z .b{flex:1;white-space:nowrap}
 .say{margin:0;padding:10px 12px 0;font-size:15px;color:var(--muted)}
 .lst{padding:0 10px 12px}
 .pcr{display:flex;align-items:center;gap:8px;width:100%;min-height:50px;border-top:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums;font-size:15px;color:var(--muted)}
@@ -266,13 +266,13 @@ main{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   <div style="padding:0 14px">
     <form class="addp" onsubmit="addPiece()&&el('newpc').focus();return false"><input id="newpc" placeholder="200x300" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="newg" placeholder="Group" list="grps" autocomplete="off" autocorrect="off" spellcheck="false"><datalist id="grps"></datalist><button class="sbtn y" type="submit" onclick="">Add</button></form>
     <div id="pcs"></div>
-    <button class="wide" data-a="astext" id="astextb">Paste or edit as a list</button><button class="wide" data-a="copy">Send a copy</button>
+    <button class="wide" data-a="astext" id="astextb">Paste or edit as a list</button><button class="wide" data-a="copy" id="copyb">Send a copy</button>
     <div id="astext"><p class="note">One piece per line, like 200x300. A line like “Group 2” starts a group. </p>
-    <p class="note warnt" id="bad"></p><textarea id="stocktext" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div>
+    <p class="note warnt" id="bad"></p><p class="note" id="got"></p><textarea id="stocktext" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div>
     <h2 style="font-size:13px;color:var(--muted);margin:22px 0 8px">SHRINK RULES, % (LEAST / NORMAL / MOST)</h2>
     <div class="rules" id="rules"></div>
     <p class="note">The app starts at normal and shrinks up to the most when a piece needs it. Every wall loses at least 1 cm.</p>
-    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 30</p>
+    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 31</p>
   </div>
 </div></div>
 <div class="sheet" id="box"><div class="in"><header><b id="boxt"></b><button class="sbtn y" data-a="boxdone">Done</button></header><div id="boxb" style="padding:0 14px"></div></div></div>
@@ -815,7 +815,7 @@ function drawSketch(){
   var shaping = !r.closed || edit;
   if (shaping) h += '<pattern id="dots" patternUnits="userSpaceOnUse" x="' + -st / 2 + '" y="' + -st / 2 + '" width="' + st + '" height="' + st + '"><circle cx="' + st / 2 + '" cy="' + st / 2 + '" r="' + 1.7 * u + '" fill="#5b616b"/></pattern><rect x="' + vb[0] + '" y="' + vb[1] + '" width="' + vb[2] + '" height="' + vb[3] + '" fill="url(#dots)"/>';
   if (ghost) h += '<path d="M' + vb[0] + ' ' + ghost[1] + 'h' + vb[2] + 'M' + ghost[0] + ' ' + vb[1] + 'v' + vb[3] + '" stroke="#ffd60a" stroke-opacity=".35" stroke-width="' + 1.5 * u + '"/>';
-  if (!n && !ghost) { h += '<text x="' + (vb[0] + vb[2] / 2) + '" y="' + (vb[1] + vb[3] / 2 - 26 * u) + '" text-anchor="middle" font-size="' + 17 * u + '" stroke-width="' + 6 * u + '" fill="#f3f4f6">Tap the corners of the room</text><text x="' + (vb[0] + vb[2] / 2) + '" y="' + (vb[1] + vb[3] / 2) + '" text-anchor="middle" font-size="' + 14 * u + '" stroke-width="' + 6 * u + '" fill="#8e939d" style="font-weight:500">Only the shape. Two fingers to move and zoom.</text>'; }
+  if (!n && !ghost) { h += '<text x="' + (vb[0] + vb[2] / 2) + '" y="' + (vb[1] + vb[3] / 2 - 26 * u) + '" text-anchor="middle" font-size="' + 17 * u + '" stroke-width="' + 6 * u + '" fill="#f3f4f6">Tap the corners of the room</text><text x="' + (vb[0] + vb[2] / 2) + '" y="' + (vb[1] + vb[3] / 2) + '" text-anchor="middle" font-size="' + 14 * u + '" stroke-width="' + 6 * u + '" fill="#a6abb5" style="font-weight:500">Only the shape. Two fingers to move and zoom.</text>'; }
   var sgn = n > 2 ? orient(p) : 1, P = r.closed ? p.concat([p[0]]) : p, G = geom(r), m = P.length - 1;
   if (r.closed) { var f = "M" + p[0].join(" "); for (i = 0; i < m; i++) f += wallPath(P[i], P[i + 1], r.w[i].c, sgn); h += '<path d="' + f + 'Z" fill="#ffd60a" fill-opacity=".07"/>'; }
   for (i = 0; i < m; i++) { var on = i === sel && !shaping; h += '<path d="M' + P[i].join(" ") + wallPath(P[i], P[i + 1], r.w[i].c, sgn) + '" fill="none" stroke="' + (on ? "#ffd60a" : "#f3f4f6") + '" stroke-width="' + (on ? 5 : 3) * u + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
@@ -824,8 +824,8 @@ function drawSketch(){
   if (shaping) p.forEach(function(q, k){ var first = !r.closed && !edit && !k, big = r.closed || edit || first; if (big || k === n - 1) h += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (first ? 9 : big ? 7 : 5) * u + '" fill="' + (first || k === corner ? "#ffd60a" : "#f3f4f6") + '"/>'; });
   if (G && G.askDiag && !shaping) h += '<path d="M' + p[G.ask[0]].join(" ") + "L" + p[G.ask[1]].join(" ") + '" stroke="#7dd3fc" stroke-width="' + 2 * u + '" stroke-dasharray="' + 6 * u + " " + 5 * u + '"/>';
   if (m > 0) { var T = []; for (i = 0; i < m; i++) { var v = r.w[i].n, c = !v && G && !G.need && G.L && !G.bad ? "= " + Math.round(G.L[i]) : "", t = v ? String(v) : c || (r.closed && !edit ? "?" : ""), act = i === sel && !shaping;
-      T.push(t || act ? {len:Math.max(3, t.length), html:t || "?", col:act ? "#ffd60a" : v ? "#f3f4f6" : c ? "#8e939d" : "#ff7a59"} : null); }
-    h += labels(P, m, T, u, 15 * u, document.body.classList.contains("work") ? [vb[0], vb[1] + 32 * u, vb[2], vb[3] - 32 * u] : vb, sgn, r.w); }
+      T.push(t || act ? {len:Math.max(3, t.length), html:t || "?", col:act ? "#ffd60a" : v ? "#f3f4f6" : c ? "#a6abb5" : "#ff7a59"} : null); }
+    h += labels(P, m, T, u, (w >= 390 ? 19 : w >= 360 ? 17 : 15) * u, document.body.classList.contains("work") ? [vb[0], vb[1] + 32 * u, vb[2], vb[3] - 32 * u] : vb, sgn, r.w); }
   svg.innerHTML = h;
 }
 /* ---------- the cut sheet ---------- */
@@ -875,7 +875,7 @@ function drawSheet(){
   var svg = el("cutpic"); if (!svg || !SHEET) return; var bx = svg.getBoundingClientRect(), vw = bx.width || 340, vh = bx.height || 300;
   var s = SHEET.fixed || SHEET.last || (SHEET.last = sheetOf(SHEET.pc, SHEET.pl, SHEET.Cs, SHEET.back)), back = s.back;
   var one = SHEET.focus !== undefined ? s.rooms.filter(function(R){ return R.i === SHEET.focus; })[0] : s.rooms.length === 1 ? s.rooms[0] : null, rect = one && one.rect && s.rooms.length === 1, most = Math.max.apply(0, s.rooms.map(function(R){ return R.P.length - 1; })), wide = vw >= 360, h = "", top = "";
-  var fsm = rect ? 24 : wide ? 15 : 14, fsw = most > 10 || s.rooms.length > 1 ? (wide ? 16 : 15) : wide ? 18 : 16, ml = fsm * 1.8 + 14, mt = fsm + 13, mr = 12, mb = 8, left = back ? mr : ml;
+  var room5 = vw >= 390 ? 2 : 0, fsm = rect ? 24 : (wide ? 15 : 14) + room5 / 2, fsw = (most > 10 || s.rooms.length > 1 ? (wide ? 16 : 15) : wide ? 18 : 16) + room5, ml = fsm * 1.8 + 14, mt = fsm + 13, mr = 12, mb = 8, left = back ? mr : ml;
   var u = Math.max(s.W / (vw - ml - mr), s.H / (vh - mt - mb)), gx = (vw - ml - mr - s.W / u) / 2, gy = (vh - mt - mb - s.H / u) / 2, vb = [-(left + gx) * u, -(mt + gy) * u, vw * u, vh * u];
   BASE = {x:vb[0], y:vb[1], w:vb[2], h:vb[3]};
   /* on a very long piece the numbers would not fit into the room: the picture opens on the room then, once; pinch to see the whole piece */
@@ -911,7 +911,7 @@ function drawSheet(){
     M.sort(function(a, b){ return a.at - b.at; });
     if (CV) band += '<rect x="' + (k && back ? edge : vb[0]) + '" y="' + vb[1] + '" width="' + (k ? (back ? vb[0] + vb[2] - edge : edge - vb[0]) : vb[2]) + '" height="' + (k ? vb[3] : edge - vb[1]) + '" fill="#0b0c0e"/>';
     var W = M.map(wd), pos = apart(M.map(function(m){ return m.at; }), W, (CV ? lo : vb[k]) + (W[0] || 0) / 2, (CV ? Math.min(hi, end) : end) - (W[W.length - 1] || 0) / 2);
-    M.forEach(function(m, j){ var e = edge, c = m.side ? "#8e939d" : hot ? HOT : rect ? YEL : WHT, p = pos[j], t1 = e - 3 * u * sd, t2 = e - 8 * u * sd, f = fl && !m.side && fl.m[k].indexOf(m.v) < 0 ? ' class="fl"' : "", e1 = e - 3 * u, e2 = e - 8 * u;
+    M.forEach(function(m, j){ var e = edge, c = m.side ? "#a6abb5" : hot ? HOT : rect ? YEL : WHT, p = pos[j], t1 = e - 3 * u * sd, t2 = e - 8 * u * sd, f = fl && !m.side && fl.m[k].indexOf(m.v) < 0 ? ' class="fl"' : "", e1 = e - 3 * u, e2 = e - 8 * u;
       if (!m.side) { top += k ? L(e, m.at, t1, m.at, c, 1.5) + L(t1, m.at, t2, p, c, 1.5) : L(m.at, e, m.at, e1, c, 1.5) + L(m.at, e1, p, e2, c, 1.5); if (m.f > 2 * u) h += k ? L(e, m.at, m.to, m.at, WHT, 1, dash) : L(m.at, e, m.at, m.to, WHT, 1, dash); }
       if (!m.side) top += '<line data-l="' + k + "|" + m.at + "|" + m.v + '" stroke="transparent" stroke-width="' + (k ? 30 * u : Math.max(W[j], 26 * u)) + (k ? '" x1="' + (e - ml * u * sd) + '" x2="' + (e - 1.5 * u * sd) + '" y1="' + p + '" y2="' + p : '" x1="' + p + '" x2="' + p + '" y1="' + (e - mt * u) + '" y2="' + (e - 1.5 * u)) + '"/>';
       if (rect && S.both && !m.side) { var wi = one.P.findIndex(function(q, z){ return z < 4 && Math.abs(one.P[z + 1][k] - q[k]) > 0.5; }), wn = one.w4[wi].n; if (wn) ms0 += k ? txt(wn, back ? s.W - 10 * u : 10 * u, m.at - 9 * u, 17, "#a4a9b2", back ? "end" : "start") : txt(wn, back ? m.at + 9 * u : m.at - 9 * u, 21 * u, 17, "#a4a9b2", back ? "start" : "end"); }
@@ -974,7 +974,7 @@ function renderStatus(){
   if (r.rect) { el("hint").textContent = ""; el("status").innerHTML = ""; el("status").className = ""; return renderRect(typing); }
   if (!r.closed && !edit) { hot = crossed(r.pts); hint = !n ? "" : hot ? "These lines cross. Undo the last corner." : n < 3 ? "Tap the next corner" : "Tap the yellow dot to close"; h = '<span class="act">' + (n ? (n > 2 ? btn("shape", "Edit") : "") + btn("undo", "Undo") + (n > 2 ? btn("close", "Close", 1) : "") : btn("quick", "Length × width")) + '</span>'; }
   else if (edit) { hint = corner >= 0 ? "" : "Drag a corner. Tap a wall to add one."; h = '<span class="act">' + (corner >= 0 && n > (r.closed ? 3 : 2) ? btn("delc", "Delete") : "") + btn("undo", "Undo") + btn("editdone", "Done", 1) + '</span>'; }
-  else if (typing) { var v = r.w[sel].n; hint = r.w[sel].c ? "Curve: straight distance end to end" : "Wall " + (sel + 1) + " of " + n; h = '<span class="n' + (v ? "" : " ph") + '">' + (v || "0") + '</span><span>cm</span><span class="act">' + (G && !G.need ? btn("done", "Done", 1) : btn("shape", "Edit")) + '</span>'; }
+  else if (typing) { var v = r.w[sel].n, blank = r.w.some(function(w, i){ return i !== sel && !w.n && !w.skip; }); if (!blank) el("pad").querySelector("[data-a=next]").textContent = "Done"; hint = r.w[sel].c ? "Curve: straight distance end to end" : "Wall " + (sel + 1) + " of " + n; h = '<span class="n' + (v ? "" : " ph") + '">' + (v || "0") + '</span><span>cm</span><span class="act">' + (G && !G.need && blank ? btn("done", "Done") : btn("shape", "Edit")) + '</span>'; }
   else if (G && G.need) { warn = true; h = '<span class="t">' + (G.need === 1 ? "One more size is needed." : G.need + " more sizes are needed.") + ' Tap a wall with ?</span><span class="act">' + btn("shape", "Edit shape") + '</span>'; }
   else if (G) { warn = !!G.warn; h = '<span class="t">' + (G.warn || G.sums || "Tap a wall to change its size.") + '</span>' +
     (G.fix || []).map(function(f){ return '<button class="sbtn" data-a="fix" data-i="' + f.i + '">' + r.w[f.i].n + '</button>'; }).join("") + '<span class="act">' + btn("undo", "Undo") + btn("shape", "Edit shape") + '</span>'; }
@@ -982,18 +982,19 @@ function renderStatus(){
   el("chips").className = "chs2" + (typing ? " tp" : ""); if (typing && G && !G.need && !G.bad) el("chips").innerHTML = btn("measure", "Measure");
   el("hint").textContent = hint; el("hint").className = "hint" + (hot ? " warn" : "");
   el("status").className = "status" + (warn ? " warn" : ""); el("status").innerHTML = h;
-  padShow(typing);
+  padShow(typing); padUndo();
   if (typing) { var d = wallDir(r.pts[sel], r.pts[(sel + 1) % n], r.w[sel].s); el("curve").style.opacity = d.ax ? 0.35 : 1; el("curve").textContent = r.w[sel].c ? (r.w[sel].c > 0 ? "Curve out" : "Curve in") : "Curve"; }
 }
 /* Does the last wall cross an earlier one? */
 function crossed(p){ var n = p.length, a = p[n - 2], b = p[n - 1]; if (n < 4) return false; function s(a, b, c){ return Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); }
   for (var i = 0; i < n - 3; i++) if (s(a, b, p[i]) * s(a, b, p[i + 1]) < 0 && s(p[i], p[i + 1], a) * s(p[i], p[i + 1], b) < 0) return true; return false; }
+function padUndo(){ el("pad").querySelector("[data-a=undo]").style.opacity = HIST.length ? "" : 0.35; }
 function padShow(on){ document.body.classList.toggle("typing", on); }
 /* A plain room: two numbers and nothing else. */
 function renderRect(typing){
   var r = room(), box = function(i, t){ var v = r.w[i].n; return '<button class="fld' + (i === sel ? " on" : "") + '" data-a="fld" data-i="' + i + '"><small>' + t + '</small><b class="' + (v ? "" : "ph") + '">' + (v || "0") + '</b></button>'; };
-  el("status").innerHTML = '<div class="flds">' + box(0, "Length") + '<i>×</i>' + box(1, "Width") + '</div><div class="row rr"><span class="note">Room size in cm</span><span class="act">' + btn("undo", "Undo") + btn("paste", "Paste") + btn("draw", "Draw another shape") + '</span></div>';
-  padShow(typing); el("curve").style.opacity = 0.35; el("curve").textContent = "Curve";
+  el("status").innerHTML = '<div class="flds">' + box(0, "Length") + '<i>×</i>' + box(1, "Width") + '</div><div class="row rr"><span class="note">Room size in cm</span><span class="act">' + (typing ? "" : btn("undo", "Undo")) + btn("paste", "Paste rooms") + btn("draw", "Draw a shape") + '</span></div>';
+  padShow(typing); padUndo(); if (sel === 1) el("pad").querySelector("[data-a=next]").textContent = "Done"; el("curve").style.opacity = 0.35; el("curve").textContent = "Curve";
 }
 function m2(v){ return (v / 1e4).toFixed(2) + " m²"; }
 function pct(a, b){ return (b ? Math.round((1 - a / b) * 1000) / 10 : 0) + "%"; }
@@ -1100,10 +1101,11 @@ function barHtml(r, C, g, cur, shared, wait){
 }
 function names(l){ return l.length > 1 ? "rooms " + l.map(function(n){ return n.replace(/^Room /, ""); }).join(", ") : l[0]; }
 function G2w(r){ var G = geom(r); return G && G.askDiag; }
-function sideName(r, k){ return r.rect ? k === "x" ? "Length" : "Width" : k === "x" ? "Left-right" : "Up-down"; }
+function turnedNow(){ if (!SHEET || SHEET.fixed || !SHEET.pl) return false; var s = SHEET.last || (SHEET.last = sheetOf(SHEET.pc, SHEET.pl, SHEET.Cs, SHEET.back)); return s.rooms.some(function(R){ return R.i === S.cur && R.turn; }); }
+function sideName(r, k){ return r.rect ? k === "x" ? "Length" : "Width" : (k === "x") !== turnedNow() ? "Left-right" : "Up-down"; }
 function stepper(ax, r, o, L){ var t = sideName(r, ax), p = (1 - o.len / L) * 100, R = rule(L), hot = p < R[1] - 0.6 || p > R[3] + 0.6;
   return '<div class="stp"><button data-a="step" data-x="' + ax + '" data-v="-1" aria-label="' + t + ' smaller">−</button><button class="mid" data-a="type" data-v="' + ax + '"><small>' + t + '</small><span class="big">' + o.len + '</span><small' + (hot ? ' class="warnt"' : "") + '>−' + pct(o.len, L) + '</small></button><button data-a="step" data-x="' + ax + '" data-v="1" aria-label="' + t + ' bigger">+</button></div>'; }
-function zooms(){ return '<div class="z"><button class="b" data-a="zoom" data-t="cutpic" data-v="1.67" aria-label="zoom out">−</button><button class="b" data-a="zoom" data-t="cutpic" data-v="0.6" aria-label="zoom in">+</button></div>'; }
+function zooms(){ return '<div class="z"><button class="b" data-a="zoom" data-t="cutpic" data-v="1.67" aria-label="zoom out">Zoom −</button><button class="b" data-a="zoom" data-t="cutpic" data-v="0.6" aria-label="zoom in">Zoom +</button></div>'; }
 /* Everything that is not needed every time. */
 function panel(r, C, xo, yo, plans, cur){
   var h = '<div class="stps">' + stepper("x", r, xo, C.RW) + stepper("y", r, yo, C.RH) + '</div><p class="say">Tap a wall on the drawing to change only that wall.</p>';
@@ -1279,6 +1281,8 @@ function drawText(W){
 function pasteBox(){ BOXR = ""; openBox("paste", "Paste rooms", '<p class="note">One room in a line, like<br><b>Kitchen: R124 D29 R31 U31 R84 D103 L115 D12 L121 U118</b><br>or <b>145x185</b>. R right, D down, L left, U up, ? not known.</p><p class="note warnt" id="rbad"></p><textarea id="rtext" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea><button class="wide y" data-a="readrooms">Add the rooms</button>'); el("rtext").focus(); }
 /* What is understood becomes a room; the other lines stay in the box with the reason. */
 function pasteRooms(){
+  /* a line "Group 2": this is the leftover list, not fifty rooms */
+  if (/^\s*(?:group|gr|խումբ|группа|гр)(?:[\s.#№]+[^\s:]+|\d+)\s*:?\s*$/im.test(el("rtext").value)) { var st = readPieces(el("rtext").value); if (st.list.length) { if (S.stock.length || st.bad.length) { el("rbad").textContent = "This is a list of leftover pieces. Put it on the Stock page."; return; } snap("stock change"); S.stock = st.list; closeBox(); all(); return toast(st.list.length + " leftover pieces added to stock"); } }
   var good = [], bad = [], why = []; el("rtext").value.split(/\r?\n|[\u2028\u2029]/).forEach(function(l){ if (!l.trim()) return; var o = readRoom(l); if (o.bad) { bad.push(l); why.push(l.trim().slice(0, 24) + (l.trim().length > 24 ? "…" : "") + ": " + o.bad); } else good.push(o); });
   if (good.length) { snap("paste"); var r = room(), blank = !r.done && (r.rect ? !r.w.some(function(w){ return w.n; }) : !r.closed && !r.pts.length), at = blank ? S.cur : S.rooms.length, keep = blank ? {name:r.name, note:r.note} : null; if (blank) S.rooms.splice(S.cur, 1);
     good.forEach(function(o, j){ var nr = 1, x = o.room; while (S.rooms.some(function(q){ return q.name === "Room " + nr; })) nr++; x.name = tidy(o.name, 24) || (keep && !j ? keep.name : "Room " + nr); if (keep && !j && keep.note) x.note = keep.note; S.rooms.splice(at + j, 0, x); }); S.cur = at; }
@@ -1326,7 +1330,7 @@ function land(){ if (!stay && sel < 0 && !edit && S.rooms.length > 1 && waiting(
 function undo(){ if (BOX) closeBox(); if (!HIST.length) return toast("Nothing to undo", true); var o = HIST.pop(), ed = edit, at = sel, cu = S.cur, old = room().w; reset(); S = JSON.parse(o.s); allv = o.allv; S.rooms.forEach(function(q){ if (q.done) delete BACK[q.done.id]; }); edit = ed && !allv && (room().closed || room().pts.length > 2);
   /* D6: Undo while typing goes back to the wall it changed */
   if (at >= 0 && !ed && !allv && room().closed && S.cur === cu) { var k = room().w.findIndex(function(w, i){ return !old[i] || w.n !== old[i].n; }); choose(k < 0 ? Math.min(at, room().w.length - 1) : room().rect ? Math.min(k, 1) : k); }
-  if (el("sheet").classList.contains("on")) openSheet(); all(); if (o.label) toast("Undone: " + o.label, true); }
+  if (sel < 0 && !allv && room().rect && !room().w[0].n) choose(0); if (el("sheet").classList.contains("on")) openSheet(); all(); if (o.label) toast("Undone: " + o.label, true); }
 /* A deleted room comes back where it was; everything done since then stays, so it also goes into every copy made after it. */
 var DEL = null, BACK = {};
 function delRoom(){ var r = room(), no = S.cur, d = {at:no, room:JSON.stringify(r), blank:S.rooms.length === 1}; snap("delete " + r.name); d.h = HIST[HIST.length - 1]; S.rooms.splice(no, 1); if (d.blank) S.rooms.push(newRoom(1)); S.cur = Math.min(no, S.rooms.length - 1); reset(); VKEY = -1; all(); toast(r.name + " deleted"); DEL = d; window.scrollTo(0, 0); }
@@ -1433,9 +1437,9 @@ function addPart(kind, i, dir){ var r = room(), p = r.pts, n = p.length, a = p[(
 function tryPart(kind, i, dir){ snap(); if (addPart(kind, i, dir)) { part = {kind:kind, i:i, dir:dir}; bent = null; corner = -1; changed(); return all(); } S = JSON.parse(HIST.pop().s); if (dir > 0) return tryPart(kind, i, -1); toast("No room for it here. Zoom in or move a corner.", true); all(); }
 el("pic").addEventListener("pointerdown", function(e){
   try { el("pic").setPointerCapture(e.pointerId); } catch (x) {}
-  if (pinch(e, "pic")) { var od = drag; drag = null; ghost = null; if (od && od.t === "move") { if (od.moved) undo(); else HIST.pop(); } return drawSketch(); }
+  if (pinch(e, "pic")) { var od = drag; drag = null; ghost = null; if (od && od.t === "move") { if (od.moved) undo(); else HIST.pop(); } if (od && od.put) undo(); return drawSketch(); }
   var r = room(), q = gridAt(e); if (r.closed && !edit) { drag = {t:"pan", x:e.clientX, y:e.clientY, moved:false}; return; } e.preventDefault();
-  if (!r.closed && !edit) { ghost = aim(q); drag = {t:"new"}; return drawSketch(); }
+  if (!r.closed && !edit) { ghost = aim(q); drag = {t:"new", from:r.pts.length ? null : ghost.slice()}; return drawSketch(); }
   var b = -1, bd = Math.max(0.9 * near(), 26 * V.w / el("pic").getBoundingClientRect().width); bent = part = null; r.pts.forEach(function(p, i){ var d = dist2(p, q); if (d < bd) { bd = d; b = i; } });
   if (b >= 0) { snap(); drag = {t:"move", i:b, moved:false, q:q, p:r.pts[b].slice(), str:straights(b)}; corner = b; }
   else { var w = nearWall(q, Math.max(0.9 * near(), 26 * V.w / el("pic").getBoundingClientRect().width)); if (w < 0) { drag = {t:"pan", x:e.clientX, y:e.clientY, moved:false}; return; } snap(); r = room(); var np = onWall(q, w); r.pts.splice(w + 1, 0, np); var was = r.w[w].n, sl = r.w[w].s; r.w.splice(w, 1, {n:0, was:was}, {n:0, was:was}); if (sl) r.w[w].s = r.w[w + 1].s = 1; r.meas = []; drag = {t:"move", i:w + 1, moved:true, add:true, q:q, p:np.slice()}; corner = w + 1; changed(); }
@@ -1444,13 +1448,13 @@ el("pic").addEventListener("pointerdown", function(e){
 el("pic").addEventListener("pointermove", function(e){ if (pinch(e, "pic") || !drag) return;
   if (drag.t === "pan") { if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return; drag.moved = true; moveView("pic", drag.x, drag.y, e.clientX, e.clientY, 1); drag.x = e.clientX; drag.y = e.clientY; return; }
   var q = gridAt(e);
-  if (drag.t === "new") { var g = aim(q); if (!ghost || g[0] !== ghost[0] || g[1] !== ghost[1]) { ghost = g; drawSketch(); } return; }
+  if (drag.t === "new") { if (drag.from && dist2(dot(q), drag.from) >= 2 * step()) { snap(); room().pts.push(drag.from); drag.from = null; drag.put = 1; } var g = aim(q); if (!ghost || g[0] !== ghost[0] || g[1] !== ghost[1]) { ghost = g; drawSketch(); } return; }
   if (!drag.far && dist2(q, drag.q) < 0.35 * near()) return; drag.far = true; /* D5: the corner moves as far as the finger does */
   var d = dot([drag.p[0] + q[0] - drag.q[0], drag.p[1] + q[1] - drag.q[1]], drag.i), p = room().pts[drag.i]; if (d[0] !== p[0] || d[1] !== p[1]) { drag.moved = true; ghost = d; room().pts[drag.i] = d; drawSketch(); } });
 function up(e){ if (pinch(e, "pic") || !drag) return;
   if (drag.t === "pan") { var pm = drag.moved; drag = null; if (pm) tapped = Date.now(); else if (edit && corner >= 0) { corner = -1; all(); } return; }
   var r = room(), n = r.pts.length, d = drag, g = ghost; drag = null; ghost = null; tapped = Date.now(); tapXY = [e.clientX, e.clientY];
-  if (e.type === "pointercancel") { if (d.t === "move") undo(); return all(); }
+  if (e.type === "pointercancel") { if (d.t === "move" || d.put) undo(); return all(); }
   if (d.t === "new") { if (!g) return all(); if (n > 2 && g[0] === r.pts[0][0] && g[1] === r.pts[0][1]) { snap(); return closeDrawn(); }
     if (r.pts.some(function(p){ return p[0] === g[0] && p[1] === g[1]; })) return all(); snap(); if (n > 1 && inLine(r.pts[n - 2], r.pts[n - 1], g)) r.pts[n - 1] = g; /* D3 */ else { r.pts.push(g); if (n) r.w.push({n:0}); }
     if (r.w.length) mark(r, r.w.length - 1, 0); return all(); }
@@ -1598,11 +1602,11 @@ function readPieces(t, g0){
 }
 function parseStock(t){ return readPieces(t).list; }
 function openSheet(){
-  document.getElementById("stocktext").value = SHOWN = stockText(); SHOWN = el("stocktext").value; el("bad").textContent = "";
+  document.getElementById("stocktext").value = SHOWN = stockText(); SHOWN = el("stocktext").value; el("bad").textContent = el("got").textContent = "";
   var gs = [], by = {}; S.stock.forEach(function(q, i){ if (!by[q.g]) { by[q.g] = []; gs.push(q.g); } by[q.g].push(i); });
-  el("pcs").innerHTML = gs.map(function(g){ return '<h2>' + (g ? "Group " + esc(g) : "Pieces") + '</h2><div class="chs">' + by[g].map(function(i){ return '<span class="chip">' + S.stock[i].w + '×' + S.stock[i].h + '<button data-a="delpc" data-i="' + i + '" aria-label="remove ' + S.stock[i].w + '×' + S.stock[i].h + '">✕</button></span>'; }).join("") + '</div>'; }).join("") || '<p class="note">No pieces yet. Add them one by one, or paste your whole list below.</p>';
+  el("pcs").innerHTML = gs.map(function(g){ return '<h2>' + (g ? "Group " + esc(g) : "Pieces") + '</h2><div class="chs">' + by[g].map(function(i){ return '<span class="chip">' + S.stock[i].w + '×' + S.stock[i].h + '<button data-a="delpc" data-i="' + i + '" aria-label="remove ' + S.stock[i].w + '×' + S.stock[i].h + '">✕</button></span>'; }).join("") + '</div>'; }).join("") || '<p class="note">Paste your whole list below, or add the pieces one by one.</p>';
   el("grps").innerHTML = gs.filter(Boolean).map(function(g){ return '<option value="' + esc(g) + '">'; }).join("");
-  el("astext").style.display = S.stock.length ? "none" : ""; el("astextb").style.display = S.stock.length ? "" : "none";
+  el("astext").style.display = S.stock.length ? "none" : ""; el("astextb").style.display = el("copyb").style.display = S.stock.length ? "" : "none";
   var names = ["Under " + S.rules[0][0] + " cm", S.rules[0][0] + "–" + S.rules[1][0] + " cm", "Over " + S.rules[1][0] + " cm"];
   var typed = {}; if (el("sheet").classList.contains("on")) document.querySelectorAll("#rules input").forEach(function(e){ if (e.value !== e.defaultValue) typed[e.getAttribute("data-r")] = e.value; });
   document.getElementById("rules").innerHTML = S.rules.map(function(r, i){ return '<span>' + names[i] + '</span>' + [1, 2, 3].map(function(j){ return '<input inputmode="decimal" data-r="' + i + "," + j + '" value="' + r[j] + '">'; }).join(""); }).join("");
@@ -1612,6 +1616,8 @@ function openSheet(){
 /* A group name is one word, so that the list as text always reads back the same. */
 function word(g){ return String(g || "").trim().replace(/^(?:group|gr|խումբ|группа)\.?\s+/i, "").replace(/[\s:,;]+/g, "-").replace(/(\d)[xхXХ×✕*](?=\d)/g, "$1-").replace(/^[.#№-]+|[-]+$/g, "").replace(/^[MМ]-?(\d{3})$/i, "M.$1"); }
 var SHOWN = "";
+function countText(){ var t = el("stocktext").value, g = t === SHOWN ? [] : readPieces(t).list, k = g.map(function(q){ return q.g; }).filter(function(q, i, l){ return q && l.indexOf(q) === i; }).length; el("got").innerHTML = g.length ? "<b>" + g.length + (g.length > 1 ? " pieces" : " piece") + (k ? ", " + k + (k > 1 ? " groups" : " group") : "") + "</b>. Press Done to keep them." : ""; }
+el("stocktext").addEventListener("input", countText);
 /* Text changed in the box is taken over first. false: it cannot be read, nothing changed. */
 function readText(){
   var t = el("stocktext").value; if (t === SHOWN) return true; var got = readPieces(t);
