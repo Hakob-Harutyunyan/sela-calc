@@ -276,7 +276,7 @@ main{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     <p class="note">The app starts at normal and shrinks up to the most when a piece needs it. Every wall loses at least 1 cm.</p>
     <h2 style="font-size:13px;color:var(--muted);margin:22px 0 8px">ROLL WIDTHS YOU CAN BUY, CM</h2>
     <textarea id="rolls" class="rolls" inputmode="text" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
-    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 33</p>
+    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 34</p>
   </div>
 </div></div>
 <div class="sheet" id="box"><div class="in"><header><b id="boxt"></b><button class="sbtn y" data-a="boxdone">Done</button></header><div id="boxb" style="padding:0 14px"></div></div></div>
@@ -286,8 +286,9 @@ main{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 "use strict";
 var KEY = "sela-simple-v2", OLDKEY = "sela-simple-v1", KEEP = 50, ROLLS = [150,180,200,220,240,260,270,300,320,340,360,400,450,500,550,580,600];
 var COLS = 15, ROWS = 14, MAXMORE = 18, RULES = [[150,7,7,13],[300,7,8,13],[0,7,10,13]], OLDRULES = "[[150,6,7,9],[300,7,8,11],[0,7,10,12]]";
+/* sub: what of wall sel is typed: "" its length, "d" the depth of its curve, "r" the radius of the corner before it. arcSel: curve chosen in edit. */
 /* sel: wall being sized. edit: moving corners. allv: all rooms together. wsel: wall whose cut is being changed. */
-var S = load(), sel = -1, fresh = true, edit = false, corner = -1, ghost = null, drag = null, wsel = -1, more = false, allv = false, HIST = [], mmode = 0, mfirst = null, msel = -1, bent = null, part = null, GEO = null, PLANS = {}, timer = 0, tapped = 0;
+var S = load(), sel = -1, fresh = true, edit = false, corner = -1, ghost = null, drag = null, wsel = -1, more = false, allv = false, HIST = [], mmode = 0, mfirst = null, msel = -1, bent = null, part = null, arcSel = -1, sub = "", GEO = null, PLANS = {}, timer = 0, tapped = 0;
 /* V: what part of the sketch is on screen, in dots. CV: the same for the cut drawing, null = all of it. */
 var V = null, VKEY = -1, CV = null, BASE = null, PT = {}, G2 = null;
 
@@ -410,17 +411,18 @@ var SEEN = {}, SEENK = [];
 /* The same room is asked for many times on one screen: remember the last few answers. */
 function geom(r){
   if (!r.closed || r.pts.length < 3) return null;
-  var key = JSON.stringify([r.pts, r.w.map(function(w){ return [w.n, w.s]; }), r.meas || 0]); if (SEEN[key]) return SEEN[key];
+  var key = JSON.stringify([r.pts, r.w.map(function(w){ return [w.n, w.s, w.c, w.h > 0, w.d]; }), r.meas || 0]); if (SEEN[key]) return SEEN[key];
   SEENK.push(key); if (SEENK.length > 24) delete SEEN[SEENK.shift()];
   return SEEN[key] = geom1(r);
 }
-function geom1(r){
+function geom1(r){ var G = geom2(r); if (G && G.P && !G.need) curves(r, G); return G; }
+function geom2(r){
   if (!r.closed || r.pts.length < 3) return null;
   var n = r.pts.length, D = [], nx = 0, ny = 0, nd = 0, kn = 0, kg = 0, any = 0;
   for (var i = 0; i < n; i++) { var d = wallDir(r.pts[i], r.pts[(i + 1) % n], r.w[i].s); d.n = r.w[i].n; D.push(d); if (d.n) { kn += d.n; kg += d.g; any++; } else if (d.ax === "x") nx++; else if (d.ax === "y") ny++; else nd++; }
   var ns = D.filter(function(d){ return !d.ax && d.n; }).length, diag = diagonals(r), gap = nx + ny + 2 * nd + ns - 2 - diag.length - (D.some(function(d){ return d.ax; }) ? 0 : 1), slant = nd + ns > 0, empty = nx + ny + nd;
-  var need = nd || ns ? Math.min(empty, Math.max(gap, nx - 1, ny - 1, 0)) : Math.max(0, nx - 1) + Math.max(0, ny - 1); if (!any) need = Math.max(need, 1);
-  if (need) return {need:need, D:D};
+  var need = nd || ns ? Math.min(empty, Math.max(gap, nx - 1, ny - 1, 0)) : Math.max(0, nx - 1) + Math.max(0, ny - 1); if (!any) need = Math.max(need, 1); var bends = 0; r.w.forEach(function(w, i){ if (bowed(w) && !(w.d > 0)) bends++; if (roundAt(r, i) && !(r.pts[i][2] > 0)) bends++; });
+  if (need + bends) return {need:need + bends, only:!need /* the walls are known, only curves miss their number */, D:D};
   var sc = kn / kg, W = D.map(function(d){ return {th:d.th, L:d.n || d.g * sc, free:!d.n, w:d.ax ? 1 : 1e-4}; }), Ls = W.map(function(w){ return w.L; }), B = slant ? fitShape(D, Ls, diag) : bend(W, false, diag), G = {need:0, D:D, warn:""}, badDiag = false;
   if (slant && diag.length && (B.miss > 2 || B.dm > 2 || B.tilt > 0.035)) { var B0 = fitShape(D, Ls, []); if (B0.miss <= 2 && B0.tilt <= 0.035) { badDiag = true; B = B0; } }
   if (slant && B.miss > 3) { G.bad = true; G.warn = "These sizes cannot make a closed room. Check them."; }
@@ -542,13 +544,59 @@ function ext(P, k){ var a = P.map(function(q){ return q[k]; }); return Math.ceil
 function area(p){ var a = 0; for (var i = 0; i < p.length; i++) { var q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return Math.abs(a) / 2; }
 /* A curved wall is a quarter ellipse, outward (1) or inward (-1). */
 function bulge(r, P){ var a = 0; r.w.forEach(function(w, i){ if (w.c && P[i + 1]) a += w.c * Math.abs((P[i + 1][0] - P[i][0]) * (P[i + 1][1] - P[i][1])) * (Math.PI / 4 - 0.5); }); return a; }
+/* ---------- curves ---------- */
+/* w.c: 1 outward, -1 inward. A bent wall (w.h: its depth as drawn, as a part of its length; w.d: the measured depth, cm) is an arc over the
+   straight line between its ends. A slanted wall with only w.c is a quarter ellipse, see above. pts[i][2]: radius of a round corner, cm, -1 = not typed yet. */
+function bowed(w){ return !!(w && w.c && w.h > 0); }
+function roundAt(r, i){ var n = r.pts.length; return !!r.pts[i][2] && (r.closed || i > 0 && i < n - 1) && !r.w[(i + n - 1) % n].c && !r.w[i].c; }
+/* The arc as [place along the wall 0-1, height 0-1]. p: depth / length; up to a half it is a circle, deeper half an ellipse. */
+var PROF = {};
+function prof(p){ var k = Math.max(0.002, Math.round(p * 500) / 500), L = PROF[k], R = (0.25 + k * k) / (2 * k), a = k < 0.5 ? Math.asin(0.5 / R) : Math.PI / 2; if (L) return L; L = [];
+  for (var i = 0; i <= 32; i++) { var t = a * (i / 16 - 1); L.push(k < 0.5 ? [0.5 + R * Math.sin(t), (R * Math.cos(t) - R + k) / k] : [0.5 + 0.5 * Math.sin(t), Math.cos(t)]); } return PROF[k] = L; }
+/* One wall as points. q: {c, v: where the middle goes, p: see prof} */
+function arcLine(a, b, q, sg){ var i, L = [];
+  if (q && q.c && q.v) { L = prof(q.p).map(function(t){ return [a[0] + (b[0] - a[0]) * t[0] + q.v[0] * t[1], a[1] + (b[1] - a[1]) * t[0] + q.v[1] * t[1]]; }); L[0] = a; L[L.length - 1] = b; return L; }
+  if (!q || !q.c || Math.abs(a[0] - b[0]) < 1e-6 || Math.abs(a[1] - b[1]) < 1e-6) return [a, b];
+  var k = bulgeCorner(a, b, q.c, sg); for (i = 0; i <= 24; i++) { var f = 1 - Math.cos(i * Math.PI / 48), g = Math.sin(i * Math.PI / 48); L.push([a[0] + (k[0] - a[0]) * g + (b[0] - k[0]) * f, a[1] + (k[1] - a[1]) * g + (b[1] - k[1]) * f]); } return L; }
+/* The round corner at p between the walls to a and b: points on the arc, t: how far from the corner it starts. */
+function fillet(p, a, b, r){ var A = dist2(p, a), B = dist2(p, b); if (!(A > 0 && B > 0)) return null; var u = [(a[0] - p[0]) / A, (a[1] - p[1]) / A], w = [(b[0] - p[0]) / B, (b[1] - p[1]) / B], th = Math.acos(Math.max(-1, Math.min(1, u[0] * w[0] + u[1] * w[1]))); if (th < 0.17 || th > 2.97) return null;
+  var t = r / Math.tan(th / 2), t0 = t, m = Math.min(A, B); if (t > m) { r *= m / t; t = m; } var h = r / Math.sin(th / 2), s = Math.hypot(u[0] + w[0], u[1] + w[1]), c = [p[0] + (u[0] + w[0]) / s * h, p[1] + (u[1] + w[1]) / s * h], f = Math.PI - th, L = [];
+  var x = [p[0] + u[0] * t - c[0], p[1] + u[1] * t - c[1]], y = [p[0] + w[0] * t - c[0], p[1] + w[1] * t - c[1]]; for (var i = 0; i <= 16; i++) { var g = Math.sin((1 - i / 16) * f) / Math.sin(f), e = Math.sin(i / 16 * f) / Math.sin(f); L.push([c[0] + x[0] * g + y[0] * e, c[1] + x[1] * g + y[1] * e]); }
+  return {L:L, t:t0}; }
+/* The whole line of a room. P: corners (closed: the first one again at the end), W[i]: wall i and the radius r of the corner before it.
+   seg: every wall, fil: every round corner, E: all points in order. */
+function outline(P, W, sg, open){
+  var n = W.length, fil = [], seg = [], E = [], i, put = function(q){ var l = E[E.length - 1]; if (!l || l[0] !== q[0] || l[1] !== q[1]) E.push(q); };
+  for (i = 0; i < n; i++) fil.push(W[i].r > 0 && !(open && !i) ? fillet(P[i], P[i ? i - 1 : n - 1], P[i + 1], W[i].r) : null);
+  for (i = 0; i < n; i++) { var L = arcLine(P[i], P[i + 1], W[i], sg).slice(), nx = open && i === n - 1 ? null : fil[(i + 1) % n]; if (fil[i]) L[0] = fil[i].L[16]; if (nx) L[L.length - 1] = nx.L[0]; seg.push(L); if (fil[i]) fil[i].L.forEach(put); L.forEach(put); }
+  return {seg:seg, fil:fil, E:E}; }
+/* The curves of a solved room, in cm. */
+function curves(r, G){
+  var n = G.D.length, sg = orient(G.P.slice(0, n)); G.sg = sg; G.cur = false;
+  G.Q = r.w.map(function(w, i){ var q = {c:w.c || 0}, a = G.P[i], b = G.P[i + 1], l = dist2(a, b) || 1, d = G.D[i], N = d.ax === "x" ? [0, -d.s * sg] : d.ax === "y" ? [d.s * sg, 0] : [(b[1] - a[1]) / l * sg, -(b[0] - a[0]) / l * sg];
+    if (bowed(w)) { G.cur = true; q.v = [N[0] * w.c * w.d, N[1] * w.c * w.d]; q.p = w.d / l; } if (roundAt(r, i)) { G.cur = true; q.r = r.pts[i][2]; } return q; });
+  if (!G.cur) return; G.O = outline(G.P, G.Q, sg); if (G.warn || G.bad) return;
+  for (var i = 0; i < n; i++) { var f = G.O.fil[i], g = G.O.fil[(i + 1) % n]; if ((f ? f.t : 0) + (g ? g.t : 0) > G.L[i] + 1) { G.warn = "A round corner is bigger than its wall. Check it."; return; } }
+  if (crosses(G.O.E)) G.warn = "The curve crosses another wall. Check its depth."; }
+/* One way to cut one axis, with the bent walls: how deep they are cut, and the space they need outside the corners. */
+function grow(G, r, k, o){
+  if (!G.cur || !o) return o; var P = G.P.map(function(q){ return q[k]; }), s = o.len / Math.max(1, Math.max.apply(0, P) - Math.min.apply(0, P)), own = k ? "y" : "x", lo = 0, hi = o.len, n = o.x.length;
+  var v = G.Q.map(function(q, i){ if (!q.v || G.D[i].ax === own) return 0; var d = r.w[i].d; return G.D[i].ax ? Math.sign(q.v[k]) * Math.max(0, Math.min(d - 1, Math.round(d * s))) : q.v[k] * s; });
+  v.forEach(function(z, i){ if (z) prof(G.Q[i].p).forEach(function(t){ var x = o.x[i] + (o.x[(i + 1) % n] - o.x[i]) * t[0] + z * t[1]; lo = Math.min(lo, x); hi = Math.max(hi, x); }); });
+  lo = Math.floor(lo + 0.02); hi = Math.ceil(hi - 0.02); return Object.assign({}, o, {len:hi - lo, x:o.x.map(function(x){ return x - lo; }), v:v, s:s}); }
+/* Does the line p-q run through the inside of a box? */
+function through(p, q, x0, y0, x1, y1){ var t0 = 0, t1 = 1, d = [q[0] - p[0], q[1] - p[1]], lo = [x0 + 1e-6, y0 + 1e-6], hi = [x1 - 1e-6, y1 - 1e-6];
+  for (var k = 0; k < 2; k++) { if (Math.abs(d[k]) < 1e-9) { if (p[k] <= lo[k] || p[k] >= hi[k]) return false; continue; } var u = (lo[k] - p[k]) / d[k], v = (hi[k] - p[k]) / d[k]; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } return t1 - t0 > 1e-9; }
+/* How deep a bent cut is, measured from the straight line between its ends: from the middle outward. L: its length, d: its depth. */
+function depths(L, d, p){ var st = L > 200 ? 40 : L > 80 ? 20 : 10, out = [], T = prof(p); for (var x = 0; x < L / 2 - 3; x += st) { var t = 0.5 + x / L, i = 16; while (i < 31 && T[i + 1][0] < t) i++; var a = T[i], b = T[i + 1]; out.push([x, Math.round(d * (a[1] + (b[1] - a[1]) * (t - a[0]) / Math.max(1e-9, b[0] - a[0])))]); } return out; }
+
 /* Everything about one finished room. */
 function calc(r, more){
   var G = geom(r); if (!G || G.need || G.bad) return null; var ws = G.ws, n = ws.length, m = more === undefined ? r.more : more, fix = r.w.map(function(w, i){ return ws[i].x && ws[i].y || w.cut > wlen(ws[i]) - 1 || w.cut < 0.8 * wlen(ws[i]) ? 0 : w.cut || 0; });
-  var X = axisOpts(G, 0, m, fix), Y = axisOpts(G, 1, m, fix), low = function(q){ return q.all.filter(function(o){ return o.t <= q.def.t; }); };
+  var both = [0, 1].map(function(k){ var A = axisOpts(G, k, m, fix), j = A.all.indexOf(A.def), all = A.all.map(function(o){ return grow(G, r, k, o); }); return {all:all, def:all[j]}; }), X = both[0], Y = both[1], low = function(q){ return q.all.filter(function(o){ return o.t <= q.def.t; }); };
   if (X.def.len < 1 || Y.def.len < 1) return {bad:true};
-  var cache = {}, get = function(xo, yo){ var k = xo.t + "," + yo.t; if (!cache[k]) { var P = [], cw = []; for (var i = 0; i <= n; i++) P.push([xo.x[i % n], yo.x[i % n]]); for (i = 0; i < n; i++) cw.push({x:P[i + 1][0] - P[i][0], y:P[i + 1][1] - P[i][1]}); cache[k] = {cw:cw, P:P, a:area(P) + bulge(r, P)}; } return cache[k]; };
-  var out = {r:r, more:m || 0, G:G, ws:ws, X:low(X), Y:low(Y), XA:X.all, YA:Y.all, RW:ext(G.P, 0), RH:ext(G.P, 1), forced:false, get:get, W:X.def.len, H:Y.def.len, area:function(xo, yo){ return get(xo, yo).a; }, free:function(xo, yo){ var g = get(xo, yo); if (!g.f) g.f = xo.len * yo.len - g.a < KEEP * KEEP ? [] : notches(g.P, xo.len, yo.len, r.w); return g.f; }};
+  var cache = {}, get = function(xo, yo){ var k = xo.t + "," + yo.t; if (!cache[k]) { var P = [], cw = []; for (var i = 0; i <= n; i++) P.push([xo.x[i % n], yo.x[i % n]]); for (i = 0; i < n; i++) cw.push({x:P[i + 1][0] - P[i][0], y:P[i + 1][1] - P[i][1]}); var g = cache[k] = {cw:cw, P:P, W:G.Q}; if (G.cur) { g.W = G.Q.map(function(q, i){ var o = {c:q.c}; if (q.v) { o.v = [xo.v[i], yo.v[i]]; o.p = q.p; } if (q.r) o.r = Math.max(1, Math.min(q.r - 1, Math.round(q.r * (xo.s + yo.s) / 2))); return o; }); g.O = outline(P, g.W, G.sg); } g.a = G.cur ? area(g.O.E) : area(P) + bulge(r, P); } return cache[k]; };
+  var out = {r:r, more:m || 0, G:G, ws:ws, X:low(X), Y:low(Y), XA:X.all, YA:Y.all, RW:ext(G.cur ? G.O.E : G.P, 0), RH:ext(G.cur ? G.O.E : G.P, 1), SP:[ext(G.P, 0), ext(G.P, 1)], forced:false, get:get, W:X.def.len, H:Y.def.len, area:function(xo, yo){ return get(xo, yo).a; }, free:function(xo, yo){ var g = get(xo, yo); if (!g.f) g.f = xo.len * yo.len - g.a < KEEP * KEEP ? [] : notches(g.P, xo.len, yo.len, r.w, g.O); return g.f; }};
   out.forced = strained(out, X.def, Y.def).length > 0; return out;
 }
 /* Places the cut would stretch more than allowed, worst first. */
@@ -569,12 +617,13 @@ function strained(C, xo, yo){
 
 /* ---------- which piece ---------- */
 /* Free rectangles (50 x 50 cm or more) between a room's outline and its box, largest first: they go back to stock too. */
-function notches(P, W, H, ws){
+function notches(P, W, H, ws, O){
   var n = P.length - 1, sg = orient(P.slice(0, n)), xs = [0, W], ys = [0, H], out = [], uniq = function(v){ return v.sort(function(a, b){ return a - b; }).filter(function(q, i, l){ return !i || q > l[i - 1]; }); };
-  for (var i = 0; i < n; i++) { xs.push(P[i][0]); ys.push(P[i][1]); } xs = uniq(xs); ys = uniq(ys);
+  for (var i = 0; i < n; i++) { xs.push(P[i][0]); ys.push(P[i][1]); } if (O) O.seg.concat(O.fil.map(function(f){ return f ? f.L : []; })).forEach(function(L){ if (L.length > 2) [0, 1].forEach(function(k){ var v = L.map(function(q){ return q[k]; }); (k ? ys : xs).push(Math.floor(Math.min.apply(0, v) + 0.01), Math.ceil(Math.max.apply(0, v) - 0.01)); }); }); xs = uniq(xs); ys = uniq(ys);
   var X = xs.length - 1, Y = ys.length - 1, full = [];
   for (var a = 0; a < X; a++) { full.push([]); for (var b = 0; b < Y; b++) full[a].push(blocked(xs[a], ys[b], xs[a + 1], ys[b + 1]) ? 1 : 0); }
   function blocked(x0, y0, x1, y1){ var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, ins = false;
+    if (O) { for (var j = 0; j + 1 < O.E.length; j++) { var e = O.E[j], g = O.E[j + 1]; if (through(e, g, x0, y0, x1, y1)) return true; if ((e[1] > cy) !== (g[1] > cy) && cx < (g[0] - e[0]) * (cy - e[1]) / (g[1] - e[1]) + e[0]) ins = !ins; } return ins; }
     for (var i = 0; i < n; i++) { var p = P[i], q = P[i + 1]; if ((p[1] > cy) !== (q[1] > cy) && cx < (q[0] - p[0]) * (cy - p[1]) / (q[1] - p[1]) + p[0]) ins = !ins;
       if (p[0] === q[0] || p[1] === q[1]) continue; var t0 = 0, t1 = 1, d = [q[0] - p[0], q[1] - p[1]], lo = [x0, y0], hi = [x1, y1]; for (var k = 0; k < 2; k++) { var u = (lo[k] - p[k]) / d[k], v = (hi[k] - p[k]) / d[k]; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } if (t1 - t0 > 1e-9) return true;
       /* an outward curve fills the corner beyond its straight line */
@@ -685,14 +734,14 @@ function wider(C, k, total, run){
   /* above the usual range the total set by hand must win over the walls' usual limits */
   var z = run.z = settle(A, run.z.X, total, total > l[0].t ? [{i:A.id[A.mn], j:A.id[A.mx], s:A.off[A.mx] - A.off[A.mn], lo:total, t:total, hi:total, w:1e9}] : undefined), x = A.id.map(function(g, v){ return z.X[g] + A.off[v]; }), o = Math.min.apply(0, x); x = x.map(function(v){ return v - o; }); if (x[A.mx] - x[A.mn] !== total) return null;
   for (var i = 0; i < n; i++) if (G.D[i].ax === own) { var c = Math.abs(x[(i + 1) % n] - x[i]), L = G.L[i]; if (c > Math.round(L) - 1 || c < Math.floor(L * (100 - MAXMORE) / 100)) return null; }
-  return {t:total, len:Math.max.apply(0, x), dev:0, x:x};
+  return grow(G, C.r, k, {t:total, len:Math.max.apply(0, x), dev:0, x:x});
 }
 /* C cut shorter in one direction than the usual most: each wall up to MAXMORE % and still closing. null: nothing shorter fits. */
 function heavier(C, k){
   var key = k ? "hy" : "hx"; if (C[key] !== undefined) return C[key]; var A = k ? C.Y : C.X, z = A[A.length - 1], n = A[0].t, out = [], o = k ? C.X[0] : C.Y[0], hand = fixOf(C.r, C.G), nn = hand.length;
   /* a wall cut by hand stays as it is */
   function broken(q){ return hand.some(function(v, i){ return v && C.G.D[i].ax === (k ? "y" : "x") && Math.abs(Math.abs(q.x[(i + 1) % nn] - q.x[i]) - v) > 0.5; }); }
-  if (!(C.r.man && C.r.man[k ? "y" : "x"] > 0)) for (var t = z.t - 1, run = {}; t > 0; t--) { var q = wider(C, k, t, run); if (!q || broken(q) || strained(Object.assign({}, C, {more:MAXMORE}), k ? o : q, k ? q : o).length) break; q.dev = dearer(t, n, k ? C.RH : C.RW); out.push(q); }
+  if (!(C.r.man && C.r.man[k ? "y" : "x"] > 0)) for (var t = z.t - 1, run = {}; t > 0; t--) { var q = wider(C, k, t, run); if (!q || broken(q) || strained(Object.assign({}, C, {more:MAXMORE}), k ? o : q, k ? q : o).length) break; q.dev = dearer(t, n, C.SP[k]); out.push(q); }
   return C[key] = out.length ? Object.assign({}, C, k ? {Y:out} : {X:out}) : null;
 }
 /* The largest shrink of any wall in this cut, %. Walls under 30 cm only lose whole cm, they say nothing. */
@@ -781,18 +830,31 @@ function clip(a, b, vb){ var t0 = 0, t1 = 1, d = [b[0] - a[0], b[1] - a[1]], lo 
   for (var k = 0; k < 2; k++) { if (Math.abs(d[k]) < 1e-9) { if (a[k] < lo[k] || a[k] > hi[k]) return null; continue; } var p = (lo[k] - a[k]) / d[k], q = (hi[k] - a[k]) / d[k]; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
   return t0 < t1 ? [[a[0] + d[0] * t0, a[1] + d[1] * t0], [a[0] + d[0] * t1, a[1] + d[1] * t1]] : null; }
 /* Labels: shortest walls first, each at the nearest free spot, outside if possible. T[i] = {t, html, col, len} */
+function pathD(L){ return "M" + L.map(function(q){ return q[0] + " " + q[1]; }).join("L"); }
+/* The walls as they are drawn on the dots. */
+function skWalls(r){ var p = r.pts, n = p.length, sg = n > 2 ? orient(p) : 1; return r.w.map(function(w, i){ var a = p[i], b = p[(i + 1) % n], q = {c:w.c || 0}; if (bowed(w)) { q.v = [(b[1] - a[1]) * sg * w.c * w.h, -(b[0] - a[0]) * sg * w.c * w.h]; q.p = w.h; } if (roundAt(r, i)) q.r = Math.min(1.2, 0.42 * Math.min(dist2(a, b), dist2(a, p[(i + n - 1) % n]))); return q; }); }
+function skLine(r){ var p = r.pts; return outline(r.closed ? p.concat([p[0]]) : p, skWalls(r), p.length > 2 ? orient(p) : 1, !r.closed); }
+/* In and out turn round when the drawing turns round: what is drawn must stay on its side. */
+function sided(r){ if (!r.w.some(function(w){ return w.c; })) { delete r.o; return; } var s = r.pts.length > 2 ? orient(r.pts) : 1; if (r.o && r.o !== s) r.w.forEach(function(w){ if (w.c) w.c = -w.c; }); r.o = s; }
 function labels(P, n, T, u, fs, vb, sgn, w, o){
-  o = o || {}; var side = o.inside ? -1 : 1, dots = (o.dots || []).slice(), boxes = o.boxes || [], out = "", L = [], i;
-  for (i = 0; i < n; i++) { var a = P[i], b = P[i + 1], l = dist2(a, b), m = Math.max(2, Math.ceil(l / (6 * u))), q = w[i].c ? bulgeCorner(a, b, w[i].c, sgn) : null; L.push(l);
-    for (var k = 0; k <= m; k++) { var s = k / m, f = q ? 1 - Math.cos(s * Math.PI / 2) : s, g = q ? Math.sin(s * Math.PI / 2) : 0; dots.push(q ? [a[0] + (q[0] - a[0]) * g + (b[0] - q[0]) * f, a[1] + (q[1] - a[1]) * g + (b[1] - q[1]) * f] : [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s]); } }
+  o = o || {}; var side0 = o.inside ? -1 : 1, dots = (o.dots || []).slice(), boxes = o.boxes || [], out = "", L = [], i, O = outline(P, w.slice(0, n), sgn, o.open);
+  for (i = 0; i < n; i++) { L.push(dist2(P[i], P[i + 1])); [O.seg[i], O.fil[i] ? O.fil[i].L : [], w[i].v ? [P[i], P[i + 1]] : [], w[i].v ? tall(i) : []].forEach(function(S){ for (var j = 0; j + 1 < S.length; j++) { var a = S[j], b = S[j + 1], m = Math.max(2, Math.ceil(dist2(a, b) / (6 * u))); for (var k = 0; k <= m; k++) dots.push([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m]); } }); }
+  function tall(i){ var c = [(P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2]; return [c, [c[0] + w[i].v[0], c[1] + w[i].v[1]]]; }
   function free(cx, cy, tw, th){ var pd = 2 * u, X0 = cx - tw / 2 - pd, X1 = cx + tw / 2 + pd, Y0 = cy - th / 2 - pd, Y1 = cy + th / 2 + pd;
     if (X0 < vb[0] || X1 > vb[0] + vb[2] || Y0 < vb[1] || Y1 > vb[1] + vb[3]) return false;
     for (var k = 0; k < dots.length; k++) if (dots[k][0] > X0 && dots[k][0] < X1 && dots[k][1] > Y0 && dots[k][1] < Y1) return false;
     return !boxes.some(function(b){ return X0 < b[2] && b[0] < X1 && Y0 < b[3] && b[1] < Y1; }) && !(o.others || []).some(function(R){ return [[cx, cy], [X0, Y0], [X1, Y0], [X0, Y1], [X1, Y1], [cx, Y0], [cx, Y1]].some(function(q){ return inRoom(R.P, q[0], q[1]); }); }); }
+  /* the depth of a bent wall and the radius of a round corner: next to what they measure */
+  (o.extra || []).forEach(function(e){ var z = e.s === "r" ? O.fil[e.i] && O.fil[e.i].L : tall(e.i); if (!z) return; var c = e.s === "r" ? z[8] : [(z[0][0] + z[1][0]) / 2, (z[0][1] + z[1][1]) / 2], tw = e.t.length * fs * 0.58, th = fs * 1.05, got = null;
+    if (e.s === "d") out += '<path d="' + pathD([P[e.i], P[e.i + 1]]) + '" fill="none" stroke="#8e939d" stroke-width="' + u + '" stroke-dasharray="' + 3 * u + " " + 4 * u + '"/><path d="' + pathD(z) + '" fill="none" stroke="' + e.col + '" stroke-width="' + (e.on ? 3 : 1.5) * u + '"/>';
+    for (var d = 4; d < 160 && !got; d += 4) for (var k = 0; k < 16 && !got; k++) { var an = k * Math.PI / 8, x = c[0] + Math.cos(an) * (d * u + Math.abs(Math.cos(an)) * tw / 2), y = c[1] + Math.sin(an) * (d * u + Math.abs(Math.sin(an)) * th / 2); if (free(x, y, tw, th)) got = [x, y, d > 24]; if (k === 15 && d === 12 && !got && e.s === "d") { /* beyond the curve, before it goes next to another number */ var vl = Math.hypot(w[e.i].v[0], w[e.i].v[1]) || 1, vx = w[e.i].v[0] / vl, vy = w[e.i].v[1] / vl; x = z[1][0] + vx * (5 * u + tw / 2); y = z[1][1] + vy * (5 * u + th / 2); if (free(x, y, tw, th)) got = [x, y, false]; } }
+    if (!got) got = [c[0], c[1], false]; if (got[2]) out += '<line x1="' + c[0] + '" y1="' + c[1] + '" x2="' + got[0] + '" y2="' + got[1] + '" stroke="#8e939d" stroke-width="' + u + '"/>';
+    boxes.push([got[0] - tw / 2 - 2 * u, got[1] - th / 2 - 2 * u, got[0] + tw / 2 + 2 * u, got[1] + th / 2 + 2 * u]); if (o.hits) o.hits.push({i:e.i, s:e.s, x:got[0], y:got[1]});
+    out += '<text data-q="' + e.s + e.i + '" x="' + got[0] + '" y="' + (got[1] + fs * 0.36) + '" text-anchor="middle" font-size="' + fs + '" stroke-width="' + 4 * u + '" fill="' + e.col + '">' + e.t + '</text>'; });
   L.map(function(l, i){ return i; }).sort(function(a, b){ return L[a] - L[b]; }).forEach(function(i){ if (!T[i]) return;
     var a = P[i], b = P[i + 1], l = L[i] || 1, dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, nx = dy * sgn, ny = -dx * sgn, sub = T[i].sub, tw = T[i].len * fs * 0.58, th = fs * (sub ? 1.85 : 1.05), vis = clip(a, b, vb); if (!vis) return; var mx = (vis[0][0] + vis[1][0]) / 2, my = (vis[0][1] + vis[1][1]) / 2, got = null; l = Math.max(dist2(vis[0], vis[1]), u);
     for (var d = 0; d < 300 && !got; d += 3) for (var al = 0; al < 5 && !got; al++) { var sh = [0, 1, -1, 2, -2][al] * (d ? d * 0.7 : l / u * 0.18);
-      for (var sj = 1; sj >= -1 && !got; sj -= 2) { var sg = sj * side; var off = 5 * u + d * u + Math.abs(nx) * tw / 2 + Math.abs(ny) * th / 2, cx = mx + nx * sg * off + dx * sh * u, cy = my + ny * sg * off + dy * sh * u; if (free(cx, cy, tw, th)) got = [cx, cy, d > 9]; } }
+      for (var sj = 1; sj >= -1 && !got; sj -= 2) { var sg = sj * (w[i].v ? -w[i].c : side0); var off = 5 * u + d * u + Math.abs(nx) * tw / 2 + Math.abs(ny) * th / 2, cx = mx + nx * sg * off + dx * sh * u, cy = my + ny * sg * off + dy * sh * u; if (free(cx, cy, tw, th)) got = [cx, cy, d > 9]; } }
     if (!got) got = [mx, my, false];
     boxes.push([got[0] - tw / 2 - 2 * u, got[1] - th / 2 - 2 * u, got[0] + tw / 2 + 2 * u, got[1] + th / 2 + 2 * u]);
     if (got[2]) out += '<line x1="' + mx + '" y1="' + my + '" x2="' + got[0] + '" y2="' + got[1] + '" stroke="#8e939d" stroke-width="' + u + '"/>';
@@ -812,26 +874,32 @@ function follow(r, B){ var k = S.cur + "," + sel, a = r.pts[sel], b = r.pts[(sel
   var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, px = Math.min(V.w / 2 - 20 * u, Math.abs(a[0] - b[0]) / 2 + 45 * u), py = Math.min(H / 2 - 20 * u, Math.abs(a[1] - b[1]) / 2 + 30 * u);
   V.x = Math.max(mx + px - V.w, Math.min(mx - px, V.x)); V.y = Math.max(my + py - H, Math.min(my - py - 30 * u, V.y)); }
 /* The sketch: what you tapped. It never moves by itself; the drawing with real proportions is under "Cut size". */
+var HITS = [];
 function drawSketch(){
-  var r = room(), svg = el("pic"); el("picw").style.display = r.rect ? "none" : ""; if (r.rect) { VKEY = -1; return; }
-  var box = svg.getBoundingClientRect(), key = S.cur + (!r.closed ? "d" /* D4: also in edit */ : edit ? "e" : sel >= 0 ? "t" : "v"); if (!V || VKEY !== key) { if (parseInt(VKEY, 10) !== S.cur) CV = V = null; VKEY = key; FOL = ""; if (r.closed) V = fit(r.pts); else if (!V) V = r.pts.every(function(q){ return q[0] >= 0 && q[1] >= 0 && q[0] < COLS && q[1] < ROWS; }) ? home() : fit(r.pts); }
+  var r = room(), svg = el("pic"); sided(r); el("picw").style.display = r.rect ? "none" : ""; if (r.rect) { VKEY = -1; return; }
+  var box = svg.getBoundingClientRect(), key = S.cur + (!r.closed ? "d" /* D4: also in edit */ : edit ? "e" : sel >= 0 ? "t" : "v"); if (!V || VKEY !== key) { if (parseInt(VKEY, 10) !== S.cur) CV = V = null; VKEY = key; FOL = ""; if (r.closed) V = fit(skLine(r).E); else if (!V) V = r.pts.every(function(q){ return q[0] >= 0 && q[1] >= 0 && q[0] < COLS && q[1] < ROWS; }) ? home() : fit(r.pts); }
   if (r.closed && !edit && sel >= 0 && !G2) follow(r, box);
   var p = r.pts, n = p.length, w = box.width || 360, u = V.w / w, vb = [V.x, V.y, V.w, V.w * (box.height || w) / w], st = step(), h = "", i;
   svg.setAttribute("viewBox", vb.join(" "));
   var shaping = !r.closed || edit;
   if (shaping) h += '<pattern id="dots" patternUnits="userSpaceOnUse" x="' + -st / 2 + '" y="' + -st / 2 + '" width="' + st + '" height="' + st + '"><circle cx="' + st / 2 + '" cy="' + st / 2 + '" r="' + 1.7 * u + '" fill="#5b616b"/></pattern><rect x="' + vb[0] + '" y="' + vb[1] + '" width="' + vb[2] + '" height="' + vb[3] + '" fill="url(#dots)"/>';
-  if (ghost) h += '<path d="M' + vb[0] + ' ' + ghost[1] + 'h' + vb[2] + 'M' + ghost[0] + ' ' + vb[1] + 'v' + vb[3] + '" stroke="#ffd60a" stroke-opacity=".35" stroke-width="' + 1.5 * u + '"/>';
-  if (!n && !ghost) { h += '<text x="' + (vb[0] + vb[2] / 2) + '" y="' + (vb[1] + vb[3] / 2 - 26 * u) + '" text-anchor="middle" font-size="' + 17 * u + '" stroke-width="' + 6 * u + '" fill="#f3f4f6">Tap the corners of the room</text><text x="' + (vb[0] + vb[2] / 2) + '" y="' + (vb[1] + vb[3] / 2) + '" text-anchor="middle" font-size="' + 14 * u + '" stroke-width="' + 6 * u + '" fill="#a6abb5" style="font-weight:500">Only the shape. Two fingers to move and zoom.</text>'; }
-  var sgn = n > 2 ? orient(p) : 1, P = r.closed ? p.concat([p[0]]) : p, G = geom(r), m = P.length - 1;
-  if (r.closed) { var f = "M" + p[0].join(" "); for (i = 0; i < m; i++) f += wallPath(P[i], P[i + 1], r.w[i].c, sgn); h += '<path d="' + f + 'Z" fill="#ffd60a" fill-opacity=".07"/>'; }
-  for (i = 0; i < m; i++) { var on = i === sel && !shaping; h += '<path d="M' + P[i].join(" ") + wallPath(P[i], P[i + 1], r.w[i].c, sgn) + '" fill="none" stroke="' + (on ? "#ffd60a" : "#f3f4f6") + '" stroke-width="' + (on ? 5 : 3) * u + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
-  if (ghost && !r.closed && !edit && n) h += '<path d="M' + p[n - 1].join(" ") + 'L' + ghost.join(" ") + '" stroke="#ffd60a" stroke-width="' + 3 * u + '" stroke-dasharray="' + 6 * u + " " + 6 * u + '"/>';
+  if (ghost && !(drag && drag.t === "bow")) h += '<path d="M' + vb[0] + ' ' + ghost[1] + 'h' + vb[2] + 'M' + ghost[0] + ' ' + vb[1] + 'v' + vb[3] + '" stroke="#ffd60a" stroke-opacity=".35" stroke-width="' + 1.5 * u + '"/>';
+  if (!n && !ghost) { h += '<text x="' + (vb[0] + vb[2] / 2) + '" y="' + (vb[1] + vb[3] / 2 - 26 * u) + '" text-anchor="middle" font-size="' + 17 * u + '" stroke-width="' + 6 * u + '" fill="#f3f4f6">Tap the corners of the room</text><text x="' + (vb[0] + vb[2] / 2) + '" y="' + (vb[1] + vb[3] / 2) + '" text-anchor="middle" font-size="' + 14 * u + '" stroke-width="' + 6 * u + '" fill="#a6abb5" style="font-weight:500">Only the shape. Two fingers to move and zoom.</text><text x="' + (vb[0] + vb[2] / 2) + '" y="' + (vb[1] + vb[3] / 2 + 21 * u) + '" text-anchor="middle" font-size="' + 14 * u + '" stroke-width="' + 6 * u + '" fill="#a6abb5" style="font-weight:500">Curved wall: slide your finger along it.</text>'; }
+  var sgn = n > 2 ? orient(p) : 1, P = r.closed ? p.concat([p[0]]) : p, G = geom(r), m = P.length - 1, W = skWalls(r), O = m > 0 ? outline(P, W, sgn, !r.closed) : null;
+  if (r.closed) h += '<path d="' + pathD(O.E) + 'Z" fill="#ffd60a" fill-opacity=".07"/>';
+  for (i = 0; i < m; i++) { var on = i === sel && !shaping && sub !== "r"; [[O.seg[i], on && !sub], [O.fil[i] && O.fil[i].L, i === sel && !shaping && sub === "r"]].forEach(function(z){ if (z[0]) h += '<path d="' + pathD(z[0]) + '" fill="none" stroke="' + (z[1] ? "#ffd60a" : "#f3f4f6") + '" stroke-width="' + (z[1] ? 5 : 3) * u + '" stroke-linecap="round" stroke-linejoin="round"/>'; });
+    if (shaping && O.fil[i]) h += '<path d="' + pathD([O.fil[i].L[0], P[i], O.fil[i].L[16]]) + '" fill="none" stroke="#8e939d" stroke-width="' + u + '" stroke-dasharray="' + 3 * u + " " + 4 * u + '"/>'; }
+  if (ghost && !r.closed && !edit && n) h += '<path d="' + pathD(drag && drag.arc ? arcLine(p[n - 1], ghost, ghostArc(p[n - 1], ghost, drag.arc), 1) : [p[n - 1], ghost]) + '" fill="none" stroke="#ffd60a" stroke-width="' + 3 * u + '" stroke-dasharray="' + 6 * u + " " + 6 * u + '"/>';
   if (ghost) h += '<circle cx="' + ghost[0] + '" cy="' + ghost[1] + '" r="' + 7 * u + '" fill="#ffd60a"/>';
   if (shaping) p.forEach(function(q, k){ var first = !r.closed && !edit && !k, big = r.closed || edit || first; if (big || k === n - 1) h += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (first ? 9 : big ? 7 : 5) * u + '" fill="' + (first || k === corner ? "#ffd60a" : "#f3f4f6") + '"/>'; });
+  if (edit) W.forEach(function(q, i){ if (!q.v) return; var on = i === arcSel; h += '<circle cx="' + ((P[i][0] + P[i + 1][0]) / 2 + q.v[0]) + '" cy="' + ((P[i][1] + P[i + 1][1]) / 2 + q.v[1]) + '" r="' + 7 * u + '" fill="' + (on ? "#ffd60a" : "#17191d") + '" stroke="#ffd60a" stroke-width="' + 2.5 * u + '"/>'; });
+  if (edit && arcSel >= 0 && O && O.seg[arcSel]) h += '<path d="' + pathD(O.seg[arcSel]) + '" fill="none" stroke="#ffd60a" stroke-width="' + 3 * u + '"/>';
   if (G && G.askDiag && !shaping) h += '<path d="M' + p[G.ask[0]].join(" ") + "L" + p[G.ask[1]].join(" ") + '" stroke="#7dd3fc" stroke-width="' + 2 * u + '" stroke-dasharray="' + 6 * u + " " + 5 * u + '"/>';
-  if (m > 0) { var T = []; for (i = 0; i < m; i++) { var v = r.w[i].n, c = !v && G && !G.need && G.L && !G.bad ? "= " + Math.round(G.L[i]) : "", t = v ? String(v) : c || (r.closed && !edit ? "?" : ""), act = i === sel && !shaping;
+  if (m > 0) { var T = []; for (i = 0; i < m; i++) { var v = r.w[i].n, c = !v && G && !G.need && G.L && !G.bad ? "= " + Math.round(G.L[i]) : "", t = v ? String(v) : c || (r.closed && !edit ? "?" : ""), act = i === sel && !shaping && !sub;
       T.push(t || act ? {len:Math.max(3, t.length), html:t || "?", col:act ? "#ffd60a" : v ? "#f3f4f6" : c ? "#a6abb5" : "#ff7a59"} : null); }
-    h += labels(P, m, T, u, (w >= 390 ? 19 : w >= 360 ? 17 : 15) * u, document.body.classList.contains("work") ? (function(t){ return [vb[0], vb[1] + t * u, vb[2], vb[3] - t * u]; })(w < 360 && document.body.classList.contains("typing") ? 58 : 32) : vb, sgn, r.w); }
+    var X = [], ex = function(i, s, v){ var on = i === sel && sub === s && !shaping; X.push({i:i, s:s, on:on, t:(s === "r" ? "R " : "") + (v > 0 ? v : "?"), col:on ? "#ffd60a" : v > 0 ? "#7dd3fc" : "#ff7a59"}); }; HITS = [];
+    if (r.closed && !edit) r.w.forEach(function(q, i){ if (roundAt(r, i)) ex(i, "r", p[i][2]); if (bowed(q)) ex(i, "d", q.d); });
+    h += labels(P, m, T, u, (w >= 390 ? 19 : w >= 360 ? 17 : 15) * u, document.body.classList.contains("work") ? (function(t){ return [vb[0], vb[1] + t * u, vb[2], vb[3] - t * u]; })(w < 360 && document.body.classList.contains("typing") ? 58 : 32) : vb, sgn, W, {open:!r.closed, extra:X, hits:HITS}); }
   svg.innerHTML = h;
 }
 /* ---------- the cut sheet ---------- */
@@ -846,7 +914,8 @@ function sheetOf(pc, pl, Cs, back){
   if (back) all.forEach(function(a){ a.x = W - a.x - a.w; });
   pl.placed.forEach(function(q, j){ var C = Cs[q.i], g = C.get(q.xo, q.yo), b = rooms[j], X = q.xo.len, Y = q.yo.len, r = S.rooms[q.i];
     b.P = g.P.map(function(v){ var p = q.rot === turn ? [v[0], v[1]] : q.rot ? [v[1], X - v[0]] : [Y - v[1], v[0]]; return [b.x + (back ? b.w - p[0] : p[0]), b.y + p[1]]; });
-    b.cut = g.cw.map(function(w){ return Math.round(wlen(w)); }); b.w4 = r.w.map(function(w, i){ return {c:w.c || 0, n:Math.round(C.G.L[i]), cut:w.cut && w.cut === b.cut[i] ? 1 : 0, hot:0}; }); b.turn = q.rot !== turn ? 1 : 0; b.rect = !!r.rect; b.name = r.name; b.i = q.i; b.X = X; b.Y = Y;
+    var spin = function(p){ p = q.rot === turn ? p : q.rot ? [p[1], -p[0]] : [-p[1], p[0]]; return [back ? -p[0] : p[0], p[1]]; };
+    b.cut = g.cw.map(function(w){ return Math.round(wlen(w)); }); b.w4 = r.w.map(function(w, i){ var o = {c:w.c || 0, n:Math.round(C.G.L[i]), cut:w.cut && w.cut === b.cut[i] ? 1 : 0, hot:0}, z = g.W[i]; if (z.v) { o.v = spin(z.v); o.p = z.p; o.d = w.d; o.dc = Math.round(Math.hypot(z.v[0], z.v[1])); } if (z.r) { o.r = z.r; o.r0 = r.pts[i][2]; } return o; }); b.turn = q.rot !== turn ? 1 : 0; b.rect = !!r.rect; b.name = r.name; b.i = q.i; b.X = X; b.Y = Y;
     var odd = strained(C, q.xo, q.yo).filter(function(t){ return !(t.kind === "gap" && r.man && r.man.h && t.pct <= MAXMORE + 0.5 && t.pct > 10); }); /* chosen on purpose: the walls say it */ odd.forEach(function(t){ if (t.kind === "wall") b.w4[t.i].hot = 1; }); b.odd = (odd.some(function(t){ return t.L >= 30; }) ? odd.filter(function(t){ return t.L >= 30; }) : odd).map(function(t){ return Math.round(t.pct); });
     b.tight = odd.filter(function(t){ return t.kind === "gap"; }).slice(0, 3).map(function(t){ var f = (C.G.face0 || []).concat(C.G.face1 || []).filter(function(z){ return z.a === t.i && z.b === t.j; })[0]; return {a:{w:t.i, f:f.fa}, b:{w:t.j, f:f.fb}, c:Math.round(t.cm), p:Math.round(t.pct)}; }); });
   return {turned:up !== turn, back:back ? 1 : 0, W:W, H:H, offs:offs, rooms:rooms};
@@ -860,7 +929,7 @@ function edgeMarks(R, k, s){
     ends.forEach(function(e){ var v = val(e); if (v > 1 || v === 1 && !P.some(function(q){ return val(q) < 1; })) M.push({at:e[k], to:e[o], f:far(e), v:v}); }); }
   M.sort(function(a, b){ return a.v - b.v; }); var out = [], lo = -9; M.forEach(function(m){ var l = out[out.length - 1]; if (!l || m.v - l.v > 1) { out.push(m); lo = m.v; } else if (m.v - lo <= 1 && m.f < l.f) out[out.length - 1] = m; });
   /* every corner is within 1 cm of a number */
-  P.slice(0, n).forEach(function(e){ var v = val(e); if (v > 1 && !out.some(function(q){ return Math.abs(q.v - v) < 2; })) out.push({at:e[k], to:e[o], f:far(e), v:v}); });
+  P.slice(0, n).concat(R.w4.map(function(q, i){ return q.v ? [(P[i][0] + P[i + 1][0]) / 2 + q.v[0], (P[i][1] + P[i + 1][1]) / 2 + q.v[1]] : null; }).filter(Boolean)).forEach(function(e){ var v = val(e); if (v > 1 && !out.some(function(q){ return Math.abs(q.v - v) < 2; })) out.push({at:e[k], to:e[o], f:far(e), v:v}); });
   return out;
 }
 /* Move labels apart along one line, each as little as possible. */
@@ -897,9 +966,9 @@ function drawSheet(){
   var boxes = [], lost = [], walls = [];
   s.offs.forEach(function(f){ h += '<rect x="' + f.x + '" y="' + f.y + '" width="' + f.w + '" height="' + f.h + '" fill="#2a2e35" stroke="#8e939d" stroke-width="' + u + '" stroke-dasharray="' + 5 * u + ' ' + 4 * u + '"/>'; });
   h += '<rect width="' + s.W + '" height="' + s.H + '" fill="none" stroke="#c9ccd2" stroke-width="' + 1.5 * u + '"/>';
-  s.rooms.forEach(function(R){ var n = R.P.length - 1, sg = orient(R.P.slice(0, n)), d = "M" + R.P[0].join(" "), dim = one && R !== one; R.sgn = sg; for (var i = 0; i < n; i++) d += wallPath(R.P[i], R.P[i + 1], R.w4[i].c, sg);
-    h += '<path data-g="' + R.i + '" d="' + d + 'Z" fill="' + (dim ? "#1c1b12" : "#2b270f") + '" stroke="' + (dim ? "#8a7a1f" : YEL) + '" stroke-width="' + (dim ? 1.5 : 2.5) * u + '" stroke-linejoin="round"/>';
-    if (s.rooms.length > 1) for (i = 0; i < n; i++) { var a = R.P[i], b = R.P[i + 1], m = Math.max(1, Math.ceil(dist2(a, b) / (6 * u))); for (var k = 0; k <= m; k++) walls.push([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m, R]); } });
+  s.rooms.forEach(function(R){ var n = R.P.length - 1, sg = orient(R.P.slice(0, n)), O = outline(R.P, R.w4, sg), dim = one && R !== one, i; R.sgn = sg; /* not saved with the room */ Object.defineProperty(R, "O", {value:O, configurable:true});
+    h += '<path data-g="' + R.i + '" d="' + pathD(O.E) + 'Z" fill="' + (dim ? "#1c1b12" : "#2b270f") + '" stroke="' + (dim ? "#8a7a1f" : YEL) + '" stroke-width="' + (dim ? 1.5 : 2.5) * u + '" stroke-linejoin="round"/>';
+    if (s.rooms.length > 1) for (i = 0; i + 1 < O.E.length; i++) { var a = O.E[i], b = O.E[i + 1], m = Math.max(1, Math.ceil(dist2(a, b) / (6 * u))); for (var k = 0; k <= m; k++) walls.push([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m, R]); } });
   s.offs.forEach(function(f){ var t = f.w + " × " + f.h, put = function(t){ var tw = t.length * 15 * 0.54 * u, th = 20 * u, fx = CV ? Math.max(f.x, vb[0] + (back ? 0 : ml * u)) : f.x, fy = CV ? Math.max(f.y, vb[1] + mt * u) : f.y, fw = (CV ? Math.min(f.x + f.w, vb[0] + vb[2] - (back ? ml * u : 0)) : f.x + f.w) - fx, fh = (CV ? Math.min(f.y + f.h, vb[1] + vb[3]) : f.y + f.h) - fy, cx = fx + fw / 2, cy = fy + fh / 2, v = fw < tw + 8 * u; if (CV && (fw <= 0 || fh <= 0)) return true; if (v ? fh < tw + 8 * u || fw < th : fh < th) return false;
       h += txt(t, cx, cy + 5.3 * u, 15, WHT, "", ' style="stroke:#2a2e35"' + (v ? ' transform="rotate(-90 ' + cx + ' ' + cy + ')"' : "")); boxes.push(v ? [cx - th / 2, cy - tw / 2, cx + th / 2, cy + tw / 2] : [cx - tw / 2, cy - th / 2, cx + tw / 2, cy + th / 2]); return true; };
     if (!put("Keep " + t) && !put(t)) lost.push(t); });
@@ -925,8 +994,8 @@ function drawSheet(){
   });
   boxes.push([-1e5, -1e5, 1e5, 0], back ? [s.W, -1e5, 1e5, 1e5] : [-1e5, -1e5, 0, 1e5], [s.W - u, 0, s.W + u, s.H], [0, s.H - u, s.W, s.H + u], [-u, 0, u, s.H]);
   if (CV) boxes.push([-1e5, -1e5, 1e5, vb[1] + mt * u], back ? [vb[0] + vb[2] - ml * u, -1e5, 1e5, 1e5] : [-1e5, -1e5, vb[0] + ml * u, 1e5]);
-  GEO = one ? {p:one.P, u:u} : null; LASTC = one ? one.cut : null;
-  if (one && wsel >= 0) h += '<path d="M' + one.P[wsel].join(" ") + wallPath(one.P[wsel], one.P[wsel + 1], one.w4[wsel].c, one.sgn) + '" fill="none" stroke="#fff" stroke-width="' + 6 * u + '" stroke-linecap="round"/>';
+  GEO = one ? {p:one.P, u:u, seg:one.O.seg} : null; LASTC = one ? one.cut : null;
+  if (one && wsel >= 0) h += '<path d="' + pathD(one.O.seg[wsel]) + '" fill="none" stroke="#fff" stroke-width="' + 6 * u + '" stroke-linecap="round"/>';
   var ms = "", r = SHEET.r, ask = r && one && SHEET.Cs[one.i].G.askDiag ? SHEET.Cs[one.i].G.ask : null;
   if (ask && !(r.meas && r.meas[msel])) { var a1 = one.P[ask[0]], a2 = one.P[ask[1]]; ms += L(a1[0], a1[1], a2[0], a2[1], "#7dd3fc", 2, ' stroke-dasharray="' + 6 * u + " " + 5 * u + '"'); }
   if (r && one) { (r.meas || []).forEach(function(m, j){ var P = one.P, n = P.length - 1; if (m.a.w >= n || m.b.w >= n) return; var A = at(P, m.a), B = at(P, m.b), v = measVals(m, SHEET.Cs[one.i], P), t = Math.round(v.L) + " → " + Math.round(v.c), col = j === msel ? YEL : WHT, cx = (A[0] + B[0]) / 2, cy = (A[1] + B[1]) / 2, tw = t.length * fsw * 0.55 * u;
@@ -939,7 +1008,7 @@ function drawSheet(){
   /* the cut size on every wall, then the room names where there is room */
   s.rooms.forEach(function(R){ var n = R.P.length - 1; if (rect || one && R !== one) return;
     var T = R.cut.map(function(c, i){ return R.rect && i > 1 ? null : {sub:S.both && R.w4[i].n, len:String(c).length, html:R.w4[i].cut ? '<tspan text-decoration="underline">' + c + '</tspan>' : c, col:one && i === wsel ? "#ffffff" : R.w4[i].hot ? HOT : YEL}; });
-    h += labels(R.P, n, T, u, fsw * u, vb, R.sgn, R.w4.map(function(w){ return {c:w.c}; }), {inside:true, boxes:boxes, others:s.rooms.filter(function(q){ return q !== R; }), dots:walls.filter(function(d){ return d[2] !== R; })}).replace(/data-w="(\d+)"/g, function(a, i){ return (one ? 'data-x="' : 'data-y="') + i + '"' + (fl && fl.w.indexOf(+i) >= 0 ? ' class="fl"' : ""); }); });
+    h += labels(R.P, n, T, u, fsw * u, vb, R.sgn, R.w4, {extra:one && R !== one ? [] : [].concat.apply([], R.w4.map(function(q, i){ var o = [], t = function(a, b){ return S.both ? a + " → " + b : String(b); }; if (q.r) o.push({i:i, s:"r", t:"R " + t(q.r0, q.r), col:YEL}); if (q.v) o.push({i:i, s:"d", t:t(q.d, q.dc), col:YEL}); return o; })), inside:true, boxes:boxes, others:s.rooms.filter(function(q){ return q !== R; }), dots:walls.filter(function(d){ return d[2] !== R; })}).replace(/data-w="(\d+)"/g, function(a, i){ return (one ? 'data-x="' : 'data-y="') + i + '"' + (fl && fl.w.indexOf(+i) >= 0 ? ' class="fl"' : ""); }); });
   if (s.rooms.length > 1) s.rooms.forEach(function(R){ if (R === one) return; var got = null; [[R.name, 16], [R.name, 13], [R.name.replace(/^Room /, ""), 16]].forEach(function(t){ if (got && got.c[2] > -900) return; var tw = t[0].length * t[1] * 0.6 * u; got = {t:t, w:tw, c:middle(R.P, R.P.length - 1, tw + 5 * u, t[1] * 1.3 * u, boxes)}; });
     var c = got.c, f = got.t[1]; h += txt(esc(got.t[0]), c[0], c[1] + f * 0.34 * u, f, one ? "#8e939d" : WHT); boxes.push([c[0] - got.w / 2, c[1] - f * 0.65 * u, c[0] + got.w / 2, c[1] + f * 0.65 * u]); });
   if (look && (h.match(/<line x1/g) || []).length > (u / un > 2 ? 0 : 2)) { CV = {x:one.x - (left + (vw - ml - mr - one.w / un) / 2) * un, y:one.y - mt * un, w:vw * un, h:vh * un, auto:1}; return drawSheet(); }
@@ -985,18 +1054,18 @@ function renderStatus(){
   document.body.classList.toggle("work", work && !allv); document.body.classList.toggle("res", !!res || allv); document.body.classList.remove("cutpad"); KP = null; padNames(false);
   if (res || allv) { padShow(false); el("hint").textContent = ""; el("status").className = "status"; el("status").innerHTML = allv ? "" : roomLine(r, G, diagMiss(r)); return; }
   if (r.rect) { el("hint").textContent = ""; el("status").innerHTML = ""; el("status").className = ""; return renderRect(typing); }
-  if (!r.closed && !edit) { hot = crossed(r.pts); hint = !n ? "" : hot ? "These lines cross. Undo the last corner." : n < 3 ? "Tap the next corner" : "Tap the yellow dot to close"; h = '<span class="act">' + (n ? (n > 2 ? btn("shape", "Edit") : "") + btn("undo", "Undo") + (n > 2 ? btn("close", "Close", 1) : "") : btn("quick", "Length × width")) + '</span>'; }
-  else if (edit) { hint = corner >= 0 ? "" : "Drag a corner. Tap a wall to add one."; h = '<span class="act">' + (corner >= 0 && n > (r.closed ? 3 : 2) ? btn("delc", "Delete") : "") + btn("undo", "Undo") + btn("editdone", "Done", 1) + '</span>'; }
-  else if (typing) { var v = r.w[sel].n, blank = r.w.some(function(w, i){ return i !== sel && !w.n && !w.skip; }); if (!blank) el("pad").querySelector("[data-a=next]").textContent = "Done"; hint = r.w[sel].c ? "Curve: straight distance end to end" : "Wall " + (sel + 1) + " of " + n; h = '<span class="n' + (v ? "" : " ph") + '">' + (v || "0") + '</span><span>cm</span><span class="act">' + (G && !G.need && blank ? btn("done", "Done") : btn("shape", "Edit")) + '</span>'; }
+  if (!r.closed && !edit) { hot = crossed(r.pts); hint = !n ? "" : hot ? "These lines cross. Undo the last corner." : n < 3 ? "Tap the next corner. Curve: slide from the last one." : "Tap the yellow dot to close"; h = '<span class="act">' + (n ? (n > 2 ? btn("shape", "Edit") : "") + btn("undo", "Undo") + (n > 2 ? btn("close", "Close", 1) : "") : btn("quick", "Length × width")) + '</span>'; }
+  else if (edit) { hint = corner >= 0 || arcSel >= 0 ? "" : "Drag a corner. Tap a wall to bend it or add a corner."; h = '<span class="act">' + (corner >= 0 && n > (r.closed ? 3 : 2) ? btn("delc", "Delete") : "") + btn("undo", "Undo") + btn("editdone", "Done", 1) + '</span>'; }
+  else if (typing) { var sl = slots(r), sk = slotAt(sl), v = sl[sk].v, blank = sl.some(function(q, i){ return i !== sk && !q.v && !q.skip; }); if (sl[sk].s !== sub) sub = ""; if (!blank) el("pad").querySelector("[data-a=next]").textContent = "Done"; hint = sub === "d" ? "Depth of the curve at its middle" : sub === "r" ? "From the corner to where the curve starts" : r.w[sel].c ? "Curve, end to end" : "Wall " + (sel + 1) + " of " + n; h = '<span class="n' + (v ? "" : " ph") + '">' + (v || "0") + '</span><span>cm</span><span class="act">' + (G && !G.need && blank ? btn("done", "Done") : btn("shape", "Edit")) + '</span>'; }
   else if (G && G.need) { warn = true; h = '<span class="t">' + (G.need === 1 ? "One more size is needed." : G.need + " more sizes are needed.") + ' Tap a wall with ?</span><span class="act">' + btn("shape", "Edit shape") + '</span>'; }
   else if (G) { warn = !!G.warn; h = '<span class="t">' + (G.warn || G.sums || "Tap a wall to change its size.") + '</span>' +
     (G.fix || []).map(function(f){ return '<button class="sbtn" data-a="fix" data-i="' + f.i + '">' + r.w[f.i].n + '</button>'; }).join("") + '<span class="act">' + btn("undo", "Undo") + btn("shape", "Edit shape") + '</span>'; }
-  el("chips").innerHTML = !edit || r.rect ? "" : bent ? btn("straight", "Make straight") : part ? btn("flip", "Other side") : onLine(r) ? btn("box", "Add box") + (straights(corner)[1] ? btn("jog", "Add step") : "") : "";
-  el("chips").className = "chs2" + (typing ? " tp" : ""); if (typing && G && !G.need && !G.bad) el("chips").innerHTML = btn("measure", "Measure");
+  el("chips").innerHTML = !edit || r.rect ? "" : arcSel >= 0 && r.w[arcSel] ? btn("bowside", "Other side") + btn("unbow", "Make straight") : bent ? btn("straight", "Make straight") + (canBow(r, corner) ? btn("tobow", "Curve") : "") : part ? btn("flip", "Other side") : (canBow(r, corner) ? btn("tobow", "Curve") : "") + (onLine(r) ? btn("box", "Add box") + (straights(corner)[1] ? btn("jog", "Add step") : "") : canRound(r, corner) ? btn("toround", r.pts[corner][2] ? "Sharp corner" : "Round corner") : "");
+  el("chips").className = "chs2" + (typing ? " tp" : ""); if (typing && !sub && G && !G.need && !G.bad) el("chips").innerHTML = btn("measure", "Measure");
   el("hint").textContent = hint; el("hint").className = "hint" + (hot ? " warn" : "");
   el("status").className = "status" + (warn ? " warn" : ""); el("status").innerHTML = h;
   padShow(typing); padUndo();
-  if (typing) { var d = wallDir(r.pts[sel], r.pts[(sel + 1) % n], r.w[sel].s); el("curve").style.opacity = d.ax ? 0.35 : 1; el("curve").textContent = r.w[sel].c ? (r.w[sel].c > 0 ? "Curve out" : "Curve in") : "Curve"; }
+  if (typing) { el("curve").style.opacity = sub === "r" ? 0.35 : 1; el("curve").textContent = r.w[sel].c ? (r.w[sel].c > 0 ? "Curve out" : "Curve in") : "Curve"; }
 }
 /* Does the last wall cross an earlier one? */
 function crossed(p){ var n = p.length, a = p[n - 2], b = p[n - 1]; if (n < 4) return false; function s(a, b, c){ return Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); }
@@ -1015,7 +1084,7 @@ var NOW = null, SHEET = null, CUT = null, PAGES = [], PAGE = 0, ALLP = 0, LASTC 
 /* ---------- worked out once, then remembered until something changes ---------- */
 var MEMO = new Map();
 function memo(k, f){ if (MEMO.has(k)) return MEMO.get(k); var v = f(); MEMO.set(k, v); if (MEMO.size > 60) MEMO.delete(MEMO.keys().next().value); return v; }
-function roomKey(r){ return JSON.stringify([r.pts, r.w.map(function(w){ return [w.n, w.c || 0, w.cut || 0, w.s || 0]; }), r.meas || 0, r.more || 0, r.man || 0, S.rules]); }
+function roomKey(r){ return JSON.stringify([r.pts, r.w.map(function(w){ return [w.n, w.c || 0, w.cut || 0, w.s || 0].concat(w.h > 0 ? [w.d || 0, 1] : []); }), r.meas || 0, r.more || 0, r.man || 0, S.rules]); }
 function calcOf(r){ return memo("c" + roomKey(r), function(){ var q = JSON.parse(JSON.stringify(r)); delete q.done; return calc(q); }); }
 function chosenOf(r){ return memo("m" + roomKey(r), function(){ return chosen(calcOf(r)); }); }
 /* Pieces that hold one room alone, best first; in soloOf equal pieces of one group count once. */
@@ -1059,7 +1128,7 @@ var PIC = '<div class="capr"><p class="cap" id="cap"></p><button class="sw" data
 function still(sv, when){ var f = function(e){ if (e.cancelable && when(e)) e.preventDefault(); }, o = {passive:false}; sv.addEventListener("touchmove", f, o); sv.addEventListener("touchstart", function(e){ if (e.target !== sv) e.target.addEventListener("touchmove", f, o); }, {passive:true}); }
 function put(h, long, done){ var o = el("out"); o.className = done ? "done" : more || long ? "open" : ""; o.innerHTML = h; still(el("cutpic"), function(e){ return CV || e.touches.length > 1; }); SHOWN4 = allv ? "all" : S.cur + ""; AUTOZ = !KP; drawSheet(); }
 /* The cut was made for exactly these sizes; when a size changes, the room is open again. */
-function sig(r){ return JSON.stringify([r.pts, r.w.map(function(w){ return [w.n, w.c || 0, w.s || 0]; }), (r.meas || []).filter(function(m){ return m.given > 0 && !m.a.f && !m.b.f; }).map(function(m){ return [m.a.w, m.b.w, m.given]; })]); }
+function sig(r){ return JSON.stringify([r.pts, r.w.map(function(w){ return [w.n, w.c || 0, w.s || 0].concat(w.h > 0 ? [w.d || 0] : []); }), (r.meas || []).filter(function(m){ return m.given > 0 && !m.a.f && !m.b.f; }).map(function(m){ return [m.a.w, m.b.w, m.given]; })]); }
 function isDone(r){ return !!r.done; }
 /* Numbers that move after a change by hand blink once. */
 function watch(){ PREV = LASTC ? {room:S.cur, w:LASTC, m:LASTM, pc:CUT && !CUT.roll && CUT.pc} : null; }
@@ -1092,7 +1161,7 @@ function renderOut(){
     h += head(rollName(roller), roller ? !S.stock.length ? "No leftover pieces yet" : '<span class="warnt">' + (why || (r.man ? "No leftover holds this cut size" : "No leftover piece fits")) + '</span>' : '<span class="warnt">It needs a seam</span>', 0, plans.length ? plans.length + 1 : 0, plans.length || S.stock.length);
     if (S.stock.length && !r.man && !plans.length) { if (!betterHeavy(r, 1)) { var ms = closeMiss(C); if (ms.length) h += '<p class="say" style="padding-top:0">Closest: ' + ms[0] + '</p>'; } } }
   SHEET.r = r; var z = SHEET.pl.placed.filter(function(q){ return q.i === S.cur; })[0], xo = z.xo, yo = z.yo, g = M.get(xo, yo), sh = Math.max(1 - xo.len / C.RW, 1 - yo.len / C.RH); NOW = {C:M, xo:xo, yo:yo};
-  var bh = !typing && !wait ? betterHeavy(r) : null; if (bh) h += heavyLine(bh); h += PIC; if (!typing) h += '<div class="bar">' + barHtml(r, C, g, cur, shared, wait) + '</div>'; if (more && !typing) h += panel(r, C, xo, yo, plans, cur);
+  var bh = !typing && !wait ? betterHeavy(r) : null; if (bh) h += heavyLine(bh); h += PIC; if (!typing) h += '<div class="bar">' + barHtml(r, C, g, cur, shared, wait) + '</div>' + (wsel >= 0 && !KP && g.W[wsel].v ? bentLine(g, wsel) : ""); if (more && !typing) h += panel(r, C, xo, yo, plans, cur);
   put(h);
   if (typing) { var sv = el("cutpic"), room4 = innerHeight - sv.getBoundingClientRect().top - scrollY - Math.max(246, parseFloat(getComputedStyle(document.body).paddingBottom)); if (room4 < 130) out.innerHTML = ""; else { sv.style.height = room4 + "px"; drawSheet(); } return; }
   if (!wait && !r.more && !r.man && S.stock.length && !bh && !heavyOf(r)) heavyLater();
@@ -1112,6 +1181,8 @@ function barHtml(r, C, g, cur, shared, wait){
   if (spot()) return spotBar();
   return big(more ? "Less" : "More", "more") + (cur ? shared.length ? big("Show with " + esc(names(shared)), "toall", 1) : big("I cut it", "cut", 1, wait) : CUT ? big("I cut it", "cut", 1, wait) : S.stock.length ? "" : big("Add my pieces", "stock", 1));
 }
+/* To mark a bent wall on the film: its depth from the straight line, from the middle to both sides. */
+function bentLine(g, i){ var L = wlen(g.cw[i]), z = g.W[i], D = depths(L, Math.hypot(z.v[0], z.v[1]), z.p); return '<p class="say bw">Curve, from the straight line: middle <b>' + D[0][1] + '</b>' + D.slice(1).map(function(q){ return ", " + q[0] + " cm to each side <b>" + q[1] + "</b>"; }).join("") + '</p>'; }
 function names(l){ return l.length > 1 ? "rooms " + l.map(function(n){ return n.replace(/^Room /, ""); }).join(", ") : l[0]; }
 function G2w(r){ var G = geom(r); return G && G.askDiag; }
 function turnedNow(){ if (!SHEET || SHEET.fixed || !SHEET.pl) return false; var s = SHEET.last || (SHEET.last = sheetOf(SHEET.pc, SHEET.pl, SHEET.Cs, SHEET.back)); return s.rooms.some(function(R){ return R.i === S.cur && R.turn; }); }
@@ -1126,7 +1197,7 @@ function panel(r, C, xo, yo, plans, cur){
   return h;
 }
 /* A small outline of the room, for the list. */
-function thumb(G){ var P = G.P, n = P.length - 1, xs = P.map(function(q){ return q[0]; }), ys = P.map(function(q){ return q[1]; }), x = Math.min.apply(0, xs), y = Math.min.apply(0, ys), w = Math.max.apply(0, xs) - x, h = Math.max.apply(0, ys) - y, m = Math.max(w, h) * 0.04, sg = orient(P.slice(0, n)), d = "M" + P[0].join(" "); for (var i = 0; i < n; i++) d += wallPath(P[i], P[i + 1], G.D[i].c || 0, sg); return '<svg class="th" viewBox="' + [x - m, y - m, w + 2 * m, h + 2 * m].join(" ") + '"><path d="' + d + 'Z" fill="#2b270f" stroke="#ffd60a" stroke-width="' + m + '" stroke-linejoin="round"/></svg>'; }
+function thumb(G){ var P = G.P, n = P.length - 1, xs = P.map(function(q){ return q[0]; }), ys = P.map(function(q){ return q[1]; }), x = Math.min.apply(0, xs), y = Math.min.apply(0, ys), w = Math.max.apply(0, xs) - x, h = Math.max.apply(0, ys) - y, m = Math.max(w, h) * 0.04; if (G.cur) { xs = G.O.E.map(function(q){ return q[0]; }); ys = G.O.E.map(function(q){ return q[1]; }); x = Math.min.apply(0, xs); y = Math.min.apply(0, ys); w = Math.max.apply(0, xs) - x; h = Math.max.apply(0, ys) - y; } var d = pathD(outline(P, G.Q, orient(P.slice(0, n))).E); return '<svg class="th" viewBox="' + [x - m, y - m, w + 2 * m, h + 2 * m].join(" ") + '"><path d="' + d + 'Z" fill="#2b270f" stroke="#ffd60a" stroke-width="' + m + '" stroke-linejoin="round"/></svg>'; }
 /* All rooms that are not cut yet: one sheet per piece, and every room without a piece by name. */
 function renderAll(){
   var ws = waiting(), P = S.stock.length ? planOf(ws) : {list:[], out:ws.reduce(function(o, w){ o[w.i] = "none"; return o; }, {}), groups:0}, st = el("status"), n = P ? P.list.length : 0;
@@ -1249,7 +1320,7 @@ function inRoom(P, x, y){ var r = false; for (var i = 0; i < P.length - 1; i++) 
 function roomText(r){
   var nm = r.name.replace(/[:\n]/g, "-") + ": ", q = function(v){ return v > 0 ? Math.round(v) : "?"; }; if (r.rect) return nm + q(r.w[0].n) + "x" + q(r.w[1].n);
   var G = r.closed ? geom(r) : null, P = G && !G.need && !G.bad ? G.P : null, n = r.pts.length;
-  return nm + r.w.map(function(w, i){ var a = r.pts[i], b = r.pts[(i + 1) % n], d = wallDir(a, b, w.s); if (d.ax) return (d.ax === "x" ? d.s > 0 ? "R" : "L" : d.s > 0 ? "D" : "U") + q(w.n); return (b[0] > a[0] ? "R" : "L") + q(P && Math.abs(P[i + 1][0] - P[i][0])) + (b[1] > a[1] ? "D" : "U") + q(P && Math.abs(P[i + 1][1] - P[i][1])) + "(" + q(w.n) + ")" + (w.c ? w.c > 0 ? "~+" : "~-" : ""); }).join(" ");
+  return nm + r.w.map(function(w, i){ var a = r.pts[i], b = r.pts[(i + 1) % n], d = wallDir(a, b, w.s); if (d.ax) return (d.ax === "x" ? d.s > 0 ? "R" : "L" : d.s > 0 ? "D" : "U") + q(w.n) + (bowed(w) ? (w.c > 0 ? "~+" : "~-") + q(w.d) : ""); return (b[0] > a[0] ? "R" : "L") + q(P && Math.abs(P[i + 1][0] - P[i][0])) + (b[1] > a[1] ? "D" : "U") + q(P && Math.abs(P[i + 1][1] - P[i][1])) + "(" + q(w.n) + ")" + (w.c ? (w.c > 0 ? "~+" : "~-") + (bowed(w) ? q(w.d) : "") : ""); }).map(function(t, i){ return i && roundAt(r, i) ? "O" + q(r.pts[i][2]) + " " + t : t; }).join(" ") + (r.pts.length && roundAt(r, 0) ? " O" + q(r.pts[0][2]) : "");
 }
 function copyRooms(){
   var t = (allv ? S.rooms.filter(function(r){ return r.rect ? r.w[0].n || r.w[1].n : r.pts.length > 1; }) : [room()]).map(roomText).join("\n"), ok = function(){ toast("Copied. Paste it in a message.", true); }, box = function(){ openBox("text", "Room as text", '<p class="note">Copy it from here.</p><textarea id="rtext" readonly></textarea>'); el("rtext").value = t; el("rtext").focus(); el("rtext").select(); el("rtext").setSelectionRange(0, t.length); try { if (document.execCommand("copy")) ok(); } catch (e) {} };
@@ -1261,16 +1332,16 @@ function readRoom(line){
   var nm = "", s = line.replace(/\s+/g, " ").trim(), m = s.match(/^([^:]*):\s*(.*)$/); if (m) { nm = m[1].trim(); s = m[2]; }
   var A = "\\s*[xхXХ×*]\\s*"; m = s.match(new RegExp("^(.*?)(\\d+(?:[.,]\\d+)?|\\?)" + A + "(\\d+(?:[.,]\\d+)?|\\?)\\s*(?:cm|см|սմ)?\\.?$")); var num = function(t){ return t === "?" || t === undefined ? 0 : Math.round(parseFloat(String(t).replace(",", "."))); };
   if (m && (!m[1] || !nm && !/\d/.test(m[1]))) { var a = num(m[2]), b = num(m[3]); if (a > 4000 || b > 4000 || !a && !b) return {bad:"check the size"}; var q = newRoom(1); [a, b, a, b].forEach(function(v, i){ q.w[i].n = v; }); return {name:nm || m[1].trim(), room:q}; }
-  s = s.toUpperCase().replace(/→/g, " R").replace(/↓/g, " D").replace(/←/g, " L").replace(/↑/g, " U").replace(/([RLUD])\s+(?=[\d?])/g, "$1").replace(/\s+(?=\()/g, "").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/(\d),(\d)(?!\d)/g, "$1.$2").replace(/(\d)\s*(?:CM|СМ|ՍՄ)(?![A-Z])/g, "$1");
-  var W = [], V = "(\\d+(?:\\.\\d+)?|\\?)", one = new RegExp("^([RLUD])" + V + "$"), two = new RegExp("^([RLUD])" + V + "([RLUD])" + V + "(?:\\(" + V + "\\))?(~[+-])?$"), bad = "";
+  s = s.toUpperCase().replace(/→/g, " R").replace(/↓/g, " D").replace(/←/g, " L").replace(/↑/g, " U").replace(/([RLUDO])\s+(?=[\d?])/g, "$1").replace(/\s+(?=\()/g, "").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/(\d),(\d)(?!\d)/g, "$1.$2").replace(/(\d)\s*(?:CM|СМ|ՍՄ)(?![A-Z])/g, "$1");
+  var W = [], V = "(\\d+(?:\\.\\d+)?|\\?)", one = new RegExp("^([RLUD])" + V + "(?:(~[+-])" + V + ")?$"), O1 = new RegExp("^O" + V + "$"), rnd = [], two = new RegExp("^([RLUD])" + V + "([RLUD])" + V + "(?:\\(" + V + "\\))?(~[+-])?" + V + "?$"), bad = "";
   s.split(/[\s,;.]+(?![\d)])|\s+/).filter(Boolean).forEach(function(t){ if (bad) return; var f = t.match(one), put = function(c, v){ var g = c === "R" || c === "D" ? 1 : -1, x = c === "R" || c === "L"; W.push({sx:x ? g : 0, sy:x ? 0 : g, x:x ? num(v) : 0, y:x ? 0 : num(v), n:num(v)}); };
-    if (f) return put(f[1], f[2]); f = t.match(two); if (f && /[RL]/.test(f[1]) !== /[RL]/.test(f[3])) { var h = /[RL]/.test(f[1]), X = h ? [f[1], f[2]] : [f[3], f[4]], Y = h ? [f[3], f[4]] : [f[1], f[2]], x = num(X[1]), y = num(Y[1]), n = f[5] !== undefined ? num(f[5]) : x && y ? Math.round(Math.hypot(x, y)) : 0; return W.push({sx:X[0] === "R" ? 1 : -1, sy:Y[0] === "D" ? 1 : -1, x:x, y:y, n:n, slant:1, c:f[6] ? f[6] === "~+" ? 1 : -1 : 0}); }
+    if (f) { put(f[1], f[2]); if (f[3]) { var bw = W[W.length - 1]; bw.c = f[3] === "~+" ? 1 : -1; bw.bow = 1; bw.d = num(f[4]); } return; } f = t.match(O1); if (f) { rnd.push([W.length, num(f[1]) || -1]); return; } f = t.match(two); if (f && /[RL]/.test(f[1]) !== /[RL]/.test(f[3])) { var h = /[RL]/.test(f[1]), X = h ? [f[1], f[2]] : [f[3], f[4]], Y = h ? [f[3], f[4]] : [f[1], f[2]], x = num(X[1]), y = num(Y[1]), n = f[5] !== undefined ? num(f[5]) : x && y ? Math.round(Math.hypot(x, y)) : 0; return W.push({sx:X[0] === "R" ? 1 : -1, sy:Y[0] === "D" ? 1 : -1, x:x, y:y, n:n, slant:1, c:f[6] ? f[6] === "~+" ? 1 : -1 : 0, bow:f[6] && f[7] !== undefined ? 1 : 0, d:f[7] !== undefined ? num(f[7]) : 0}); }
     if (/^(?:[RLUD](?:\d+(?:\.\d+)?|\?)){2,}$/.test(t)) return t.match(/[RLUD](?:\d+(?:\.\d+)?|\?)/g).forEach(function(z){ put(z[0], z.slice(1)); }); bad = "“" + t.slice(0, 16) + "” is not clear"; });
-  if (!bad && W.length < 3) bad = W.length ? "a room needs at least 3 walls" : "no sizes"; if (!bad && W.some(function(w){ return w.n > 4000 || w.x > 4000 || w.y > 4000; })) bad = "a size is too big"; if (bad) return {bad:bad}; var r = drawText(W); return r ? {name:nm, room:r} : {bad:"these walls do not make a room"};
+  if (!bad && W.length < 3) bad = W.length ? "a room needs at least 3 walls" : "no sizes"; if (!bad && W.some(function(w){ return w.n > 4000 || w.x > 4000 || w.y > 4000; })) bad = "a size is too big"; if (bad) return {bad:bad}; var r = drawText(W); if (r) rnd.forEach(function(q){ r.pts[q[0] % W.length][2] = q[1]; }); if (r && r.pts.some(function(p, i){ return p[2] && !roundAt(r, i); })) return {bad:"a round corner needs two straight walls"}; return r ? {name:nm, room:r} : {bad:"these walls do not make a room"};
 }
 /* A tidy sketch for walls given as text: every wall visible, nothing crossing, the typed sizes untouched. */
 function drawText(W){
-  var T = W.map(function(w){ var o = {sx:w.sx, sy:w.sy, x:w.x, y:w.y, n:w.n, slant:w.slant, c:w.c}; if (o.slant && o.n) { if (!o.x && !o.y) o.x = o.y = o.n * 0.707; else if (!o.x) o.x = Math.sqrt(Math.max(100, o.n * o.n - o.y * o.y)); else if (!o.y) o.y = Math.sqrt(Math.max(100, o.n * o.n - o.x * o.x)); } return o; }), known = W.every(function(w){ return !w.slant || w.x && w.y; });
+  var T = W.map(function(w){ var o = {sx:w.sx, sy:w.sy, x:w.x, y:w.y, n:w.n, slant:w.slant, c:w.c, bow:w.bow, d:w.d}; if (o.slant && o.n) { if (!o.x && !o.y) o.x = o.y = o.n * 0.707; else if (!o.x) o.x = Math.sqrt(Math.max(100, o.n * o.n - o.y * o.y)); else if (!o.y) o.y = Math.sqrt(Math.max(100, o.n * o.n - o.x * o.x)); } return o; }), known = W.every(function(w){ return !w.slant || w.x && w.y; });
   function fill(s, l){ /* sizes not given: what is missing to close the room */
     var un = T.filter(function(o){ return o[s] && !(o[l] > 0); }), sum = T.reduce(function(a, o){ return a + o[s] * o[l]; }, 0), ab = T.reduce(function(a, o){ return a + Math.abs(o[s] * o[l]); }, 0) / Math.max(1, T.filter(function(o){ return o[s] && o[l] > 0; }).length); if (!un.length) return; ab = Math.max(30, ab * 0.5 || 100);
     un.forEach(function(o){ o[l] = ab; sum += o[s] * ab; }); var help = un.filter(function(o){ return o[s] === (sum > 0 ? -1 : 1); }); if (help.length) help.forEach(function(o){ o[l] += Math.abs(sum) / help.length; }); else un.forEach(function(o){ o[l] = Math.max(10, o[l] - Math.abs(sum) / un.length); }); }
@@ -1285,7 +1356,7 @@ function drawText(W){
       /* two lines a few cm apart are one line, unless a wall runs between them */
       G = G.reduce(function(R, h){ var g = R[R.length - 1], wall = function(x, y){ return y === (x + 1) % n && T[x][k ? "sy" : "sx"] || x === (y + 1) % n && T[y][k ? "sy" : "sx"]; }; if (g && P[h[0]][k] - P[g[0]][k] <= tol[t] && !g.some(function(x){ return h.some(function(y){ return wall(x, y); }); })) R[R.length - 1] = g.concat(h); else R.push(h); return R; }, []);
       var at = 2; G.forEach(function(g, z){ if (z) at += Math.max(1, Math.round((P[g[0]][k] - P[G[z - 1][0]][k]) * sc)); g.forEach(function(j){ pts[j][k] = at; }); }); });
-    var r = {name:"", pts:pts, closed:true, meas:[], w:T.map(function(o){ var w = {n:o.n}; if (o.slant) w.s = 1; if (o.c) w.c = o.c; return w; })}; if (!clear(r)) continue;
+    var r = {name:"", pts:pts, closed:true, meas:[], w:T.map(function(o){ var w = {n:o.n}; if (o.slant) w.s = 1; if (o.c) w.c = o.c; if (o.c && o.bow) { w.h = Math.max(0.08, Math.min(0.5, o.d && o.n ? o.d / o.n : 0.2)); w.d = o.d || 0; } return w; })}; if (!clear(r)) continue;
     /* right and down of a slanted wall were given: that settles its angle */
     if (known) for (var h1 = 0; h1 < 5; h1++) { var g1 = geom(r); if (!g1 || !g1.askDiag) break; r.meas = r.meas.concat({a:{w:g1.ask[0], f:0}, b:{w:g1.ask[1], f:0}, given:Math.round(dist2(P[g1.ask[0]], P[g1.ask[1]]))}); }
     /* only as a help: never when it argues with the typed sizes */ if (r.meas.length && (geom(r) || {}).warn) r.meas = []; return r; }
@@ -1336,13 +1407,13 @@ function sendPic(){
 /* Every change keeps a full copy from just before it, stock included, so Undo always gives back exactly what was there. */
 function snap(label, tag){ var l = HIST[HIST.length - 1]; if (tag && l && l.tag === tag) return; if (!DEL) el("toast").classList.remove("on"); HIST.push({s:JSON.stringify(S), label:label || "", tag:tag || "", allv:allv}); if (HIST.length > 80) HIST.shift(); }
 /* A size changed: the piece, the totals and the extra shrink chosen for the old size go. */
-function changed(){ var r = room(); delete r.pick; delete r.man; delete r.more; wsel = -1; }
-function reset(){ sel = -1; fresh = true; edit = false; corner = -1; bent = part = null; ghost = null; drag = null; wsel = -1; more = false; allv = false; CV = null; mmode = 0; mfirst = null; msel = -1; KP = null; stay = false; PREV = null; SPOT = null; }
+function changed(){ var r = room(); if (r.closed && r.pts.some(function(p, i){ return p[2] && !roundAt(r, i); })) { r.pts.forEach(function(p, i){ if (p[2] && !roundAt(r, i)) p.length = 2; }); setTimeout(function(){ toast("The round corner next to the curve is sharp now", true); }, 0); } delete r.pick; delete r.man; delete r.more; wsel = -1; }
+function reset(){ sel = -1; sub = ""; fresh = true; edit = false; corner = -1; arcSel = -1; bent = part = null; ghost = null; drag = null; wsel = -1; more = false; allv = false; CV = null; mmode = 0; mfirst = null; msel = -1; KP = null; stay = false; PREV = null; SPOT = null; }
 /* All sizes are in: with several open rooms, show them together. */
 function land(){ if (!stay && sel < 0 && !edit && S.rooms.length > 1 && waiting().length > 1 && waiting().some(function(o){ return o.i === S.cur; })) { allv = true; ALLP = 0; } window.scrollTo(0, 0); }
-function undo(){ if (BOX) closeBox(); if (!HIST.length) return toast("Nothing to undo", true); var o = HIST.pop(), ed = edit, at = sel, cu = S.cur, old = room().w; reset(); S = JSON.parse(o.s); allv = o.allv; S.rooms.forEach(function(q){ if (q.done) delete BACK[q.done.id]; }); edit = ed && !allv && (room().closed || room().pts.length > 2);
+function undo(){ var sb = sub, sa = sel; if (BOX) closeBox(); if (!HIST.length) return toast("Nothing to undo", true); var o = HIST.pop(), ed = edit, at = sel, cu = S.cur, old = room().w; reset(); S = JSON.parse(o.s); allv = o.allv; S.rooms.forEach(function(q){ if (q.done) delete BACK[q.done.id]; }); edit = ed && !allv && (room().closed || room().pts.length > 2);
   /* D6: Undo while typing goes back to the wall it changed */
-  if (at >= 0 && !ed && !allv && room().closed && S.cur === cu) { var k = room().w.findIndex(function(w, i){ return !old[i] || w.n !== old[i].n; }); choose(k < 0 ? Math.min(at, room().w.length - 1) : room().rect ? Math.min(k, 1) : k); }
+  if (at >= 0 && !ed && !allv && room().closed && S.cur === cu) { var k = room().w.findIndex(function(w, i){ return !old[i] || w.n !== old[i].n; }); choose(k < 0 ? Math.min(at, room().w.length - 1) : room().rect ? Math.min(k, 1) : k); if (k < 0 && sb && slots(room()).some(function(q){ return q.i === sa && q.s === sb; })) sub = sb; }
   if (sel < 0 && !allv && room().rect && !room().w[0].n) choose(0); if (el("sheet").classList.contains("on")) openSheet(); all(); if (o.label) toast("Undone: " + o.label, true); }
 /* A deleted room comes back where it was; everything done since then stays, so it also goes into every copy made after it. */
 var DEL = null, BACK = {};
@@ -1370,7 +1441,7 @@ function setWall(i, nv){
 }
 /* The whole length or width, set by hand. nv: the size of the piece it needs. */
 function setTotal(ax, nv){
-  var k = ax === "y" ? 1 : 0, C = calcOf(room()), o = k ? NOW.yo : NOW.xo, L = k ? C.RH : C.RW, t = o.t + nv - o.len; if (nv >= L) return no("Every wall must shrink at least 1 cm"); if (nv < L * (100 - MAXMORE) / 100 - 0.5) return no("That is too much shrink");
+  var k = ax === "y" ? 1 : 0, C = calcOf(room()), o = k ? NOW.yo : NOW.xo, L = k ? C.RH : C.RW, t = o.t + nv - o.len; if (C.G.cur && nv !== o.len) for (var up1 = nv > o.len ? 1 : -1, t1 = o.t + up1, q1; t1 > 0 && Math.abs(t1 - o.t) < Math.abs(nv - o.len) + 9; t1 += up1) { q1 = optT(C, k, t1); if (q1 && (q1.len - nv) * up1 >= 0) { t = t1; break; } } if (nv >= L) return no("Every wall must shrink at least 1 cm"); if (nv < L * (100 - MAXMORE) / 100 - 0.5) return no("That is too much shrink");
   if (t < 1 || !optT(C, k, t)) return no(nv > o.len ? "Every wall must shrink at least 1 cm" : "The other walls do not allow " + nv);
   snap(); var m = {x:NOW.xo.t, y:NOW.yo.t}; m[ax] = t; room().man = m; pin(); watch(); save(); renderOut(); return true;
 }
@@ -1383,23 +1454,27 @@ function keypad(k){ padNames(!!k); KP = k ? {k:k, v:""} : null; if (k) more = fa
 function keyCancel(){ if (KP.ask) { HIST.length && (S = JSON.parse(HIST.pop().s)); KP = null; msel = -1; return all(); } keypad(null); }
 function keyDone(){ if (KP.ask && !(+KP.v > 0)) return keyCancel(); var k = KP.k, v = +KP.v, r = room(); if (k === "m") { var m = r.meas[msel]; if ((m.given || 0) !== v && KP.v !== "") { if (!KP.ask) snap(); m = r.meas[msel]; m.given = v; if (!m.a.f && !m.b.f) changed(); } KP = null; msel = -1; CV = null; return all(); }
   if (KP.v !== "") { var i = wsel, ok = k === "w" ? setWall(i, v) : setTotal(k, v); if (!ok) { KP.v = ""; return renderOut(); } } keypad(null); }
-function choose(i){ sel = i; fresh = true; }
+function choose(i, s){ sel = i; sub = s || ""; fresh = true; }
+/* Everything of a room that is typed, in order. */
+function slots(r){ var L = []; r.w.forEach(function(w, i){ if (roundAt(r, i)) L.push({i:i, s:"r", v:Math.max(0, r.pts[i][2]), skip:w.kr}); L.push({i:i, s:"", v:w.n, skip:w.skip}); if (bowed(w)) L.push({i:i, s:"d", v:w.d || 0, skip:w.kd}); }); return L; }
+function slotAt(L){ var k = L.findIndex(function(q){ return q.i === sel && q.s === sub; }); return k < 0 ? Math.max(0, L.findIndex(function(q){ return q.i === sel && !q.s; })) : k; }
 function digit(k){
   if (KP) { KP.v = k === "b" ? KP.v.slice(0, -1) : KP.v.length < 4 ? (KP.v + k).replace(/^0+/, "") : KP.v; return renderOut(); }
   el("toast").classList.remove("on");
-  var r = room(); if (sel < 0 || !r.closed) return; if (fresh) snap(); var w = room().w[sel], t = fresh && k !== "b" ? "" : String(w.n || "");
-  t = k === "b" ? t.slice(0, -1) : t.length < 4 ? (t + k).replace(/^0+/, "") : t; w.n = +t || 0; r.w.forEach(function(q){ if (q === w || !q.n) delete q.cut; }); fresh = false; changed(); all(true); el("out").classList.add("old");
+  var r = room(); if (sel < 0 || !r.closed) return; if (fresh) snap(); var w = room().w[sel], t = fresh && k !== "b" ? "" : String((sub === "d" ? w.d : sub === "r" ? Math.max(0, room().pts[sel][2]) : w.n) || "");
+  t = k === "b" ? t.slice(0, -1) : t.length < 4 ? (t + k).replace(/^0+/, "") : t; if (sub === "d") w.d = +t || 0; else if (sub === "r") room().pts[sel][2] = +t || -1; else w.n = +t || 0; r.w.forEach(function(q){ if (q === w || !q.n) delete q.cut; }); fresh = false; changed(); all(true); el("out").classList.add("old");
 }
-function next(){ var r = room(), n = r.w.length, i = sel; if (r.rect) { choose(i ? -1 : 1); land(); return all(); } if (!r.w[i].n) r.w[i].skip = 1;
-  for (var k = 1; k < n; k++) { var j = (i + k) % n; if (!r.w[j].n && !r.w[j].skip) { choose(j); return all(true); } }
+function next(){ var r = room(), n = r.w.length, i = sel; if (r.rect) { choose(i ? -1 : 1); land(); return all(); } var L = slots(r), at = slotAt(L); n = L.length; if (!L[at].v) r.w[i][{d:"kd", r:"kr"}[L[at].s] || "skip"] = 1;
+  for (var k = 1; k < n; k++) { var q = L[(at + k) % n]; if (!q.v && !q.skip) { choose(q.i, q.s); return all(true); } }
   choose(-1); land(); all(); }
 /* Three corners on one line. */
 function inLine(a, b, c){ return Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-6; }
 /* D1: wall i is meant slanted if its ends are more than lim dots out of line. */
 function mark(r, i, lim){ var a = r.pts[i], b = r.pts[(i + 1) % r.pts.length]; if (Math.min(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) > lim + 1e-6) r.w[i].s = 1; else delete r.w[i].s; }
 /* D3: a room started in the middle of a wall: that point is no corner. */
-function closeDrawn(){ var r = room(), n = r.pts.length, p = r.pts; while (r.w.length < n) r.w.push({n:0}); mark(r, n - 1, 1); if (n > 3 && inLine(p[n - 1], p[0], p[1]) && dist2(p[n - 1], p[1]) > dist2(p[0], p[1])) { p.push(p.shift()); r.w.push(r.w.shift()); cutCorner(r, n - 1); } closeRoom(); }
-function closeRoom(){ var r = room(); r.closed = true; while (r.w.length < r.pts.length) r.w.push({n:0}); r.w.length = r.pts.length; ghost = null; r.w.forEach(function(w){ delete w.skip; }); var f = r.w.findIndex(function(w){ return !w.n; }); var g = geom(r); choose(g && g.need ? f : -1); land(); all(); }
+function bendAs(r, i, z){ var a = r.pts[i], b = r.pts[(i + 1) % r.pts.length], w = r.w[i]; sided(r); var s = r.pts.length > 2 ? orient(r.pts) : 1; w.c = z.s * s; if (!quarter(a, b, z)) w.h = z.h; r.o = s; }
+function closeDrawn(z){ var r = room(), n = r.pts.length, p = r.pts; while (r.w.length < n) r.w.push({n:0}); mark(r, n - 1, 1); if (z) bendAs(r, n - 1, z); if (n > 3 && !r.w[n - 1].c && !r.w[0].c && inLine(p[n - 1], p[0], p[1]) && dist2(p[n - 1], p[1]) > dist2(p[0], p[1])) { p.push(p.shift()); r.w.push(r.w.shift()); cutCorner(r, n - 1); } closeRoom(); }
+function closeRoom(){ var r = room(); r.closed = true; while (r.w.length < r.pts.length) r.w.push({n:0}); r.w.length = r.pts.length; ghost = null; r.w.forEach(function(w){ delete w.skip; delete w.kd; delete w.kr; if (w.c && !w.h && wallDir(r.pts[r.w.indexOf(w)], r.pts[(r.w.indexOf(w) + 1) % r.pts.length], w.s).ax) delete w.c; }); var g = geom(r), f = slots(r).filter(function(q){ return !q.v && (!g || !g.only || q.s); })[0]; if (g && g.need && f) choose(f.i, f.s); else choose(-1); land(); all(); }
 /* Move the view so the point that was at (x, y) on screen is now at (x2, y2), k times wider (k < 1 = closer). */
 function moveView(id, x, y, x2, y2, k){
   var b = el(id).getBoundingClientRect(), sk = id === "pic", v = sk ? V : CV || {x:BASE.x, y:BASE.y, w:BASE.w, h:BASE.h}, U = v.w / b.width, ax = v.x + (x - b.left) * U, ay = v.y + (y - b.top) * U;
@@ -1425,7 +1500,26 @@ function near(){ return V.w / COLS; }
 function aim(q){ var r = room(), n = r.pts.length, d = dot(q); if (!n) return d; var f = r.pts[0], l = r.pts[n - 1]; if (n > 2 && dist2(q, f) < 0.8 * near() && (f[0] === l[0] || f[1] === l[1] || (d[0] === f[0] && d[1] === f[1]))) return f.slice();
   var X = Math.abs(d[0] - l[0]), Y = Math.abs(d[1] - l[1]); if (Math.min(X, Y) < 0.3 * Math.max(X, Y) && Math.min(X, Y) <= step() + 1e-9) { if (X > Y) d[1] = l[1]; else d[0] = l[0]; } return d; }
 function segDist(q, a, b){ var vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vy) / (vx * vx + vy * vy || 1))); return dist2(q, [a[0] + vx * t, a[1] + vy * t]); }
-function nearWall(q, lim){ var r = room(), n = r.pts.length, b = -1, bd = lim; for (var i = 0; i < (r.closed ? n : n - 1); i++) { var d = segDist(q, r.pts[i], r.pts[(i + 1) % n]); if (d < bd) { bd = d; b = i; } } return b; }
+function lineDist(q, L){ var b = Infinity; for (var i = 0; i + 1 < L.length; i++) b = Math.min(b, segDist(q, L[i], L[i + 1])); return b; }
+/* ---------- drawing curves ---------- */
+function axisWall(r, i){ return !!wallDir(r.pts[i], r.pts[(i + 1) % r.pts.length], r.w[i].s).ax; }
+function unbow(w){ delete w.c; delete w.h; delete w.d; }
+/* The corner stands free: two straight walls meet in it. */
+function freeCorner(r, i){ var n = r.pts.length; return i >= 0 && i < n && (r.closed || i > 0 && i < n - 1) && !r.w[(i + n - 1) % n].c && !r.w[i].c; }
+function canRound(r, i){ return freeCorner(r, i) && !!fillet(r.pts[i], r.pts[(i + r.pts.length - 1) % r.pts.length], r.pts[(i + 1) % r.pts.length], 0.5); }
+/* A corner put on a wall or pulled out of it can become a bend; a square corner cannot. */
+function canBow(r, i){ if (!freeCorner(r, i) || r.closed && r.pts.length < 4) return false; var s = straights(i); return !(s[0] && s[1] && s[0] !== s[1]); }
+function toBow(r, i){ var n = r.pts.length, a = r.pts[(i + n - 1) % n], c = r.pts[i], b = r.pts[(i + 1) % n], l = dist2(a, b) || 1, z = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / l / l; sided(r); cutCorner(r, i); var k = i ? i - 1 : r.pts.length - 1, w = r.w[k], sg = r.pts.length > 2 ? orient(r.pts) : 1; mark(r, k, 0); sided(r);
+  w.h = Math.abs(z) < 0.03 ? 0.2 : Math.max(0.06, Math.min(1.5, Math.abs(z))); w.c = (Math.abs(z) < 0.03 ? 1 : z > 0 ? 1 : -1) * (Math.abs(z) < 0.03 ? 1 : sg); r.o = sg; arcSel = k; corner = -1; bent = part = null; changed(); }
+/* A finger that left the last corner and ran in a bow: {s: which side, h: depth / length}; null for a straight or a restless line. */
+function swept(L, a, b){ var l = dist2(a, b), n = L.length, m = 0, o = 0, s = 0, run = 0, i; if (l < 1.5 || n < 5) return null;
+  var y = L.map(function(q){ return ((q[0] - a[0]) * (b[1] - a[1]) - (q[1] - a[1]) * (b[0] - a[0])) / l; }); y.forEach(function(v){ if (Math.abs(v) > Math.abs(m)) m = v; }); var h = Math.abs(m) / l; if (h < 0.12 || h > 1.2 || Math.abs(m) < 0.5) return null;
+  for (i = 0; i < n; i++) { if (y[i] * m < 0) o = Math.max(o, Math.abs(y[i])); if (i) { var e = dist2(L[i], L[i - 1]); run += e; s += e * (Math.abs(y[i]) + Math.abs(y[i - 1])) / 2; } }
+  return o > 0.35 * Math.abs(m) || run > 1.45 * l * (1 + 8 / 3 * h * h) || s / run < 0.54 * Math.abs(m) ? null : {s:m > 0 ? 1 : -1, h:Math.round(h * 50) / 50}; }
+/* Is this bow on a slanted wall simply a round corner (a quarter of a circle)? */
+function quarter(a, b, z){ var X = Math.abs(a[0] - b[0]), Y = Math.abs(a[1] - b[1]); return Math.min(X, Y) > 0.4 * Math.max(X, Y) && z.h < 0.33; }
+function ghostArc(a, b, z){ return quarter(a, b, z) ? {c:z.s} : {c:z.s, v:[(b[1] - a[1]) * z.s * z.h, -(b[0] - a[0]) * z.s * z.h], p:z.h}; }
+function nearWall(q, lim){ var r = room(), n = r.pts.length, b = -1, bd = lim, seg = n > 1 ? skLine(r).seg : []; for (var i = 0; i < (r.closed ? n : n - 1); i++) { var d = lineDist(q, seg[i]); if (d < bd) { bd = d; b = i; } } return b; }
 /* D5: the walls before and after corner i: 1 = up-down, 2 = left-right, 0 = slanted (or no wall there). */
 function straights(i){ var r = room(), n = r.pts.length; return [i - 1, i].map(function(k){ if (!r.closed && (k < 0 || k > n - 2)) return 0; var a = r.pts[(k + n) % n], b = r.pts[(k + 1) % n]; return a[0] === b[0] ? 1 : a[1] === b[1] ? 2 : 0; }); }
 /* D10: the chosen corner sits in the middle of a straight run. */
@@ -1450,10 +1544,12 @@ function addPart(kind, i, dir){ var r = room(), p = r.pts, n = p.length, a = p[(
 function tryPart(kind, i, dir){ snap(); if (addPart(kind, i, dir)) { part = {kind:kind, i:i, dir:dir}; bent = null; corner = -1; changed(); return all(); } S = JSON.parse(HIST.pop().s); if (dir > 0) return tryPart(kind, i, -1); toast("No room for it here. Zoom in or move a corner.", true); all(); }
 el("pic").addEventListener("pointerdown", function(e){
   try { el("pic").setPointerCapture(e.pointerId); } catch (x) {}
-  if (pinch(e, "pic")) { var od = drag; drag = null; ghost = null; if (od && od.t === "move") { if (od.moved) undo(); else HIST.pop(); } if (od && od.put) undo(); return drawSketch(); }
+  if (pinch(e, "pic")) { var od = drag; drag = null; ghost = null; if (od && (od.t === "move" || od.t === "bow")) { if (od.moved) undo(); else HIST.pop(); } if (od && od.put) undo(); return drawSketch(); }
   var r = room(), q = gridAt(e); if (r.closed && !edit) { drag = {t:"pan", x:e.clientX, y:e.clientY, moved:false}; return; } e.preventDefault();
-  if (!r.closed && !edit) { ghost = aim(q); drag = {t:"new", from:r.pts.length ? null : ghost.slice()}; return drawSketch(); }
-  var b = -1, bd = Math.max(0.9 * near(), 26 * V.w / el("pic").getBoundingClientRect().width); bent = part = null; r.pts.forEach(function(p, i){ var d = dist2(p, q); if (d < bd) { bd = d; b = i; } });
+  if (!r.closed && !edit) { ghost = aim(q); var lp = r.pts[r.pts.length - 1]; drag = {t:"new", from:r.pts.length ? null : ghost.slice(), run:!lp || dist2(lp, q) < 0.95 * near() ? [q] : null}; return drawSketch(); }
+  var b = -1, bd = Math.max(0.9 * near(), 26 * V.w / el("pic").getBoundingClientRect().width); bent = part = null; arcSel = -1; r.pts.forEach(function(p, i){ var d = dist2(p, q); if (d < bd) { bd = d; b = i; } });
+  var kw = -1; skWalls(r).forEach(function(z, i){ if (!z.v) return; var a = r.pts[i], c = r.pts[(i + 1) % r.pts.length], d = dist2([(a[0] + c[0]) / 2 + z.v[0], (a[1] + c[1]) / 2 + z.v[1]], q); if (d < bd) { bd = d; kw = i; } }); if (kw < 0 && b < 0) { kw = nearWall(q, bd); if (kw >= 0 && !r.w[kw].c) kw = -1; }
+  if (kw >= 0) { snap(); arcSel = kw; corner = -1; var bw = r.w[kw]; drag = {t:"bow", i:kw, q:q, moved:false, y:bowed(bw) ? bw.c * bw.h : null}; drawSketch(); renderStatus(); return; }
   if (b >= 0) { snap(); drag = {t:"move", i:b, moved:false, q:q, p:r.pts[b].slice(), str:straights(b)}; corner = b; }
   else { var w = nearWall(q, Math.max(0.9 * near(), 26 * V.w / el("pic").getBoundingClientRect().width)); if (w < 0) { drag = {t:"pan", x:e.clientX, y:e.clientY, moved:false}; return; } snap(); r = room(); var np = onWall(q, w); r.pts.splice(w + 1, 0, np); var was = r.w[w].n, sl = r.w[w].s; r.w.splice(w, 1, {n:0, was:was}, {n:0, was:was}); if (sl) r.w[w].s = r.w[w + 1].s = 1; r.meas = []; drag = {t:"move", i:w + 1, moved:true, add:true, q:q, p:np.slice()}; corner = w + 1; changed(); }
   drawSketch(); renderStatus();
@@ -1461,16 +1557,18 @@ el("pic").addEventListener("pointerdown", function(e){
 el("pic").addEventListener("pointermove", function(e){ if (pinch(e, "pic") || !drag) return;
   if (drag.t === "pan") { if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return; drag.moved = true; moveView("pic", drag.x, drag.y, e.clientX, e.clientY, 1); drag.x = e.clientX; drag.y = e.clientY; return; }
   var q = gridAt(e);
-  if (drag.t === "new") { if (drag.from && dist2(dot(q), drag.from) >= 2 * step()) { snap(); room().pts.push(drag.from); drag.from = null; drag.put = 1; } var g = aim(q); if (!ghost || g[0] !== ghost[0] || g[1] !== ghost[1]) { ghost = g; drawSketch(); } return; }
+  if (drag.t === "new") { if (drag.from && dist2(dot(q), drag.from) >= 2 * step()) { snap(); room().pts.push(drag.from); drag.from = null; drag.put = 1; } var g = aim(q), ps = room().pts, l0 = ps[ps.length - 1], z0 = drag.arc; if (drag.run && l0) { drag.run.push(q); drag.arc = swept(drag.run.concat([g]), l0, g); } if (!ghost || g[0] !== ghost[0] || g[1] !== ghost[1] || JSON.stringify(z0) !== JSON.stringify(drag.arc)) { ghost = g; drawSketch(); } return; }
+  if (drag.t === "bow") { if (drag.y === null || !drag.moved && dist2(q, drag.q) < 0.25 * near()) return; var rb = room(), ba = rb.pts[drag.i], bb = rb.pts[(drag.i + 1) % rb.pts.length], bl = dist2(ba, bb) || 1, sb = rb.pts.length > 2 ? orient(rb.pts) : 1, by = Math.round((drag.y * bl + ((q[0] - drag.q[0]) * (bb[1] - ba[1]) - (q[1] - drag.q[1]) * (bb[0] - ba[0])) / bl * sb) * 4) / 4, wb = rb.w[drag.i]; drag.moved = true; wb.c = by < 0 ? -1 : 1; wb.h = Math.max(0.001, Math.min(1.5, Math.abs(by) / bl)); return drawSketch(); }
   if (!drag.far && dist2(q, drag.q) < 0.35 * near()) return; drag.far = true; /* D5: the corner moves as far as the finger does */
-  var d = dot([drag.p[0] + q[0] - drag.q[0], drag.p[1] + q[1] - drag.q[1]], drag.i), p = room().pts[drag.i]; if (d[0] !== p[0] || d[1] !== p[1]) { drag.moved = true; ghost = d; room().pts[drag.i] = d; drawSketch(); } });
+  var d = dot([drag.p[0] + q[0] - drag.q[0], drag.p[1] + q[1] - drag.q[1]], drag.i), p = room().pts[drag.i]; if (d[0] !== p[0] || d[1] !== p[1]) { drag.moved = true; ghost = d.slice(); if (p[2]) d[2] = p[2]; room().pts[drag.i] = d; drawSketch(); } });
 function up(e){ if (pinch(e, "pic") || !drag) return;
   if (drag.t === "pan") { var pm = drag.moved; drag = null; if (pm) tapped = Date.now(); else if (edit && corner >= 0) { corner = -1; all(); } return; }
   var r = room(), n = r.pts.length, d = drag, g = ghost; drag = null; ghost = null; tapped = Date.now(); tapXY = [e.clientX, e.clientY];
-  if (e.type === "pointercancel") { if (d.t === "move" || d.put) undo(); return all(); }
-  if (d.t === "new") { if (!g) return all(); if (n > 2 && g[0] === r.pts[0][0] && g[1] === r.pts[0][1]) { snap(); return closeDrawn(); }
-    if (r.pts.some(function(p){ return p[0] === g[0] && p[1] === g[1]; })) return all(); snap(); if (n > 1 && inLine(r.pts[n - 2], r.pts[n - 1], g)) r.pts[n - 1] = g; /* D3 */ else { r.pts.push(g); if (n) r.w.push({n:0}); }
-    if (r.w.length) mark(r, r.w.length - 1, 0); return all(); }
+  if (e.type === "pointercancel") { if (d.t === "move" || d.t === "bow" || d.put) undo(); return all(); }
+  if (d.t === "bow") { if (!d.moved) { HIST.pop(); return all(); } if (r.w[d.i].h < 0.02) { unbow(r.w[d.i]); arcSel = -1; } changed(); return all(); }
+  if (d.t === "new") { if (!g) return all(); if (n > 2 && g[0] === r.pts[0][0] && g[1] === r.pts[0][1]) { snap(); return closeDrawn(d.arc); }
+    if (r.pts.some(function(p){ return p[0] === g[0] && p[1] === g[1]; })) return all(); snap(); if (n > 1 && !d.arc && !r.w[n - 2].c && inLine(r.pts[n - 2], r.pts[n - 1], g)) r.pts[n - 1] = g; /* D3 */ else { r.pts.push(g); if (n) r.w.push({n:0}); }
+    if (r.w.length) { mark(r, r.w.length - 1, 0); if (d.arc) bendAs(r, r.w.length - 1, d.arc); } return all(); }
   if (!d.moved) { HIST.pop(); return all(); }
   var a = r.pts[d.i], b = r.pts[(d.i + 1) % n], c = r.pts[(d.i + n - 1) % n]; if ((a[0] === b[0] && a[1] === b[1]) || (a[0] === c[0] && a[1] === c[1])) { undo(); return; }
   if (d.far) [(d.i + n - 1) % n, d.i].forEach(function(k){ if (r.w[k]) mark(r, k, 0); });
@@ -1503,9 +1601,10 @@ function hit(e){
   if (mmode && t.closest("#cutpic")) { if (!GEO) return; var svg = el("cutpic"), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; var sp = pt.matrixTransform(svg.getScreenCTM().inverse()), q = locate(sp.x, sp.y, mfirst); if (!q) return;
     delete q.d; if (!mfirst) { mfirst = q; return renderOut(); } snap(); r = room(); r.meas = r.meas || []; r.meas.push({a:mfirst, b:q}); mfirst = null; mmode = 0; msel = r.meas.length - 1; save(); return keypad("m"); }
   if (t.closest("#cutpic") && !t.closest("[data-m]")) { if (!GEO || !NOW) return; var lb = t.closest("[data-x]"), sv = el("cutpic"), p2 = sv.createSVGPoint(); p2.x = e.clientX; p2.y = e.clientY; var s2 = p2.matrixTransform(sv.getScreenCTM().inverse()), wi2 = -1, bd2 = 30 * GEO.u;
-    if (lb) wi2 = +lb.getAttribute("data-x"); else for (var z2 = 0; z2 < GEO.p.length - 1; z2++) { var d9 = segDist([s2.x, s2.y], GEO.p[z2], GEO.p[z2 + 1]); if (d9 < bd2) { bd2 = d9; wi2 = z2; } }
+    if (lb) wi2 = +lb.getAttribute("data-x"); else for (var z2 = 0; z2 < GEO.p.length - 1; z2++) { var d9 = lineDist([s2.x, s2.y], GEO.seg[z2]); if (d9 < bd2) { bd2 = d9; wi2 = z2; } }
     if (wi2 >= 0 && NOW.C.ws[wi2].x && NOW.C.ws[wi2].y) return toast("A slanted wall follows the others", true); wsel = wi2 < 0 || wi2 === wsel ? -1 : wi2; msel = -1; return renderOut(); }
-  if (t.closest("#pic")) { if (!r.closed || edit || own) return; var lw = t.closest("[data-w]"), wi = lw ? +lw.getAttribute("data-w") : nearWall(gridAt(e), 1.3 * near()); if (wi >= 0) choose(wi); return all(); }
+  if (t.closest("#pic")) { if (!r.closed || edit || own) return; var lw = t.closest("[data-w]"), gq = gridAt(e), hb = null, hd = 24 * V.w / el("pic").getBoundingClientRect().width; HITS.forEach(function(o){ var d = dist2([o.x, o.y], gq); if (d < hd) { hd = d; hb = o; } }); if (hb && !lw) { choose(hb.i, hb.s); return all(); }
+    var wi = lw ? +lw.getAttribute("data-w") : nearWall(gq, 1.3 * near()); if (wi >= 0) choose(wi, bowed(r.w[wi]) && r.w[wi].n && !r.w[wi].d ? "d" : ""); return all(); }
   var b = t.closest("[data-k],[data-a],[data-m]"); if (!b) return; var a = b.getAttribute("data-a"), i = +b.getAttribute("data-i");
   if (!a && b.hasAttribute("data-k")) return digit(b.getAttribute("data-k"));
   if (b.hasAttribute("data-m")) { msel = msel === +b.getAttribute("data-m") ? -1 : +b.getAttribute("data-m"); return renderOut(); }
@@ -1518,12 +1617,15 @@ function hit(e){
   if (a === "ask") return askDiag();
   if (a === "next") return next();
   if (a === "back" && r.rect) { choose(0); return all(true); }
-  if (a === "back") { choose((sel + r.w.length - 1) % r.w.length); return all(true); }
+  if (a === "back") { var bl = slots(r), bk = bl[(slotAt(bl) + bl.length - 1) % bl.length]; choose(bk.i, bk.s); return all(true); }
   if (a === "done") { choose(-1); land(); return all(); }
   if (a === "fld") { choose(i); return all(true); }
   if (a === "draw") { snap(); r = room(); r.rect = false; r.pts = []; r.w = []; r.closed = false; r.meas = []; reset(); V = null; VKEY = -1; return all(); }
   if (a === "quick") { snap(); S.rooms[S.cur] = Object.assign(newRoom(1), {name:r.name}, r.note ? {note:r.note} : {}, r.done ? {done:r.done} : {}); reset(); choose(0); return all(); }
-  if (a === "curve") { if (r.rect) return; var d = wallDir(r.pts[sel], r.pts[(sel + 1) % r.pts.length], r.w[sel].s); if (d.ax) return toast("Only a slanted wall can be curved", true); snap(); var w = room().w[sel]; w.c = !w.c ? 1 : w.c > 0 ? -1 : 0; changed(); return all(); }
+  if (a === "curve") { if (r.rect || sel < 0 || sub === "r") return; snap(); r = room(); var w = r.w[sel]; sub = ""; if (w.c && (bowed(w) || !axisWall(r, sel))) { if (w.c > 0) w.c = -1; else unbow(w); } else { w.c = 1; if (axisWall(r, sel)) w.h = 0.2; } fresh = true; changed(); return all(); }
+  if (a === "tobow") { if (!canBow(r, corner)) return; snap(); toBow(room(), corner); return all(); }
+  if (a === "toround") { if (!canRound(r, corner)) return; snap(); r = room(); if (r.pts[corner][2]) r.pts[corner].length = 2; else r.pts[corner][2] = -1; bent = null; changed(); return all(); }
+  if (a === "bowside" || a === "unbow") { if (arcSel < 0) return; snap(); r = room(); if (a === "unbow") { unbow(r.w[arcSel]); arcSel = -1; } else r.w[arcSel].c *= -1; changed(); return all(); }
   if (a === "close") { if (r.pts.length > 2) { snap(); closeDrawn(); } return; }
   if (a === "undo") return undo();
   if (a === "shape") { reset(); stay = true; edit = true; return all(); }
