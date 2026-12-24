@@ -215,10 +215,12 @@ body.cutpad.typing{padding-bottom:0}
 .capr .sw::before{content:"";display:inline-block;width:12px;height:12px;border:2px solid var(--muted);border-radius:4px;margin-right:6px;vertical-align:-2px}
 .capr .sw[aria-pressed=true]{color:var(--accent)}.capr .sw[aria-pressed=true]::before{background:var(--accent);border-color:var(--accent)}
 body.cutpad .capr,body.cutpad .hv{display:none}
+.status .lnk{display:block;min-height:44px;margin:-10px 0 -12px;padding:0;font-size:14px;color:#7dd3fc;text-align:left}
 .status .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 .res .status .t{min-width:0}
 .sp{flex:1;min-width:0}.sp small{display:block;font-size:14px;line-height:1.2}.bar .sp b{font-size:32px;line-height:1.1;color:#7dd3fc;font-variant-numeric:tabular-nums}
 .pl{display:flex;align-items:center;gap:6px;width:100%;min-height:46px;border-top:1px solid var(--line);text-align:left;font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rolls{width:100%;height:76px;min-height:0;font-size:16px}
 .pl.hdr{min-height:26px;border:0;font-size:13px}
 .pl .a{flex:none;width:92px;font-size:17px;color:var(--text)}.pl.hdr .a{font-size:13px;color:var(--muted)}
 .pl .g{flex:none;width:40px;overflow:hidden;text-overflow:ellipsis}.pl .l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--text)}.pl.hdr .l{color:var(--muted)}
@@ -272,7 +274,9 @@ main{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     <h2 style="font-size:13px;color:var(--muted);margin:22px 0 8px">SHRINK RULES, % (LEAST / NORMAL / MOST)</h2>
     <div class="rules" id="rules"></div>
     <p class="note">The app starts at normal and shrinks up to the most when a piece needs it. Every wall loses at least 1 cm.</p>
-    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 31</p>
+    <h2 style="font-size:13px;color:var(--muted);margin:22px 0 8px">ROLL WIDTHS YOU CAN BUY, CM</h2>
+    <textarea id="rolls" class="rolls" inputmode="text" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 32</p>
   </div>
 </div></div>
 <div class="sheet" id="box"><div class="in"><header><b id="boxt"></b><button class="sbtn y" data-a="boxdone">Done</button></header><div id="boxb" style="padding:0 14px"></div></div></div>
@@ -303,6 +307,7 @@ function clean(s){
   if (!s || typeof s !== "object") return null; var num = function(v){ return typeof v === "number" && isFinite(v); };
   s.stock = (Array.isArray(s.stock) ? s.stock : []).filter(function(q){ return q && q.w > 0 && q.h > 0; }).map(function(q){ return {g:String(q.g || ""), w:+q.w, h:+q.h}; });
   s.rules = Array.isArray(s.rules) && s.rules.length === 3 && s.rules.every(function(r){ return Array.isArray(r) && r.length === 4 && r.every(num); }) ? s.rules : RULES;
+  if (s.rolls !== undefined && !(Array.isArray(s.rolls) && s.rolls.length && s.rolls.every(function(v){ return num(v) && v >= 50 && v <= 1000; }))) delete s.rolls;
   s.rooms = (Array.isArray(s.rooms) ? s.rooms : []).filter(function(r){ return r && Array.isArray(r.pts) && Array.isArray(r.w) && r.w.every(Boolean) && r.pts.every(function(p){ return p && num(p[0]) && num(p[1]); }) && r.w.length === (r.closed ? r.pts.length : Math.max(0, r.pts.length - 1)); });
   s.rooms.forEach(function(r){ if (r.meas) r.meas = (Array.isArray(r.meas) ? r.meas : []).filter(function(m){ return m && m.a && m.b && num(m.a.w) && num(m.b.w); }); });
   s.rooms.forEach(function(r, i){ var d = r.done; r.name = String(r.name || "Room " + (i + 1)); if (r.note !== undefined) r.note = String(r.note || ""); if (r.pick && !(r.pick.w > 0 && r.pick.h > 0)) delete r.pick; if (!(num(r.more) && r.more <= MAXMORE)) delete r.more; r.w.forEach(function(w){ if (!num(w.n) || w.n < 0) w.n = 0; if (!num(w.cut)) delete w.cut; }); if (d && !(d.w > 0 && d.h > 0 && Array.isArray(d.add) && d.add.every(Boolean) && d.sheet && Array.isArray(d.sheet.offs) && Array.isArray(d.sheet.rooms) && d.sheet.rooms.every(function(q){ return q && Array.isArray(q.P); }))) delete r.done; });
@@ -437,6 +442,7 @@ function geom1(r){
     else if (slant && B.turn > 0.9) G.warn = "The slanted wall turns a lot to fit. Check its size.";
     else if (crosses(B.P)) G.warn = "The walls cross each other. Check the sizes.";
   }
+  if (slant && !G.warn && !G.bad && B.ask && !diag.length) G.chk = B.ask;
   return G;
 }
 /* Walls where one wrong digit would explain a big difference. */
@@ -937,7 +943,7 @@ function drawSheet(){
   if (look && (h.match(/<line x1/g) || []).length > (u / un > 2 ? 0 : 2)) { CV = {x:one.x - (left + (vw - ml - mr - one.w / un) / 2) * un, y:one.y - mt * un, w:vw * un, h:vh * un, auto:1}; return drawSheet(); }
   var sbt = document.querySelector("[data-a=both]"); if (sbt) sbt.setAttribute("aria-pressed", !!S.both);
   svg.innerHTML = h + ms0 + ms + spotSvg(L, u) + band + top; var lo = el("lost"); if (lo) { lo.textContent = lost.length ? "Keep " + lost.join(", ") : ""; lo.style.display = lost.length ? "" : "none"; }
-  var cap = el("cap"); if (cap) { var odd = [].concat.apply([], s.rooms.filter(function(R){ return !one || R === one; }).map(function(R){ return R.odd || (R.tight || []).map(function(t){ return t.p; }); })); cap.innerHTML = (one && SHEET.focus === undefined ? "<b>" + esc(one.name) + "</b>, " : "") + (back ? "Back side up" : "Face side up") + (one && (one.turn === undefined ? s.turned : one.turn) ? ", room turned" : "") + oddText(odd); }
+  var cap = el("cap"); if (cap) { var odd = [].concat.apply([], s.rooms.filter(function(R){ return !one || R === one; }).map(function(R){ return R.odd || (R.tight || []).map(function(t){ return t.p; }); })); cap.innerHTML = (one && SHEET.focus === undefined ? "<b>" + esc(one.name) + "</b>, " : "") + (back ? "Mirrored" : "As drawn") + (one && (one.turn === undefined ? s.turned : one.turn) ? ", turned" : "") + oddText(odd); }
 }
 
 /* ---------- screen ---------- */
@@ -963,7 +969,7 @@ function diagMiss(r){
 /* The line above the cut sheet: the room as typed, how much it shrinks, what does not match, and the way back to the sizes. */
 function roomLine(r, G, dm){
   var bad = isDone(r) && !stale(r) ? "" : dm ? "Diagonal: app " + dm[0] + ", you " + dm[1] + ". Check it." : G.askDiag ? "One more size needed: the dashed diagonal." : G.warn ? G.warn.replace(/ sizes do not match: (\S+) and (\S+) cm\. Check:$/, ": $1 and $2 do not match") : "";
-  return '<span class="t' + (bad ? ' w' : '') + '">' + (bad ? '<span class="warnt">' + bad + '</span>' : (r.rect ? "Room " + r.w[0].n + " × " + r.w[1].n : r.w.length + " walls") + '<span id="shr"></span>' + "") + (r.note ? '<small class="nt">' + esc(r.note) + '</small>' : "") + '</span>' +
+  return '<span class="t' + (bad ? ' w' : '') + '">' + (bad ? '<span class="warnt">' + bad + '</span>' : (r.rect ? "Room " + r.w[0].n + " × " + r.w[1].n : r.w.length + " walls") + '<span id="shr"></span>' + "") + (r.note ? '<small class="nt">' + esc(r.note) + '</small>' : "") + (!bad && G.chk && !r.done ? '<button class="lnk" data-a="ask">Slanted: check one length ›</button>' : "") + '</span>' +
     '<span class="act"><span id="rst"></span>' + (dm || isDone(r) && !stale(r) ? [] : G.fix || []).map(function(f){ return '<button class="sbtn" data-a="fix" data-i="' + f.i + '">' + r.w[f.i].n + '</button>'; }).join("") + (G.askDiag && !dm && !(isDone(r) && !stale(r)) ? btn("ask", "Add a diagonal", 1) : "") + '<button class="sbtn" data-a="sizes">Edit sizes</button></span>';
 }
 function renderStatus(){
@@ -1030,7 +1036,7 @@ function sheetFor(ent, focus){
 }
 /* The best new roll, both directions: film paid for, minus half of what the leftovers beside the room will be worth, within the usual shrink. */
 function roll(C){
-  var best = null; [[C.X, C.Y], [C.Y, C.X]].forEach(function(d, t){ var o = d[1][0]; ROLLS.forEach(function(w){ var a = d[0].find(function(q){ return q.len <= w; }); if (!a) return; var X = t ? o : a, Y = t ? a : o, l = C.free(X, Y).map(function(q){ return [q.w, q.h]; }).concat([[w - a.len, o.len]]);
+  var best = null; [[C.X, C.Y], [C.Y, C.X]].forEach(function(d, t){ var o = d[1][0]; (S.rolls || ROLLS).forEach(function(w){ var a = d[0].find(function(q){ return q.len <= w; }); if (!a) return; var X = t ? o : a, Y = t ? a : o, l = C.free(X, Y).map(function(q){ return [q.w, q.h]; }).concat([[w - a.len, o.len]]);
     var c = w * o.len - C.area(X, Y) + SHRINK * a.dev - 0.5 * l.reduce(function(s, q){ return s + Math.min(q[0] * q[1], worth(q[0], q[1])); }, 0); if (!best || c < best.c) best = {c:c, w:w, h:o.len, X:X, Y:Y}; }); });
   return best;
 }
@@ -1298,7 +1304,7 @@ function sheetPng(done){
   var ink = {"#0b0c0e":"#ffffff", "#ffd60a":"#000000", "#f3f4f6":"#000000", "#ffffff":"#000000", "#ff7a59":"#000000", "#7dd3fc":"#000000", "#2b270f":"#ffffff", "#1c1b12":"#ffffff", "#2a2e35":"#e9e9e9", "#8e939d":"#555555", "#c9ccd2":"#000000", "#17191d":"#ffffff", "#4a4f59":"#a8a8a8", "#8a7a1f":"#777777"}; h = h.replace(/#[0-9a-f]{6}/gi, function(c){ return ink[c.toLowerCase()] || c; });
   var pc = SHEET.pc || {w:room().done.w, h:room().done.h, g:room().done.g}, roll = CUT && CUT.roll || SHEET.fixed && room().done.roll, d = new Date(), two = function(v){ return (v < 10 ? "0" : "") + v; }, R = one ? [one] : s.rooms, L = [];
   L.push([R.map(function(x){ return x.name; }).join(", "), 24, "bold "]); if (one && room().note) L.push([room().note, 16, ""]); L.push([(roll ? "New roll " : "Piece ") + pc.w + " × " + pc.h + (pc.g ? ", Group " + pc.g : ""), 18, "bold "]);
-  R.forEach(function(x){ L.push([(one ? "Cut " : x.name + ": ") + Math.round(x.X) + " × " + Math.round(x.Y), 16, ""]); }); L.push([(s.back ? "Back side up" : "Face side up") + (lost ? ". " + lost : ""), 14, ""]);
+  R.forEach(function(x){ L.push([(one ? "Cut " : x.name + ": ") + Math.round(x.X) + " × " + Math.round(x.Y), 16, ""]); }); L.push([(s.back ? "Mirrored" : "As drawn") + (lost ? ". " + lost : ""), 14, ""]);
   var c = document.createElement("canvas"), g = c.getContext("2d"), F = '-apple-system,"Segoe UI",Roboto,"Noto Sans Armenian",sans-serif', rows = [], y = 14, k = 3; L.forEach(function(l){ g.font = l[2] + l[1] + "px " + F; var cur = "", first = !rows.length, max = function(){ return W - 28 - (first && !rows.length ? 96 : 0); }; l[0].split(" ").forEach(function(w){ if (cur && g.measureText(cur + " " + w).width > max()) { rows.push([cur, l]); cur = w; } else cur = cur ? cur + " " + w : w; }); rows.push([cur, l]); });
   rows.forEach(function(q){ y += q[1][1] * 1.35; q.push(y); }); y += 10; c.width = W * k; c.height = Math.round((y + H + 8) * k); g.scale(k, k); g.fillStyle = "#fff"; g.fillRect(0, 0, W, y + H + 8); g.fillStyle = "#000"; rows.forEach(function(q){ g.font = q[1][2] + q[1][1] + "px " + F; g.fillText(q[0], 14, q[2]); });
   g.font = "14px " + F; g.textAlign = "right"; g.fillText(two(d.getDate()) + "." + two(d.getMonth() + 1) + "." + d.getFullYear(), W - 14, 14 + 24 * 1.35);
@@ -1365,10 +1371,10 @@ function no(t){ toast(t, true); }
 /* The keypad for one number of the cut sheet. k: "w" wall, "x" / "y" total, "m" measured length. */
 function padNames(on){ var p = el("pad"), q = function(a){ return p.querySelector("[data-a=" + a + "]"); }; q("next").textContent = on ? "Done" : "Next"; q("back").textContent = on ? "Cancel" : "Back"; q("curve").style.visibility = q("undo").style.visibility = on ? "hidden" : ""; }
 /* The diagonal the app asks for: its two corners are known, only the number is typed. */
-function askDiag(){ var r = room(), a = geom(r).ask, m; if (!a) return; snap(); r.meas = r.meas || []; m = r.meas.findIndex(function(q){ return !q.a.f && !q.b.f && [q.a.w, q.b.w].sort().join() === a.slice().sort().join(); }); if (m < 0) { r.meas.push({a:{w:a[0], f:0}, b:{w:a[1], f:0}}); m = r.meas.length - 1; } more = false; mmode = 0; mfirst = null; wsel = -1; CV = null; msel = m; KP = null; renderOut(); keypad("m"); KP.ask = 1; }
+function askDiag(){ var r = room(), a = geom(r).ask || geom(r).chk, m; if (!a) return; snap(); r.meas = r.meas || []; m = r.meas.findIndex(function(q){ return !q.a.f && !q.b.f && [q.a.w, q.b.w].sort().join() === a.slice().sort().join(); }); if (m < 0) { r.meas.push({a:{w:a[0], f:0}, b:{w:a[1], f:0}}); m = r.meas.length - 1; } more = false; mmode = 0; mfirst = null; wsel = -1; CV = null; msel = m; KP = null; renderOut(); keypad("m"); KP.ask = 1; }
 function keypad(k){ padNames(!!k); KP = k ? {k:k, v:""} : null; if (k) more = false; padShow(!!k); document.body.classList.toggle("cutpad", !!k); renderOut(); }
 function keyCancel(){ if (KP.ask) { HIST.length && (S = JSON.parse(HIST.pop().s)); KP = null; msel = -1; return all(); } keypad(null); }
-function keyDone(){ if (KP.ask && !(+KP.v > 0)) return keyCancel(); var k = KP.k, v = +KP.v, r = room(); if (k === "m") { var m = r.meas[msel]; if ((m.given || 0) !== v && KP.v !== "") { snap(); m = r.meas[msel]; m.given = v; if (!m.a.f && !m.b.f) changed(); } KP = null; msel = -1; CV = null; return all(); }
+function keyDone(){ if (KP.ask && !(+KP.v > 0)) return keyCancel(); var k = KP.k, v = +KP.v, r = room(); if (k === "m") { var m = r.meas[msel]; if ((m.given || 0) !== v && KP.v !== "") { if (!KP.ask) snap(); m = r.meas[msel]; m.given = v; if (!m.a.f && !m.b.f) changed(); } KP = null; msel = -1; CV = null; return all(); }
   if (KP.v !== "") { var i = wsel, ok = k === "w" ? setWall(i, v) : setTotal(k, v); if (!ok) { KP.v = ""; return renderOut(); } } keypad(null); }
 function choose(i){ sel = i; fresh = true; }
 function digit(k){
@@ -1611,6 +1617,7 @@ function openSheet(){
   var typed = {}; if (el("sheet").classList.contains("on")) document.querySelectorAll("#rules input").forEach(function(e){ if (e.value !== e.defaultValue) typed[e.getAttribute("data-r")] = e.value; });
   document.getElementById("rules").innerHTML = S.rules.map(function(r, i){ return '<span>' + names[i] + '</span>' + [1, 2, 3].map(function(j){ return '<input inputmode="decimal" data-r="' + i + "," + j + '" value="' + r[j] + '">'; }).join(""); }).join("");
   document.querySelectorAll("#rules input").forEach(function(e){ var k = e.getAttribute("data-r"); if (typed[k] !== undefined) e.value = typed[k]; });
+  if (!el("sheet").classList.contains("on")) el("rolls").value = (S.rolls || ROLLS).join(", ");
   document.getElementById("sheet").classList.add("on");
 }
 /* A group name is one word, so that the list as text always reads back the same. */
@@ -1632,6 +1639,7 @@ function saveSheet(){
   if (/\d/.test(el("newpc").value) && !addPiece()) return; if (!readText()) return;
   var R = S.rules.map(function(r){ return r.slice(); }); document.querySelectorAll("#rules input").forEach(function(el){ var ij = el.getAttribute("data-r").split(","), v = parseFloat(el.value.replace(",", ".")); if (v >= 0 && v < 50) R[+ij[0]][+ij[1]] = v; });
   R.forEach(function(r){ r[1] = Math.min(r[1], r[2]); r[3] = Math.max(r[3], r[2]); }); if (JSON.stringify(R) !== JSON.stringify(S.rules)) { snap("shrink rules"); S.rules = R; }
+  var W = (el("rolls").value.match(/\d+/g) || []).map(Number).filter(function(v, i, l){ return v >= 50 && v <= 1000 && l.indexOf(v) === i; }).sort(function(a, b){ return a - b; }); if (!W.length) W = ROLLS; if (W.join() !== (S.rolls || ROLLS).join()) { snap("roll widths"); if (W.join() === ROLLS.join()) delete S.rolls; else S.rolls = W; }
   away(); document.getElementById("sheet").classList.remove("on"); all();
 }
 /* The list as text, to any app on the phone, or to the clipboard. */
