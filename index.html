@@ -237,6 +237,14 @@ body.cutpad .capr,body.cutpad .hv{display:none}
 @media(max-width:359px){.res .status .act{gap:4px}.res .status .sbtn{padding:0 9px}}
 @media(max-width:359px){#cutpic{flex-basis:180px;height:180px}.top{gap:2px}.plus{min-width:36px}}
 .tabs .x{min-width:34px}
+/* iPhone. touch-action does nothing on an <svg> there (webkit.org/b/200610), so the boxes around the drawings say it. Work screens have nothing to scroll. */
+.picw,.pad,body.work .status{touch-action:none}
+body.work .top{touch-action:pan-x}
+#out{touch-action:pan-y}
+body.work:not(.typing) #pic *{pointer-events:none}
+main{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sheet{overscroll-behavior:contain;padding-bottom:calc(40px + var(--kb,0px))}
+.toast,.toast.on{left:calc(10px + env(safe-area-inset-left))}
 </style>
 </head>
 <body>
@@ -256,15 +264,15 @@ body.cutpad .capr,body.cutpad .hv{display:none}
 <div class="sheet" id="sheet"><div class="in">
   <header><b>Leftover pieces</b><button class="sbtn y" data-a="savestock">Done</button></header>
   <div style="padding:0 14px">
-    <form class="addp" onsubmit="addPiece()&&el('newpc').focus();return false"><input id="newpc" placeholder="200x300" autocomplete="off" autocapitalize="off"><input id="newg" placeholder="Group" list="grps" autocomplete="off"><datalist id="grps"></datalist><button class="sbtn y" type="submit">Add</button></form>
+    <form class="addp" onsubmit="addPiece()&&el('newpc').focus();return false"><input id="newpc" placeholder="200x300" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="newg" placeholder="Group" list="grps" autocomplete="off" autocorrect="off" spellcheck="false"><datalist id="grps"></datalist><button class="sbtn y" type="submit" onclick="">Add</button></form>
     <div id="pcs"></div>
     <button class="wide" data-a="astext" id="astextb">Paste or edit as a list</button><button class="wide" data-a="copy">Send a copy</button>
     <div id="astext"><p class="note">One piece per line, like 200x300. A line like “Group 2” starts a group. </p>
-    <p class="note warnt" id="bad"></p><textarea id="stocktext" spellcheck="false" autocapitalize="off"></textarea></div>
+    <p class="note warnt" id="bad"></p><textarea id="stocktext" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></div>
     <h2 style="font-size:13px;color:var(--muted);margin:22px 0 8px">SHRINK RULES, % (LEAST / NORMAL / MOST)</h2>
     <div class="rules" id="rules"></div>
     <p class="note">The app starts at normal and shrinks up to the most when a piece needs it. Every wall loses at least 1 cm.</p>
-    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 29</p>
+    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 30</p>
   </div>
 </div></div>
 <div class="sheet" id="box"><div class="in"><header><b id="boxt"></b><button class="sbtn y" data-a="boxdone">Done</button></header><div id="boxb" style="padding:0 14px"></div></div></div>
@@ -1033,7 +1041,9 @@ function head(t, cap, v, n, li){
   return '<div class="hd">' + (n > 1 ? '<button class="ar" data-a="page" data-v="-1" aria-label="previous piece"' + (PAGE > 0 ? "" : " disabled") + '>‹</button>' : '<i style="width:6px"></i>') + '<div class="m">' + (li ? '<button class="pt" data-a="list"><b>' + t + '<i class="dn">▼</i></b><span>' + cap + '</span></button>' : '<div><b>' + t + '</b><span>' + cap + '</span></div>') + (v >= 50 ? '<div><b>' + m2(v) + '</b><span>waste</span></div>' : "") + '</div>' +
     (n > 1 ? '<button class="ar" data-a="page" data-v="1" aria-label="next piece"' + (PAGE < n - 1 ? "" : " disabled") + '>›</button>' : '<i style="width:6px"></i>') + '</div>'; }
 var PIC = '<div class="capr"><p class="cap" id="cap"></p><button class="sw" data-a="both">Room sizes</button></div><svg id="cutpic" xmlns="http://www.w3.org/2000/svg"></svg><p class="say" id="lost" style="display:none"></p>';
-function put(h, long, done){ var o = el("out"); o.className = done ? "done" : more || long ? "open" : ""; o.innerHTML = h; SHOWN4 = allv ? "all" : S.cur + ""; AUTOZ = !KP; drawSheet(); }
+/* iPhone: a finger on a drawing must not move the page. The listener also sits on the touched line itself: a redraw takes that line out of the page, but its touch goes on. */
+function still(sv, when){ var f = function(e){ if (e.cancelable && when(e)) e.preventDefault(); }, o = {passive:false}; sv.addEventListener("touchmove", f, o); sv.addEventListener("touchstart", function(e){ if (e.target !== sv) e.target.addEventListener("touchmove", f, o); }, {passive:true}); }
+function put(h, long, done){ var o = el("out"); o.className = done ? "done" : more || long ? "open" : ""; o.innerHTML = h; still(el("cutpic"), function(e){ return CV || e.touches.length > 1; }); SHOWN4 = allv ? "all" : S.cur + ""; AUTOZ = !KP; drawSheet(); }
 /* The cut was made for exactly these sizes; when a size changes, the room is open again. */
 function sig(r){ return JSON.stringify([r.pts, r.w.map(function(w){ return [w.n, w.c || 0, w.s || 0]; }), (r.meas || []).filter(function(m){ return m.given > 0 && !m.a.f && !m.b.f; }).map(function(m){ return [m.a.w, m.b.w, m.given]; })]); }
 function isDone(r){ return !!r.done; }
@@ -1070,7 +1080,7 @@ function renderOut(){
   SHEET.r = r; var z = SHEET.pl.placed.filter(function(q){ return q.i === S.cur; })[0], xo = z.xo, yo = z.yo, g = M.get(xo, yo), sh = Math.max(1 - xo.len / C.RW, 1 - yo.len / C.RH); NOW = {C:M, xo:xo, yo:yo};
   var bh = !typing && !wait ? betterHeavy(r) : null; if (bh) h += heavyLine(bh); h += PIC; if (!typing) h += '<div class="bar">' + barHtml(r, C, g, cur, shared, wait) + '</div>'; if (more && !typing) h += panel(r, C, xo, yo, plans, cur);
   put(h);
-  if (typing) { var sv = el("cutpic"), room4 = innerHeight - sv.getBoundingClientRect().top - scrollY - 246; if (room4 < 130) out.innerHTML = ""; else { sv.style.height = room4 + "px"; drawSheet(); } return; }
+  if (typing) { var sv = el("cutpic"), room4 = innerHeight - sv.getBoundingClientRect().top - scrollY - Math.max(246, parseFloat(getComputedStyle(document.body).paddingBottom)); if (room4 < 130) out.innerHTML = ""; else { sv.style.height = room4 + "px"; drawSheet(); } return; }
   if (!wait && !r.more && !r.man && S.stock.length && !bh && !heavyOf(r)) heavyLater();
   if (PREV && !wait) blink();
   var s1 = el("shr"), s2 = el("rst"); if (s1) s1.textContent = ", shrink " + Math.round(sh * 100) + "%"; if (s1 && sh > 0.1351) s1.className = "warnt";
@@ -1113,7 +1123,7 @@ function renderAll(){
   PAGES = P.list; PAGE = ALLP = Math.min(ALLP, n - 1); var o = P.list[PAGE], pc = S.stock[o.k]; SHEET = sheetFor(o); CUT = {k:o.k, pc:key(pc), offs:o.offs, trash:o.trash, rooms:o.placed.map(function(q){ return q.i; })};
   put(head(pc.w + " × " + pc.h, (pc.g ? '<i>' + grp(pc) + '</i>' : "") + (n > 1 ? (pc.g ? ", " : "") + "piece " + (PAGE + 1) + " of " + n : ""), o.trash, n) + altLine() + PIC + '<div class="bar">' + (spot() ? spotBar() : big(more ? "Less" : "More", "more") + big("I cut it", "cut", 1)) + '</div>' + (many ? '<div style="height:10px"></div>' + rows : "") + (more ? '<div class="tools">' + big("Flip", "mirror") + big("Undo", "undo") + zooms() + big("Share picture", "sharepic") + big("Copy as text", "copyroom") + '</div>' : ""), many && !more);
   /* the drawing keeps the whole screen, the rows start below it */
-  if (many && !more) { var sv = el("cutpic"), below = document.querySelector("#out .bar").getBoundingClientRect(); sv.style.flex = "none"; sv.style.height = Math.max(230, innerHeight - scrollY - sv.getBoundingClientRect().top - below.height - (el("lost").offsetHeight || 0) - 10) + "px"; drawSheet(); }
+  if (many && !more) { var sv = el("cutpic"), below = document.querySelector("#out .bar").getBoundingClientRect(); sv.style.flex = "none"; sv.style.height = Math.max(230, innerHeight - scrollY - sv.getBoundingClientRect().top - below.height - (el("lost").offsetHeight || 0) - Math.max(10, parseFloat(getComputedStyle(document.body).paddingBottom))) + "px"; drawSheet(); }
 }
 function closeMiss(C){
   var lx = C.X[C.X.length - 1].len, ly = C.Y[C.Y.length - 1].len, out = [], seen = {};
@@ -1129,7 +1139,10 @@ var LASTA = null; /* when and where another button was last used: a quick second
 /* One plain sheet for the things that are opened now and then. BOX: what is in it. */
 var HVT = 0, AUTOZ = false, AUTOK = "", HVL = null, BOX = "", LIST = [], SPOT = null, PNG = null, LASTXY = null, cutAt = 0, BOXR = "";
 function openBox(kind, title, html){ BOX = kind; el("boxt").textContent = title; el("boxb").innerHTML = html; el("box").classList.add("on"); el("box").scrollTop = 0; }
-function closeBox(){ el("box").classList.remove("on"); BOX = ""; el("boxb").innerHTML = ""; if (PNG) { URL.revokeObjectURL(PNG.url); PNG = null; } }
+/* The phone's keyboard: closed before its field disappears; while it is open the sheet can scroll its last lines above it. */
+function writing(){ var a = document.activeElement; return a && /^(INPUT|TEXTAREA)$/.test(a.tagName) ? a : null; }
+function away(){ var a = writing(); if (a) a.blur(); }
+function closeBox(){ away(); el("box").classList.remove("on"); BOX = ""; el("boxb").innerHTML = ""; if (PNG) { URL.revokeObjectURL(PNG.url); PNG = null; } }
 /* Done on the sheet: a changed name or note is kept. */
 function boxDone(){
   /* pasted rooms are not thrown away; the same text once more just closes */
@@ -1139,7 +1152,7 @@ function boxDone(){
 }
 /* No control characters and no half of an emoji: the picture could not be made with them. */
 function tidy(t, n){ return Array.from(String(t).replace(/[\u0000-\u001f\u007f\ufffe\uffff]/g, " ")).filter(function(c){ return c.length > 1 || c < "\ud800" || c > "\udfff"; }).slice(0, n).join("").replace(/\s+/g, " ").trim(); }
-function nameBox(){ var r = room(); BOXR = r.name + S.cur; openBox("name", "Room", '<label class="lb">Name<input id="rname" maxlength="24" autocomplete="off" value="' + esc(r.name) + '"></label><label class="lb">Note<input id="rnote" maxlength="120" autocomplete="off" placeholder="6 lights, 1 chandelier, white profile" value="' + esc(r.note || "") + '"></label>'); }
+function nameBox(){ var r = room(); BOXR = r.name + S.cur; openBox("name", "Room", '<label class="lb">Name<input id="rname" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" value="' + esc(r.name) + '"></label><label class="lb">Note<input id="rnote" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="6 lights, 1 chandelier, white profile" value="' + esc(r.note || "") + '"></label>'); }
 
 /* The room without a heavy choice made from the list or the line: the usual pieces are compared with that. */
 function usual(r){ var q = Object.assign({}, r, {more:0}); if (r.man && r.man.h) delete q.man; return q; }
@@ -1224,7 +1237,7 @@ function roomText(r){
   return nm + r.w.map(function(w, i){ var a = r.pts[i], b = r.pts[(i + 1) % n], d = wallDir(a, b, w.s); if (d.ax) return (d.ax === "x" ? d.s > 0 ? "R" : "L" : d.s > 0 ? "D" : "U") + q(w.n); return (b[0] > a[0] ? "R" : "L") + q(P && Math.abs(P[i + 1][0] - P[i][0])) + (b[1] > a[1] ? "D" : "U") + q(P && Math.abs(P[i + 1][1] - P[i][1])) + "(" + q(w.n) + ")" + (w.c ? w.c > 0 ? "~+" : "~-" : ""); }).join(" ");
 }
 function copyRooms(){
-  var t = (allv ? S.rooms.filter(function(r){ return r.rect ? r.w[0].n || r.w[1].n : r.pts.length > 1; }) : [room()]).map(roomText).join("\n"), ok = function(){ toast("Copied. Paste it in a message.", true); }, box = function(){ openBox("text", "Room as text", '<p class="note">Copy it from here.</p><textarea id="rtext" readonly></textarea>'); el("rtext").value = t; el("rtext").focus(); el("rtext").select(); try { if (document.execCommand("copy")) ok(); } catch (e) {} };
+  var t = (allv ? S.rooms.filter(function(r){ return r.rect ? r.w[0].n || r.w[1].n : r.pts.length > 1; }) : [room()]).map(roomText).join("\n"), ok = function(){ toast("Copied. Paste it in a message.", true); }, box = function(){ openBox("text", "Room as text", '<p class="note">Copy it from here.</p><textarea id="rtext" readonly></textarea>'); el("rtext").value = t; el("rtext").focus(); el("rtext").select(); el("rtext").setSelectionRange(0, t.length); try { if (document.execCommand("copy")) ok(); } catch (e) {} };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, box); else box();
 }
 /* One line of such text. Gives {name, room} or {bad: why}. */
@@ -1263,10 +1276,10 @@ function drawText(W){
     /* only as a help: never when it argues with the typed sizes */ if (r.meas.length && (geom(r) || {}).warn) r.meas = []; return r; }
   return null;
 }
-function pasteBox(){ BOXR = ""; openBox("paste", "Paste rooms", '<p class="note">One room in a line, like<br><b>Kitchen: R124 D29 R31 U31 R84 D103 L115 D12 L121 U118</b><br>or <b>145x185</b>. R right, D down, L left, U up, ? not known.</p><p class="note warnt" id="rbad"></p><textarea id="rtext" spellcheck="false" autocapitalize="off"></textarea><button class="wide y" data-a="readrooms">Add the rooms</button>'); el("rtext").focus(); }
+function pasteBox(){ BOXR = ""; openBox("paste", "Paste rooms", '<p class="note">One room in a line, like<br><b>Kitchen: R124 D29 R31 U31 R84 D103 L115 D12 L121 U118</b><br>or <b>145x185</b>. R right, D down, L left, U up, ? not known.</p><p class="note warnt" id="rbad"></p><textarea id="rtext" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea><button class="wide y" data-a="readrooms">Add the rooms</button>'); el("rtext").focus(); }
 /* What is understood becomes a room; the other lines stay in the box with the reason. */
 function pasteRooms(){
-  var good = [], bad = [], why = []; el("rtext").value.split(/\r?\n/).forEach(function(l){ if (!l.trim()) return; var o = readRoom(l); if (o.bad) { bad.push(l); why.push(l.trim().slice(0, 24) + (l.trim().length > 24 ? "…" : "") + ": " + o.bad); } else good.push(o); });
+  var good = [], bad = [], why = []; el("rtext").value.split(/\r?\n|[\u2028\u2029]/).forEach(function(l){ if (!l.trim()) return; var o = readRoom(l); if (o.bad) { bad.push(l); why.push(l.trim().slice(0, 24) + (l.trim().length > 24 ? "…" : "") + ": " + o.bad); } else good.push(o); });
   if (good.length) { snap("paste"); var r = room(), blank = !r.done && (r.rect ? !r.w.some(function(w){ return w.n; }) : !r.closed && !r.pts.length), at = blank ? S.cur : S.rooms.length, keep = blank ? {name:r.name, note:r.note} : null; if (blank) S.rooms.splice(S.cur, 1);
     good.forEach(function(o, j){ var nr = 1, x = o.room; while (S.rooms.some(function(q){ return q.name === "Room " + nr; })) nr++; x.name = tidy(o.name, 24) || (keep && !j ? keep.name : "Room " + nr); if (keep && !j && keep.note) x.note = keep.note; S.rooms.splice(at + j, 0, x); }); S.cur = at; }
   if (bad.length) { if (good.length) { reset(); choose(-1); all(); } el("rtext").value = bad.join("\n"); el("rbad").textContent = (good.length ? good.length + (good.length > 1 ? " rooms added. " : " room added. ") : "") + "Not understood: " + why.slice(0, 4).join(" / "); el("box").scrollTop = 0; return; }
@@ -1288,14 +1301,17 @@ function sheetPng(done){
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W * k + '" height="' + H * k + '" viewBox="' + vb + '"><style>text{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans Armenian",sans-serif;font-weight:700;paint-order:stroke;stroke:#fff;stroke-linejoin:round}</style>' + h + '</svg>', im = new Image();
   im.onload = function(){ g.drawImage(im, 0, y, W, H); try { c.toBlob(function(b){ done(b, L[0][0]); }, "image/png"); } catch (e) { done(null); } }; im.onerror = function(){ done(null); }; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
+/* The share window needs a moment to open: a second tap in that time is not a second share. */
+var SHR = 0;
+function sharing(){ if (Date.now() - SHR < 3000) return true; SHR = Date.now(); return false; }
 function sharePic(){
-  if (PNG && BOX === "pic") return sendPic(); if (!SHEET) return;
-  sheetPng(function(b, nm){ if (!b) return toast("The picture could not be made", true); var name = nm.replace(/[\\\/:*?"<>|]+/g, " ").trim() + ".png", f = null; try { f = new File([b], name, {type:"image/png"}); } catch (e) {} PNG = {f:f, name:name, url:URL.createObjectURL(b)}; sendPic(); });
+  if (PNG && BOX === "pic") return sharing() || sendPic(); if (!SHEET || sharing()) return;
+  sheetPng(function(b, nm){ if (!b) { SHR = 0; return toast("The picture could not be made", true); } var name = nm.replace(/[\\\/:*?"<>|]+/g, " ").trim() + ".png", f = null; try { f = new File([b], name, {type:"image/png"}); } catch (e) {} PNG = {f:f, name:name, url:URL.createObjectURL(b)}; sendPic(); });
 }
 /* The phone's share window; where there is none, the picture itself to save. */
 function sendPic(){
-  var show = function(){ if (BOX === "pic" || !PNG) return; openBox("pic", "Cut sheet", '<img class="pic" alt="" src="' + PNG.url + '"><a class="wide y" download="' + esc(PNG.name) + '" href="' + PNG.url + '">Save the picture</a>' + (navigator.share && PNG.f ? '<button class="wide" data-a="sharepic">Share</button>' : "")); };
-  if (PNG.f && navigator.canShare && navigator.canShare({files:[PNG.f]})) navigator.share({files:[PNG.f]}).then(function(){ if (BOX !== "pic") { URL.revokeObjectURL(PNG.url); PNG = null; } }, function(e){ if (!e || e.name !== "AbortError") show(); else if (BOX !== "pic") { URL.revokeObjectURL(PNG.url); PNG = null; } }); else show();
+  var show = function(){ SHR = 0; if (BOX === "pic" || !PNG) return; openBox("pic", "Cut sheet", '<img class="pic" alt="" src="' + PNG.url + '">' + (navigator.standalone ? '<p class="note">Hold your finger on the picture to save it.</p>' : '<a class="wide y" download="' + esc(PNG.name) + '" href="' + PNG.url + '">Save the picture</a>') + (navigator.share && PNG.f ? '<button class="wide" data-a="sharepic">Share</button>' : "")); };
+  if (PNG.f && navigator.canShare && navigator.canShare({files:[PNG.f]})) navigator.share({files:[PNG.f]}).then(function(){ SHR = 0; if (BOX !== "pic") { URL.revokeObjectURL(PNG.url); PNG = null; } }, function(e){ SHR = 0; if (!e || e.name !== "AbortError") show(); else if (BOX !== "pic") { URL.revokeObjectURL(PNG.url); PNG = null; } }); else show();
 }
 
 /* ---------- input ---------- */
@@ -1443,6 +1459,7 @@ function up(e){ if (pinch(e, "pic") || !drag) return;
   if (d.far) [(d.i + n - 1) % n, d.i].forEach(function(k){ if (r.w[k]) mark(r, k, 0); });
   if (d.str && straights(d.i).some(function(v, k){ return d.str[k] && !v; })) bent = {i:d.i, d:d.str};
   changed(); all(); }
+still(el("pic"), function(){ return true; });
 el("pic").addEventListener("pointerup", up); el("pic").addEventListener("pointercancel", up);
 el("pic").addEventListener("wheel", function(e){ e.preventDefault(); moveView("pic", e.clientX, e.clientY, e.clientX, e.clientY, e.deltaY > 0 ? 1.15 : 0.87); }, {passive:false});
 /* The cut drawing: two fingers zoom; zoomed in, one finger moves it (otherwise it scrolls the page). */
@@ -1565,7 +1582,7 @@ function readPieces(t, g0){
   var signed = new RegExp("(?:(1?\\d)\\s*(?:" + U + "\\.?\\s*|[xхXХ×✕*]\\s*|\\s))?(\\d+(?:[.,]\\d{1,2})?)" + cm + X + "(\\d+(?:[.,]\\d{1,2}(?!\\d|" + X + "))?)" + cm + "(?:\\s*[xхXХ×✕*]\\s*(\\d{1,2})(?!\\d)(?:\\s*" + U + "\\.?)?|[\\s–—-]*(\\d{1,2})\\s*" + U + "\\.?|\\s*\\((\\d{1,2})\\))?", "gi");
   /* without one: 230 320, 230-320, 230/320, 2 230 320 */
   var plain = new RegExp("(?:(\\d{1,2})\\s*" + U + "?\\.?\\s+)?(\\d+(?:[.,]\\d{1,2}(?!\\d))?)" + cm + "(?:\\s*[\\/–—-]\\s*|\\s+)(\\d+(?:[.,]\\d{1,2}(?!\\d))?)" + cm, "gi");
-  var L = String(t).split(/\r?\n/).map(function(q){ return q.replace(/\s+/g, " ").replace(/(^| )[MМ]-?\d{3}(?= |$)/gi, " ").trim(); }).filter(Boolean);
+  var L = String(t).split(/\r?\n|[\u2028\u2029]/).map(function(q){ return q.replace(/\s+/g, " ").replace(/(^| )[MМ]-?\d{3}(?= |$)/gi, " ").trim(); }).filter(Boolean);
   /* a numbered list ("1. 230x320", "2) 100x110", or lines starting 1, 2, 3...) is not a list of counts */
   var lead = L.map(function(q){ var m = q.match(/^(\d{1,2}) \d{2,}\s*[xхXХ×✕*]/); return m ? +m[1] : 0; }).filter(Boolean), count = lead.length > 1 && lead.every(function(v, i){ return v === i + 1; });
   L.forEach(function(line){
@@ -1609,15 +1626,23 @@ function saveSheet(){
   if (/\d/.test(el("newpc").value) && !addPiece()) return; if (!readText()) return;
   var R = S.rules.map(function(r){ return r.slice(); }); document.querySelectorAll("#rules input").forEach(function(el){ var ij = el.getAttribute("data-r").split(","), v = parseFloat(el.value.replace(",", ".")); if (v >= 0 && v < 50) R[+ij[0]][+ij[1]] = v; });
   R.forEach(function(r){ r[1] = Math.min(r[1], r[2]); r[3] = Math.max(r[3], r[2]); }); if (JSON.stringify(R) !== JSON.stringify(S.rules)) { snap("shrink rules"); S.rules = R; }
-  document.getElementById("sheet").classList.remove("on"); all();
+  away(); document.getElementById("sheet").classList.remove("on"); all();
 }
 /* The list as text, to any app on the phone, or to the clipboard. */
 function sendCopy(){
-  if (!readText()) return; var t = stockText(); if (!t) return toast("The list is empty", true); var clip = function(){ var ok = function(){ toast("Copied. Paste it in a message.", true); }, box = function(){ el("astext").style.display = ""; el("astextb").style.display = "none"; el("stocktext").focus(); el("stocktext").select(); try { if (document.execCommand("copy")) return ok(); } catch (e) {} toast("Copy the text from the box", true); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, box); else box(); };
-  if (navigator.share) navigator.share({title:"Leftover pieces", text:t}).catch(function(e){ if (e && e.name !== "AbortError") clip(); }); else clip();
+  if (!readText()) return; var t = stockText(); if (!t) return toast("The list is empty", true); var clip = function(){ var ok = function(){ toast("Copied. Paste it in a message.", true); }, box = function(){ el("astext").style.display = ""; el("astextb").style.display = "none"; el("stocktext").focus(); el("stocktext").select(); el("stocktext").setSelectionRange(0, 1e6); try { if (document.execCommand("copy")) return ok(); } catch (e) {} toast("Copy the text from the box", true); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, box); else box(); };
+  if (navigator.share) { if (sharing()) return; navigator.share({title:"Leftover pieces", text:t}).then(function(){ SHR = 0; }, function(e){ SHR = 0; if (e && e.name !== "AbortError") clip(); }); } else clip();
 }
 
-window.addEventListener("resize", function(){ if (!document.body.classList.contains("res")) { drawSketch(); renderOut(); } else drawSheet(); });
+window.addEventListener("resize", function(){ if (!document.body.classList.contains("res")) { drawSketch(); renderOut(); } else if (allv) renderOut(); else drawSheet(); });
+/* Keys show that they are pressed on an iPhone only when somebody listens to touches. */
+document.addEventListener("touchstart", function(){}, {passive:true});
+/* After the keyboard an iPhone can leave the page shifted, with taps landing beside the buttons (webkit.org/b/254861): a scroll by nothing puts it right. */
+if (window.visualViewport) (function(vv){
+  var kb = function(){ var h = writing() && vv.scale < 1.01 ? Math.round(innerHeight - vv.height) : 0; document.documentElement.style.setProperty("--kb", (h > 80 ? h : 0) + "px"); };
+  vv.addEventListener("resize", kb); document.addEventListener("focusin", kb);
+  document.addEventListener("focusout", function(){ setTimeout(function(){ kb(); if (writing() || vv.scale > 1.01 || vv.offsetTop < 1) return; var y = scrollY; window.scrollTo(0, y + 1); window.scrollTo(0, y); }, 400); });
+})(window.visualViewport);
 S.stock.forEach(function(q){ q.g = word(q.g); });
 S.rooms.forEach(function(r){ [r.pick, r.done].concat(r.done && r.done.add).forEach(function(q){ if (q && typeof q === "object") q.g = word(q.g); }); });
 if (room().rect && !room().w[0].n) choose(0); else if (S.rooms.length > 1 && waiting().length > 1) allv = true; else if (isDone(room()) && waiting().length) S.cur = waiting()[0].i;
@@ -1626,7 +1651,7 @@ all();
    touched yet, otherwise when the app is left: never in the middle of typing. */
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
 if ("serviceWorker" in navigator && /^https:$/.test(location.protocol)) {
-  var had = !!navigator.serviceWorker.controller, newer = false, used = false, swap = function(){ if (newer && (document.hidden || !used) && !el("sheet").classList.contains("on")) { newer = false; location.reload(); } };
+  var had = !!navigator.serviceWorker.controller, newer = false, used = false, swap = function(){ if (newer && (document.hidden || !used) && !KP && !BOX && !el("sheet").classList.contains("on")) { newer = false; location.reload(); } };
   document.addEventListener("pointerdown", function(){ used = true; }, true);
   navigator.serviceWorker.addEventListener("controllerchange", function(){ if (had) { newer = true; swap(); } had = true; });
   navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(function(g){ document.addEventListener("visibilitychange", function(){ if (document.hidden) return swap(); used = false; g.update().catch(function(){}); }); });
