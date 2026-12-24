@@ -215,7 +215,7 @@ body.cutpad.typing{padding-bottom:0}
 .capr .sw::before{content:"";display:inline-block;width:12px;height:12px;border:2px solid var(--muted);border-radius:4px;margin-right:6px;vertical-align:-2px}
 .capr .sw[aria-pressed=true]{color:var(--accent)}.capr .sw[aria-pressed=true]::before{background:var(--accent);border-color:var(--accent)}
 body.cutpad .capr,body.cutpad .hv{display:none}
-.status .lnk{display:block;min-height:44px;margin:-10px 0 -12px;padding:0;font-size:14px;color:#7dd3fc;text-align:left}
+.status .lnk{display:flex;align-items:flex-start;min-height:40px;margin:0 0 -8px;padding:3px 0 0;font-size:14px;color:#7dd3fc;text-align:left}
 .status .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 .res .status .t{min-width:0}
 .sp{flex:1;min-width:0}.sp small{display:block;font-size:14px;line-height:1.2}.bar .sp b{font-size:32px;line-height:1.1;color:#7dd3fc;font-variant-numeric:tabular-nums}
@@ -276,7 +276,7 @@ main{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     <p class="note">The app starts at normal and shrinks up to the most when a piece needs it. Every wall loses at least 1 cm.</p>
     <h2 style="font-size:13px;color:var(--muted);margin:22px 0 8px">ROLL WIDTHS YOU CAN BUY, CM</h2>
     <textarea id="rolls" class="rolls" inputmode="text" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
-    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 32</p>
+    <p class="note" style="margin-top:22px"><a href="full.html">Old drawing app</a> · version 33</p>
   </div>
 </div></div>
 <div class="sheet" id="box"><div class="in"><header><b id="boxt"></b><button class="sbtn y" data-a="boxdone">Done</button></header><div id="boxb" style="padding:0 14px"></div></div></div>
@@ -442,7 +442,7 @@ function geom1(r){
     else if (slant && B.turn > 0.9) G.warn = "The slanted wall turns a lot to fit. Check its size.";
     else if (crosses(B.P)) G.warn = "The walls cross each other. Check the sizes.";
   }
-  if (slant && !G.warn && !G.bad && B.ask && !diag.length) G.chk = B.ask;
+  if (slant && !G.warn && !G.bad && B.ask) G.chk = B.ask;
   return G;
 }
 /* Walls where one wrong digit would explain a big difference. */
@@ -831,7 +831,7 @@ function drawSketch(){
   if (G && G.askDiag && !shaping) h += '<path d="M' + p[G.ask[0]].join(" ") + "L" + p[G.ask[1]].join(" ") + '" stroke="#7dd3fc" stroke-width="' + 2 * u + '" stroke-dasharray="' + 6 * u + " " + 5 * u + '"/>';
   if (m > 0) { var T = []; for (i = 0; i < m; i++) { var v = r.w[i].n, c = !v && G && !G.need && G.L && !G.bad ? "= " + Math.round(G.L[i]) : "", t = v ? String(v) : c || (r.closed && !edit ? "?" : ""), act = i === sel && !shaping;
       T.push(t || act ? {len:Math.max(3, t.length), html:t || "?", col:act ? "#ffd60a" : v ? "#f3f4f6" : c ? "#a6abb5" : "#ff7a59"} : null); }
-    h += labels(P, m, T, u, (w >= 390 ? 19 : w >= 360 ? 17 : 15) * u, document.body.classList.contains("work") ? [vb[0], vb[1] + 32 * u, vb[2], vb[3] - 32 * u] : vb, sgn, r.w); }
+    h += labels(P, m, T, u, (w >= 390 ? 19 : w >= 360 ? 17 : 15) * u, document.body.classList.contains("work") ? (function(t){ return [vb[0], vb[1] + t * u, vb[2], vb[3] - t * u]; })(w < 360 && document.body.classList.contains("typing") ? 58 : 32) : vb, sgn, r.w); }
   svg.innerHTML = h;
 }
 /* ---------- the cut sheet ---------- */
@@ -930,6 +930,8 @@ function drawSheet(){
   var ms = "", r = SHEET.r, ask = r && one && SHEET.Cs[one.i].G.askDiag ? SHEET.Cs[one.i].G.ask : null;
   if (ask && !(r.meas && r.meas[msel])) { var a1 = one.P[ask[0]], a2 = one.P[ask[1]]; ms += L(a1[0], a1[1], a2[0], a2[1], "#7dd3fc", 2, ' stroke-dasharray="' + 6 * u + " " + 5 * u + '"'); }
   if (r && one) { (r.meas || []).forEach(function(m, j){ var P = one.P, n = P.length - 1; if (m.a.w >= n || m.b.w >= n) return; var A = at(P, m.a), B = at(P, m.b), v = measVals(m, SHEET.Cs[one.i], P), t = Math.round(v.L) + " → " + Math.round(v.c), col = j === msel ? YEL : WHT, cx = (A[0] + B[0]) / 2, cy = (A[1] + B[1]) / 2, tw = t.length * fsw * 0.55 * u;
+      /* a length that only checked the shape: a faint line, its number when it is tapped */
+      if (m.chk && m.given > 0 && j !== msel) { ms += '<g opacity=".35">' + L(A[0], A[1], B[0], B[1], "#7dd3fc", 1, ' stroke-dasharray="' + 3 * u + " " + 6 * u + '"') + '</g>' + L(A[0], A[1], B[0], B[1], "transparent", 14, ' data-m="' + j + '"'); return; }
       ms += L(A[0], A[1], B[0], B[1], col, 1.5, ' stroke-dasharray="' + 5 * u + " " + 4 * u + '"') + L(A[0], A[1], B[0], B[1], "transparent", 24, ' data-m="' + j + '"') + txt(t, cx, cy + fsw * 0.36 * u, fsw, col, "", ' data-m="' + j + '"'); boxes.push([cx - tw / 2, cy - fsw * 0.6 * u, cx + tw / 2, cy + fsw * 0.6 * u]); });
     if (mfirst) { var F = at(one.P, mfirst); ms += '<circle cx="' + F[0] + '" cy="' + F[1] + '" r="' + 7 * u + '" fill="' + WHT + '"/>'; } }
   /* places stretched past the limit */
@@ -963,13 +965,18 @@ function renderTop(){
 /* A typed diagonal against the one the wall sizes give: [app, you] when they differ by more than 3 cm. */
 function diagMiss(r){
   var n = r.pts.length, hit = null; (r.meas || []).forEach(function(m, j){ var d = Math.abs(m.a.w - m.b.w); if (hit || !(m.given > 0) || m.a.f || m.b.f || d < 2 || d > n - 2) return;
-    var G = geom(Object.assign({}, r, {meas:r.meas.filter(function(q, k){ return k !== j; })})); if (!G || G.need || G.bad || G.askDiag || !G.P) return; var L = dist2(G.P[m.a.w], G.P[m.b.w]); if (Math.abs(L - m.given) > 3) hit = [Math.round(L), m.given]; });
+    var G = geom(Object.assign({}, r, {meas:r.meas.filter(function(q, k){ return k !== j; })})); if (!G || G.need || G.bad || G.askDiag || !G.P) return; var L = dist2(G.P[m.a.w], G.P[m.b.w]); if (Math.abs(L - m.given) > (G.chk || G.ask ? 10 : 3)) hit = [Math.round(L), m.given]; });
   return hit;
 }
 /* The line above the cut sheet: the room as typed, how much it shrinks, what does not match, and the way back to the sizes. */
+/* Slanted walls: one length to check with the tape, and up to two more only if the first shows that the room is out of square. */
+function tapeCheck(r, G){
+  if (!G.chk || r.done) return ""; var g = (r.meas || []).filter(function(m){ return m.given > 0 && !m.a.f && !m.b.f; }); if (!g.length) return "Slanted: check one length ›"; if (g.length > 2) return "";
+  return g.some(function(m){ var q = geom(Object.assign({}, r, {meas:r.meas.filter(function(x){ return x !== m; })})); return q && q.P && Math.abs(dist2(q.P[m.a.w], q.P[m.b.w]) - m.given) > 1.5; }) ? "Crooked: check another length ›" : "";
+}
 function roomLine(r, G, dm){
   var bad = isDone(r) && !stale(r) ? "" : dm ? "Diagonal: app " + dm[0] + ", you " + dm[1] + ". Check it." : G.askDiag ? "One more size needed: the dashed diagonal." : G.warn ? G.warn.replace(/ sizes do not match: (\S+) and (\S+) cm\. Check:$/, ": $1 and $2 do not match") : "";
-  return '<span class="t' + (bad ? ' w' : '') + '">' + (bad ? '<span class="warnt">' + bad + '</span>' : (r.rect ? "Room " + r.w[0].n + " × " + r.w[1].n : r.w.length + " walls") + '<span id="shr"></span>' + "") + (r.note ? '<small class="nt">' + esc(r.note) + '</small>' : "") + (!bad && G.chk && !r.done ? '<button class="lnk" data-a="ask">Slanted: check one length ›</button>' : "") + '</span>' +
+  return '<span class="t' + (bad ? ' w' : '') + '">' + (bad ? '<span class="warnt">' + bad + '</span>' : (r.rect ? "Room " + r.w[0].n + " × " + r.w[1].n : r.w.length + " walls") + '<span id="shr"></span>' + "") + (r.note ? '<small class="nt">' + esc(r.note) + '</small>' : "") + (!bad && tapeCheck(r, G) ? '<button class="lnk" data-a="ask">' + tapeCheck(r, G) + '</button>' : "") + '</span>' +
     '<span class="act"><span id="rst"></span>' + (dm || isDone(r) && !stale(r) ? [] : G.fix || []).map(function(f){ return '<button class="sbtn" data-a="fix" data-i="' + f.i + '">' + r.w[f.i].n + '</button>'; }).join("") + (G.askDiag && !dm && !(isDone(r) && !stale(r)) ? btn("ask", "Add a diagonal", 1) : "") + '<button class="sbtn" data-a="sizes">Edit sizes</button></span>';
 }
 function renderStatus(){
@@ -1371,7 +1378,7 @@ function no(t){ toast(t, true); }
 /* The keypad for one number of the cut sheet. k: "w" wall, "x" / "y" total, "m" measured length. */
 function padNames(on){ var p = el("pad"), q = function(a){ return p.querySelector("[data-a=" + a + "]"); }; q("next").textContent = on ? "Done" : "Next"; q("back").textContent = on ? "Cancel" : "Back"; q("curve").style.visibility = q("undo").style.visibility = on ? "hidden" : ""; }
 /* The diagonal the app asks for: its two corners are known, only the number is typed. */
-function askDiag(){ var r = room(), a = geom(r).ask || geom(r).chk, m; if (!a) return; snap(); r.meas = r.meas || []; m = r.meas.findIndex(function(q){ return !q.a.f && !q.b.f && [q.a.w, q.b.w].sort().join() === a.slice().sort().join(); }); if (m < 0) { r.meas.push({a:{w:a[0], f:0}, b:{w:a[1], f:0}}); m = r.meas.length - 1; } more = false; mmode = 0; mfirst = null; wsel = -1; CV = null; msel = m; KP = null; renderOut(); keypad("m"); KP.ask = 1; }
+function askDiag(){ var r = room(), a = geom(r).ask || geom(r).chk, m; if (!a) return; snap(); r.meas = r.meas || []; m = r.meas.findIndex(function(q){ return !q.a.f && !q.b.f && [q.a.w, q.b.w].sort().join() === a.slice().sort().join(); }); if (m < 0) { r.meas.push({a:{w:a[0], f:0}, b:{w:a[1], f:0}, chk:1}); m = r.meas.length - 1; } more = false; mmode = 0; mfirst = null; wsel = -1; CV = null; msel = m; KP = null; renderOut(); keypad("m"); KP.ask = 1; }
 function keypad(k){ padNames(!!k); KP = k ? {k:k, v:""} : null; if (k) more = false; padShow(!!k); document.body.classList.toggle("cutpad", !!k); renderOut(); }
 function keyCancel(){ if (KP.ask) { HIST.length && (S = JSON.parse(HIST.pop().s)); KP = null; msel = -1; return all(); } keypad(null); }
 function keyDone(){ if (KP.ask && !(+KP.v > 0)) return keyCancel(); var k = KP.k, v = +KP.v, r = room(); if (k === "m") { var m = r.meas[msel]; if ((m.given || 0) !== v && KP.v !== "") { if (!KP.ask) snap(); m = r.meas[msel]; m.given = v; if (!m.a.f && !m.b.f) changed(); } KP = null; msel = -1; CV = null; return all(); }
